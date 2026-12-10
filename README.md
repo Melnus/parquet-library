@@ -50,19 +50,19 @@ fs.writeFileSync('copy.parquet', Buffer.from(INOUT.writeParquet(table).buffer));
 
 ## Install (npm)
 
-The library is prepared for publication on npm as **`inout-parquet`**
+The library is prepared for publication on npm as **`@melnus/office2parquet`**
 (not yet published; an npm badge will be added once the package is live).
 
 ```sh
-npm install inout-parquet
+npm install @melnus/office2parquet
 ```
 
 ```js
 // CommonJS
-const INOUT = require('inout-parquet');
+const INOUT = require('@melnus/office2parquet');
 
 // ESM (loads the same entry point via Node's CJS interop)
-import INOUT from 'inout-parquet';
+import INOUT from '@melnus/office2parquet';
 
 const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
 const { buffer, types } = INOUT.writeParquet(table);

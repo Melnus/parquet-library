@@ -1,0 +1,48 @@
+name: Publish to npm
+
+# Publishes @melnus/office2parquet to npm.
+# Runs only when started manually (workflow_dispatch) or when a version
+# tag such as v0.1.0 is pushed. The npm token is read from the
+# repository secret NPM_TOKEN; it is never written in this file.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Smoke round trip with the library itself: CSV -> Parquet -> read
+      # back, asserting that zero-padded codes ("06", "001") survive as
+      # strings. The full fixture-based suite (test/roundtrip.js) needs
+      # the Kashiwa test file, which is not part of this repository, so
+      # it is run locally before tagging instead.
+      - name: Round-trip smoke test
+        run: |
+          node -e "
+            const INOUT = require('./lib/index.js');
+            (async () => {
+              const t = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
+              const { buffer } = INOUT.writeParquet(t);
+              const back = await INOUT.readParquet(buffer);
+              if (JSON.stringify(back.rows) !== JSON.stringify(t.rows)) {
+                console.error('round trip mismatch', back.rows, t.rows);
+                process.exit(1);
+              }
+              console.log('smoke round trip OK');
+            })().catch(e => { console.error(e); process.exit(1); });
+          "
+
+      - name: Publish
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
