@@ -1,78 +1,216 @@
-# store/ — Google Workspace Marketplace edition
+# store/ — Google Workspace Marketplace submission procedure
 
-This folder is the staging area for submitting INOUT to the
-**Google Workspace Marketplace** as a Sheets editor add-on, so anyone can
-install it from inside Google Sheets. **Nothing has been submitted yet.**
-This document is the checklist of what submission requires and what is
-still outstanding.
+This folder prepares INOUT's submission to the **Google Workspace
+Marketplace** as a Sheets editor add-on. **Nothing has been submitted
+yet.** This document is the procedure, in execution order. Each step is
+tagged with who performs it:
 
-The add-on code is the same as `apps-script/` (menu + sidebar + library).
-What the store edition adds is the surrounding apparatus: a Google Cloud
-project, an OAuth consent screen, a Marketplace listing, and Google's
-review.
+- **[Hokuto]** — must be done by Hokuto himself (his Google account,
+  his decisions, console actions under his identity).
+- **[Ayuri]** — can be prepared or executed on Ayuri's side.
+- **[Joint]** — Hokuto operates, Ayuri prepares/checks alongside.
+
+The add-on code is the same as `apps-script/` (menu + sidebar +
+library). The store edition adds the surrounding apparatus: a Google
+Cloud project, an OAuth consent screen, published policy pages,
+verification, a listing, and Google's review.
 
 ## Files
 
 | File | Role |
 |---|---|
-| `appsscript.json` | Manifest template for the store edition (scopes kept to the minimum: current spreadsheet only). Place it in the Apps Script project when preparing the submission build. |
+| `appsscript.json` | Manifest for the store edition. Scopes pinned to the minimum (see "Scope check" below). Placed in the Apps Script project for the submission build. |
+| `listing.md` | Listing copy (name, short/detailed descriptions, category proposal) and the graphics spec list. |
+| `privacy-policy.md` | Privacy policy draft (English). Must be published at a public URL before verification (step 4). |
+| `terms.md` | Terms of service draft (English). Same publication requirement. |
+| `README.md` | This procedure. |
 
-## Submission checklist
+---
 
-### 1. Google Cloud project — NOT DONE
-- [ ] Create a standard Google Cloud project for the add-on.
-- [ ] Switch the Apps Script project to that Cloud project
-      (Apps Script: Project Settings → Google Cloud Platform project).
-- [ ] Enable the **Google Workspace Marketplace SDK** in the Cloud project.
+## STEP 0 — Prerequisite: verify the script edition for real — NOT DONE
 
-### 2. OAuth consent screen — NOT DONE
-- [ ] Configure the consent screen (app name "INOUT", support email,
-      developer contact).
-- [ ] Declare only the scopes actually used:
+**Nothing below this step proceeds until this is done.** The store
+build must not be the first real-environment test.
+
+- [ ] **[Hokuto]** Install the `apps-script/` edition into a real
+      spreadsheet in his own Google account (paste-in per
+      `apps-script/README.md`, including the manifest pinning in the
+      "Permissions" section there).
+- [ ] **[Joint]** Run the behaviour matrix on the real install:
+      open a Parquet file → values land in a new sheet; export the
+      active sheet → Parquet downloads; zero-padded codes (`06`, `001`)
+      survive both directions; a mixed-type column stops with an
+      `INOUT_E006` explanation; a large file hits the 300,000-row cap
+      with a visible notice, not a hang.
+- [ ] **[Ayuri]** Fix whatever the real run surfaces, regenerate the
+      `Lib*.html` includes, and record the results in
+      `apps-script/README.md` (replacing its "not yet tested" status).
+
+## STEP 1 — Google Cloud project — NOT DONE
+
+- [ ] **[Hokuto]** Create a standard Google Cloud project for the
+      add-on (Cloud Console, his account).
+- [ ] **[Hokuto]** In the Apps Script project: Project Settings →
+      Google Cloud Platform project → switch to that project number.
+- [ ] **[Ayuri]** Record the project number/name here once it exists.
+
+## STEP 2 — Marketplace SDK — NOT DONE
+
+- [ ] **[Hokuto]** In the Cloud project, enable the
+      **Google Workspace Marketplace SDK**.
+- [ ] **[Hokuto]** Open the SDK's app configuration and set it as an
+      Apps Script editor add-on for Google Sheets, pointing at the
+      script project's deployment (a deployment is created in step 6;
+      the configuration screen is revisited then).
+
+## STEP 3 — OAuth consent screen — NOT DONE
+
+- [ ] **[Hokuto]** Configure the consent screen in the Cloud project:
+      app name **INOUT**, user support email, developer contact
+      (see the support decision item at the bottom — the consent screen
+      cannot be finished without it).
+- [ ] **[Hokuto]** Declare exactly one scope:
       `https://www.googleapis.com/auth/spreadsheets.currentonly`
-      (sensitive scope — expect Google's verification process, including
-      a justification and possibly a demo video of the scope in use).
-- [ ] Prepare a public **privacy policy** page and **terms of service**
-      page (URLs are required for verification and the listing).
-      The honest policy is short: INOUT runs locally in the sidebar,
-      reads/writes only the current spreadsheet, and sends no data anywhere.
-- [ ] Complete publisher/organization verification for external publication.
+      (matches `appsscript.json`; a *sensitive* scope, so verification
+      in step 5 applies).
+- [ ] **[Ayuri]** Scope justification text is prepared from
+      `listing.md` ("Private by construction") and the scope check
+      below: the add-on only ever touches the spreadsheet it is opened
+      in, only in response to user actions in the sidebar.
 
-### 3. Marketplace listing — NOT DONE
-- [ ] App name, short and long descriptions (reuse the positioning from
-      the root README; screenshots must show real behaviour).
-- [ ] Icon set (128×128 and 32×32) and listing graphics/screenshots.
-- [ ] Category, target regions/languages (start: Japan + English).
-- [ ] Support URL / contact email that someone actually answers.
-      (Ongoing support is a real commitment — decide who owns it before
-      submitting, not after.)
+## STEP 4 — Publish the privacy policy and terms pages — NOT DONE
 
-### 4. Build and test deployment — NOT DONE
-- [ ] Replace the script project's manifest with `appsscript.json`
-      from this folder and confirm the add-on still runs.
-- [ ] Create a test deployment of the editor add-on and install it into
-      a test spreadsheet from the Marketplace SDK's test listing.
-- [ ] Run the full matrix on the test install: open a Parquet file,
-      write to sheet, export sheet to Parquet, mixed-type column error,
-      zero-padded code preservation.
-- [ ] First verify the `apps-script/` edition on a real account —
-      the store build must not be the first real-environment test.
+Verification and the listing both require public URLs for
+`privacy-policy.md` and `terms.md`.
 
-### 5. Review and publication — NOT DONE
-- [ ] Submit the OAuth verification request.
-- [ ] Submit the Marketplace listing for Google's review.
-- [ ] Publish (initially consider a limited release while support
-      capacity is unproven).
+**Route decision (prepared by [Ayuri], confirmed by [Hokuto]):**
 
-## Known open questions
+- **Recommended: GitHub Pages on this repository.**
+  `https://melnus.github.io/parquet-library/store/privacy-policy.html`
+  (and `.../terms.html`). Pages renders the drafts as standalone public
+  pages at stable URLs, which is what OAuth verification expects for
+  the app homepage / privacy policy links.
+  - [ ] **[Ayuri]** Prepare the Pages-ready versions (HTML or
+        front-matter Markdown) and the enabling commit.
+  - [ ] **[Hokuto]** Enable Pages in the repository settings
+        (Settings → Pages → deploy from `main`), or explicitly delegate
+        that settings change.
+- **Fallback only: link to the files in the repository (blob view).**
+  Publicly reachable, but it is a code-view page rather than a
+  standalone policy page; reviewers can reject it, and the layout is
+  outside our control. Not recommended as the primary route.
+- **Known caveat:** OAuth verification may ask for the policy/homepage
+  domain to be a *verified* domain (Search Console). `github.io` is not
+  a domain Hokuto owns, so if Google enforces that, a custom domain
+  becomes necessary. That is a cost/ownership decision for Hokuto at
+  that point — do not buy or bind a domain pre-emptively.
 
-- **Scope classification.** `spreadsheets.currentonly` is treated as a
-  *sensitive* scope. If review reclassifies anything as *restricted*, a
-  third-party security assessment could be required — that would change
-  the cost of this project and needs a fresh decision before proceeding.
-- **Support ownership.** A store listing creates an ongoing obligation
-  (user questions, breakage when Google changes Apps Script). This is
-  deliberately left undecided here; the script edition in `apps-script/`
-  carries no such obligation.
-- **Branding.** "INOUT" and "parquet-library" naming, and the icon,
-  are placeholders until the listing is actually prepared.
+## STEP 5 — OAuth verification — NOT DONE
+
+- [ ] **[Hokuto]** Submit the verification request from the consent
+      screen (account-owner action).
+- [ ] **[Ayuri]** Prepare the scope-justification answers and, if
+      asked, a short demo video script showing the scope in use
+      (open sidebar → import → export; the video asset in `listing.md`
+      can serve both).
+- [ ] **[Joint]** Answer reviewer follow-ups. Expect questions on why
+      any Sheets scope is needed at all; the answer is the scope check
+      below.
+- **Risk on record:** if review reclassifies anything as a *restricted*
+  scope, a third-party security assessment may be required. That
+  changes the cost of this project — stop and take a fresh decision
+  before proceeding (see decision items).
+
+## STEP 6 — Submission build and test deployment — NOT DONE
+
+- [ ] **[Joint]** In the Apps Script project, replace the manifest with
+      `appsscript.json` from this folder and confirm the add-on still
+      runs in Hokuto's test spreadsheet.
+- [ ] **[Hokuto]** Create a versioned deployment of the editor add-on
+      and connect it in the Marketplace SDK configuration (step 2).
+- [ ] **[Joint]** Install from the SDK's test listing into a test
+      spreadsheet and re-run the full step-0 matrix on the test
+      install.
+
+## STEP 7 — Listing assets — PARTLY DONE
+
+- [x] **[Ayuri]** Listing copy: `listing.md` (name, descriptions,
+      category proposal).
+- [ ] **[Ayuri]** Graphics per the spec list in `listing.md`
+      (icons 128×128 / 32×32, banner 1150×425) — candidates can be
+      produced on Ayuri's side; **[Hokuto]** approves the final
+      artwork.
+- [ ] **[Joint]** Screenshots (1280×800) captured from the step-6 test
+      install, showing real behaviour including an error code.
+
+## STEP 8 — Listing registration — NOT DONE
+
+- [ ] **[Hokuto]** Fill the Marketplace SDK listing form (console
+      action under his account), pasting from `listing.md`:
+      descriptions, category (proposal: Productivity), regions,
+      support URL/email, privacy policy URL, terms URL (step 4),
+      graphics (step 7).
+- Blocked until the **support contact decision** below is made.
+
+## STEP 9 — Review submission and publication — NOT DONE
+
+- [ ] **[Hokuto]** Submit the listing for Google's Marketplace review.
+- [ ] **[Joint]** Respond to review feedback; fix and resubmit as
+      needed.
+- [ ] **[Hokuto]** Publish. Consider a limited initial release while
+      support capacity is unproven — that choice is part of the support
+      decision below.
+
+---
+
+## Scope check (done at preparation time)
+
+What `Code.gs` actually does, checked against the declared scope:
+
+- Server side uses only `SpreadsheetApp` on the **active** spreadsheet
+  (`getActiveSpreadsheet`, `getActiveSheet`, insert sheet, read display
+  values, write values) and `HtmlService` for the sidebar. No
+  `UrlFetchApp`, no Drive, no Gmail, no external requests of any kind.
+- The sidebar loads no external resources (all library code is bundled
+  via the `Lib*.html` includes) and makes no network calls; the file
+  the user picks is read with the browser's File API.
+- **Conclusion:** every operation fits inside
+  `spreadsheets.currentonly`. The manifest's single scope and the code
+  agree.
+
+**One discrepancy, noted in both places:** the `apps-script/` edition
+ships no manifest. Pasted into a fresh project *without* one, Apps
+Script auto-detects scopes and can request the broader
+`.../auth/spreadsheets` scope instead. The remedy is documented in
+`apps-script/README.md` ("Permissions"): enable the manifest file in
+the project and use this folder's `appsscript.json`. The store build
+always uses the pinned manifest, so the discrepancy affects only the
+paste-in edition's install prompt, not what the code can do.
+
+**Where the name "INOUT" lives:** an editor add-on's manifest has no
+name field (an `addOns` section would switch the project to the
+Workspace add-on / CardService model, which this HtmlService code is
+not built for). The name is set in the OAuth consent screen (step 3)
+and the Marketplace listing (step 8); keep them identical.
+
+**Exception-logging check (before step 6):** the manifest sets
+`exceptionLogging: STACKDRIVER`, so crash reports (error message +
+stack trace) land in the Cloud project's logs, where they are visible
+for debugging. `privacy-policy.md` discloses exactly this. If the final
+build turns exception logging off instead, delete that bullet from the
+policy before publishing it — policy and manifest must match.
+
+## Decision items (Hokuto's call — deliberately not decided here)
+
+1. **Support contact and ownership.** The consent screen, the listing,
+   and both policy drafts need a support email/URL that someone
+   actually answers. A store listing creates an ongoing obligation
+   (user questions, breakage when Google changes Apps Script). Who
+   owns it — and whether to publish at all before that is settled —
+   is Hokuto's decision. Steps 3, 8 and 9 are blocked on it.
+2. **Policy-page domain.** GitHub Pages is the prepared route
+   (step 4). If OAuth verification demands a verified custom domain,
+   acquiring/binding one is a separate decision.
+3. **Restricted-scope escalation.** If verification reclassifies the
+   scope as restricted and demands a paid third-party security
+   assessment, proceeding is a fresh decision, not a formality.

@@ -37,8 +37,33 @@ all powered by the same library as `lib/`.
    the `.html` extension itself).
 5. Save, then reload the spreadsheet. An **INOUT** menu appears;
    choose **INOUT → Open sidebar**.
-6. The first run asks you to authorize the script (it only needs access to
-   the current spreadsheet). Review and allow.
+6. The first run asks you to authorize the script. Review and allow —
+   and see "Permissions" below for how to keep what it asks for to the
+   current spreadsheet only.
+
+## Permissions
+
+`Code.gs` only ever touches the spreadsheet it is attached to
+(`SpreadsheetApp.getActiveSpreadsheet()` / `getActiveSheet()`), and the
+sidebar makes no network calls. The one scope the code needs is:
+
+```
+https://www.googleapis.com/auth/spreadsheets.currentonly
+```
+
+**Caveat:** this folder ships no manifest file. In a fresh project
+without one, Apps Script auto-detects scopes and may ask for the broader
+`https://www.googleapis.com/auth/spreadsheets` scope at authorization
+time — more than the code uses. To pin it to the current spreadsheet:
+
+1. In the Apps Script editor: **Project Settings → Show "appsscript.json"
+   manifest file in editor** (turn it on).
+2. Replace the manifest's contents with `store/appsscript.json` from
+   this repository (it declares exactly the one scope above).
+
+The store edition always uses that pinned manifest; this caveat is only
+about the paste-in edition's install prompt. The full scope check is
+recorded in `store/README.md`.
 
 ## Behaviour notes
 
