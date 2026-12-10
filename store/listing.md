@@ -9,12 +9,13 @@ limits in the Marketplace SDK console at registration time, as they change.
 ## App name
 
 ```
-INOUT
+office2parquet
 ```
 
-(If the console asks for a longer display title, use
-"INOUT — Parquet for Google Sheets". The OAuth consent screen and the
-listing must use the same name.)
+(App name decided by Hokuto on 2026-12-10: office2parquet, the same
+name as the npm package and the Cloud project. The OAuth consent
+screen already carries this name; the listing must use the same one.
+"INOUT" remains the name of the underlying library/project.)
 
 ## Short description
 

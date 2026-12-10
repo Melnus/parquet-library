@@ -46,15 +46,17 @@ build must not be the first real-environment test.
       `Lib*.html` includes, and record the results in
       `apps-script/README.md` (replacing its "not yet tested" status).
 
-## STEP 1 — Google Cloud project — NOT DONE
+## STEP 1 — Google Cloud project — IN PROGRESS
 
-- [ ] **[Hokuto]** Create a standard Google Cloud project for the
+- [x] **[Hokuto]** Create a standard Google Cloud project for the
       add-on (Cloud Console, his account).
+      Done 2026-12-10: project name **office2parquet**, project ID
+      **office2parquet**, project number **564661341627**.
 - [ ] **[Hokuto]** In the Apps Script project: Project Settings →
       Google Cloud Platform project → switch to that project number.
-- [ ] **[Ayuri]** Record the project number/name here once it exists.
+- [x] **[Ayuri]** Record the project number/name here once it exists.
 
-## STEP 2 — Marketplace SDK — NOT DONE
+## STEP 2 — Marketplace SDK — IN PROGRESS (APIs enabled 2026-12-10: Google Workspace Marketplace SDK and Google Apps Script API, both confirmed 'Enabled' in project office2parquet; app configuration still to be done at step 6)
 
 - [ ] **[Hokuto]** In the Cloud project, enable the
       **Google Workspace Marketplace SDK**.
@@ -63,13 +65,14 @@ build must not be the first real-environment test.
       script project's deployment (a deployment is created in step 6;
       the configuration screen is revisited then).
 
-## STEP 3 — OAuth consent screen — NOT DONE
+## STEP 3 — OAuth consent screen — CONFIGURED (2026-12-10, not yet published/verified)
 
-- [ ] **[Hokuto]** Configure the consent screen in the Cloud project:
-      app name **INOUT**, user support email, developer contact
-      (see the support decision item at the bottom — the consent screen
-      cannot be finished without it).
-- [ ] **[Hokuto]** Declare exactly one scope:
+- [x] **[Hokuto]** Configure the consent screen in the Cloud project:
+      app name **office2parquet** (Hokuto's decision, 2026-12-10),
+      user support email and developer contact both
+      hokuto.kym@gmail.com, audience External, publishing status
+      still "Testing". No logo uploaded.
+- [x] **[Hokuto]** Declare exactly one scope:
       `https://www.googleapis.com/auth/spreadsheets.currentonly`
       (matches `appsscript.json`; a *sensitive* scope, so verification
       in step 5 applies).
