@@ -97,3 +97,11 @@ If `lib/` changes, regenerate the four `Lib*.html` files:
 { echo '<script>'; cat lib/errors.js;                 echo '</script>'; } > apps-script/LibErrors.html
 { echo '<script>'; cat lib/index.js;                  echo '</script>'; } > apps-script/LibFacade.html
 ```
+
+## Troubleshooting
+
+- **Sidebar buttons fail with PERMISSION_DENIED / a server error while
+  reading from storage, and the Executions log shows no run:** the
+  browser is signed into several Google accounts at once. Apps Script
+  sidebar server calls break in that state. Use a browser context with
+  only the spreadsheet owner's account signed in.

@@ -80,8 +80,9 @@ build must not be the first real-environment test.
       Google requires it for `Ui.showSidebar` — without it the sidebar
       throws. `currentonly` is *sensitive*, so verification in step 5
       applies.)
-- [ ] **[Ayuri]** Step 0 real-device test (2026-12-10): menu and
-      script ran in Hokuto's real spreadsheet. Two defects found and
+- [x] **[Ayuri]** Step 0 real-device test (2026-12-10): PASSED.
+      Menu and script ran in Hokuto's real spreadsheet (code pushed
+      with clasp into a Sheets-bound project). Two defects found and
       fixed the same day: (1) sidebar failed on the missing
       `script.container.ui` scope — manifest, listing, privacy policy
       and Apps Script README corrected; the scope was also added in
@@ -91,7 +92,15 @@ build must not be the first real-environment test.
       script tags, and the Apps Script build inlines that file into an
       HTML script block, which the comment terminated early. Comment
       reworded, LibFacade.html regenerated, regression check added
-      (test/html-safety-check.js). Retest pending.
+      (test/html-safety-check.js). Final retest: import wrote the
+      565-row Kashiwa table into a new sheet; export rebuilt a Parquet
+      from that sheet — 565 rows x 10 columns, all 5,650 cells equal
+      to the original file, zero-padded codes preserved as strings.
+      Environment note: with several Google accounts signed into the
+      same browser, the sidebar's server calls fail with
+      PERMISSION_DENIED before reaching the script (no execution is
+      logged); a single-account context works. This is an Apps Script
+      platform behaviour, not an add-on defect.
 - [ ] **[Ayuri]** Scope justification text is prepared from
       `listing.md` ("Private by construction") and the scope check
       below: the add-on only ever touches the spreadsheet it is opened
