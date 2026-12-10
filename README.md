@@ -1,107 +1,219 @@
-# parquet-library (INOUT)
+# store/ — Google Workspace Marketplace submission procedure
 
-[![npm version](https://img.shields.io/npm/v/@melnus/office2parquet)](https://www.npmjs.com/package/@melnus/office2parquet)
+This folder prepares INOUT's submission to the **Google Workspace
+Marketplace** as a Sheets editor add-on. **Nothing has been submitted
+yet.** This document is the procedure, in execution order. Each step is
+tagged with who performs it:
 
-**A library for the AI era, connecting office files and databases.**
+- **[Hokuto]** — must be done by Hokuto himself (his Google account,
+  his decisions, console actions under his identity).
+- **[Ayuri]** — can be prepared or executed on Ayuri's side.
+- **[Joint]** — Hokuto operates, Ayuri prepares/checks alongside.
 
-Office work produces tables — budgets, settlements, statistics, ledgers —
-as spreadsheets and CSV files. Databases and AI pipelines want the same
-tables typed, compact, and machine-checkable. Apache Parquet is the format
-that fits the second world, but until now there was no small, dependency-free
-way to *create* Parquet from the first world: spreadsheet add-ons could read
-Parquet or query it, yet writing it from a sheet meant leaving for a
-programming environment.
+The add-on code is the same as `apps-script/` (menu + sidebar +
+library). The store edition adds the surrounding apparatus: a Google
+Cloud project, an OAuth consent screen, published policy pages,
+verification, a listing, and Google's review.
 
-INOUT is that bridge. It reads and writes Parquet in the browser, converts
-between Parquet / CSV / TSV / JSON, and infers column types under rules
-designed for administrative data — most importantly, zero-padded codes
-(`06`, `001`) are kept as strings, because in office data the padding is
-meaning, not decoration.
+## Files
 
-## Repository layout
-
-| Path | Contents |
+| File | Role |
 |---|---|
-| `lib/` | The library itself: conversion core + vendored Parquet engine. Start at `lib/README.md`. |
-| `apps-script/` | Google Sheets version: a script you attach to your own spreadsheet (custom menu + sidebar) to open Parquet files, pour them into a sheet, and export a sheet as Parquet. |
-| `store/` | Google Workspace Marketplace edition: manifest template and the submission checklist. (Not yet submitted.) |
-| `test/` | Round-trip verification (Node + pyarrow as an independent checker) and its record. |
+| `appsscript.json` | Manifest for the store edition. Scopes pinned to the minimum (see "Scope check" below). Placed in the Apps Script project for the submission build. |
+| `listing.md` | Listing copy (name, short/detailed descriptions, category proposal) and the graphics spec list. |
+| `privacy-policy.md` | Privacy policy draft (English). Must be published at a public URL before verification (step 4). |
+| `terms.md` | Terms of service draft (English). Same publication requirement. |
+| `README.md` | This procedure. |
 
-## Quick start
+---
 
-Browser (single page, works offline):
+## STEP 0 — Prerequisite: verify the script edition for real — NOT DONE
 
-```html
-<script src="lib/vendor/hyparquet-bundle.js"></script>
-<script src="lib/errors.js"></script>
-<script src="lib/inout-core.js"></script>
-<script src="lib/index.js"></script>
-<script>
-  const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
-  const { buffer, types } = INOUT.writeParquet(table);
-  // buffer is a Parquet ArrayBuffer; `types` shows the inferred schema.
-</script>
-```
+**Nothing below this step proceeds until this is done.** The store
+build must not be the first real-environment test.
 
-Node:
+- [ ] **[Hokuto]** Install the `apps-script/` edition into a real
+      spreadsheet in his own Google account (paste-in per
+      `apps-script/README.md`, including the manifest pinning in the
+      "Permissions" section there).
+- [ ] **[Joint]** Run the behaviour matrix on the real install:
+      open a Parquet file → values land in a new sheet; export the
+      active sheet → Parquet downloads; zero-padded codes (`06`, `001`)
+      survive both directions; a mixed-type column stops with an
+      `INOUT_E006` explanation; a large file hits the 300,000-row cap
+      with a visible notice, not a hang.
+- [ ] **[Ayuri]** Fix whatever the real run surfaces, regenerate the
+      `Lib*.html` includes, and record the results in
+      `apps-script/README.md` (replacing its "not yet tested" status).
 
-```js
-const INOUT = require('./lib/index.js');
-const table = await INOUT.readParquet(fs.readFileSync('input.parquet'));
-fs.writeFileSync('copy.parquet', Buffer.from(INOUT.writeParquet(table).buffer));
-```
+## STEP 1 — Google Cloud project — IN PROGRESS
 
-## Install (npm)
+- [x] **[Hokuto]** Create a standard Google Cloud project for the
+      add-on (Cloud Console, his account).
+      Done 2026-12-10: project name **office2parquet**, project ID
+      **office2parquet**, project number **564661341627**.
+- [ ] **[Hokuto]** In the Apps Script project: Project Settings →
+      Google Cloud Platform project → switch to that project number.
+- [x] **[Ayuri]** Record the project number/name here once it exists.
 
-The library is published on npm as **`@melnus/office2parquet`**.
+## STEP 2 — Marketplace SDK — IN PROGRESS (APIs enabled 2026-12-10: Google Workspace Marketplace SDK and Google Apps Script API, both confirmed 'Enabled' in project office2parquet; app configuration still to be done at step 6)
 
-```sh
-npm install @melnus/office2parquet
-```
+- [ ] **[Hokuto]** In the Cloud project, enable the
+      **Google Workspace Marketplace SDK**.
+- [ ] **[Hokuto]** Open the SDK's app configuration and set it as an
+      Apps Script editor add-on for Google Sheets, pointing at the
+      script project's deployment (a deployment is created in step 6;
+      the configuration screen is revisited then).
 
-```js
-// CommonJS
-const INOUT = require('@melnus/office2parquet');
+## STEP 3 — OAuth consent screen — NOT DONE
 
-// ESM (loads the same entry point via Node's CJS interop)
-import INOUT from '@melnus/office2parquet';
+- [ ] **[Hokuto]** Configure the consent screen in the Cloud project:
+      app name **INOUT**, user support email, developer contact
+      (see the support decision item at the bottom — the consent screen
+      cannot be finished without it).
+- [ ] **[Hokuto]** Declare exactly one scope:
+      `https://www.googleapis.com/auth/spreadsheets.currentonly`
+      (matches `appsscript.json`; a *sensitive* scope, so verification
+      in step 5 applies).
+- [ ] **[Ayuri]** Scope justification text is prepared from
+      `listing.md` ("Private by construction") and the scope check
+      below: the add-on only ever touches the spreadsheet it is opened
+      in, only in response to user actions in the sidebar.
 
-const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
-const { buffer, types } = INOUT.writeParquet(table);
-```
+## STEP 4 — Publish the privacy policy and terms pages — NOT DONE
 
-The package ships only `lib/` (conversion core + vendored Parquet engine),
-`README.md`, `LICENSE`, and `ERRORS.md` — no build step and no runtime
-dependencies.
-In the browser, the same files can be loaded with plain `<script>` tags
-as shown in Quick start above.
+Verification and the listing both require public URLs for
+`privacy-policy.md` and `terms.md`.
 
-## Design rules
+**Route decision (prepared by [Ayuri], confirmed by [Hokuto]):**
 
-- **String-cell table model.** Everything passes through
-  `{ columns, rows }` with string cells, so a human can always see and edit
-  exactly what will be written.
-- **Codes are not quantities.** Zero-padded numbers stay strings.
-- **No silent coercion.** A column mixing numbers and strings fails the
-  Parquet write with an explanation, instead of losing values quietly.
-- **Errors surface, with codes.** Every failure is an `InoutError` with a
-  stable code (`INOUT_E0xx`), a message naming what is wrong, and a
-  remedy. The full dictionary is in [ERRORS.md](ERRORS.md) and in code
-  as `INOUT.errors`.
-- **Local only.** The library runs entirely in the page or process; data
-  never leaves the machine.
+- **Recommended: GitHub Pages on this repository.**
+  `https://melnus.github.io/parquet-library/store/privacy-policy.html`
+  (and `.../terms.html`). Pages renders the drafts as standalone public
+  pages at stable URLs, which is what OAuth verification expects for
+  the app homepage / privacy policy links.
+  - [ ] **[Ayuri]** Prepare the Pages-ready versions (HTML or
+        front-matter Markdown) and the enabling commit.
+  - [ ] **[Hokuto]** Enable Pages in the repository settings
+        (Settings → Pages → deploy from `main`), or explicitly delegate
+        that settings change.
+- **Fallback only: link to the files in the repository (blob view).**
+  Publicly reachable, but it is a code-view page rather than a
+  standalone policy page; reviewers can reject it, and the layout is
+  outside our control. Not recommended as the primary route.
+- **Known caveat:** OAuth verification may ask for the policy/homepage
+  domain to be a *verified* domain (Search Console). `github.io` is not
+  a domain Hokuto owns, so if Google enforces that, a custom domain
+  becomes necessary. That is a cost/ownership decision for Hokuto at
+  that point — do not buy or bind a domain pre-emptively.
 
-## Background
+## STEP 5 — OAuth verification — NOT DONE
 
-This library grew out of the Harvester project, which collects and verifies
-the settlement accounts of all 1,741 Japanese municipalities and publishes
-them as Parquet (github.com/Melnus/japan-municipal-settlement-harvest).
-The publishing side standardized on Parquet; INOUT is the missing piece on
-the input side — a way for office files to *become* Parquet without a data
-engineering team in between.
+- [ ] **[Hokuto]** Submit the verification request from the consent
+      screen (account-owner action).
+- [ ] **[Ayuri]** Prepare the scope-justification answers and, if
+      asked, a short demo video script showing the scope in use
+      (open sidebar → import → export; the video asset in `listing.md`
+      can serve both).
+- [ ] **[Joint]** Answer reviewer follow-ups. Expect questions on why
+      any Sheets scope is needed at all; the answer is the scope check
+      below.
+- **Risk on record:** if review reclassifies anything as a *restricted*
+  scope, a third-party security assessment may be required. That
+  changes the cost of this project — stop and take a fresh decision
+  before proceeding (see decision items).
 
-## License
+## STEP 6 — Submission build and test deployment — NOT DONE
 
-The project's own code is MIT (see `LICENSE`).
-The vendored Parquet engine under `lib/vendor/` is third-party MIT code by
-the hyparam project; see `lib/vendor/THIRD-PARTY-NOTICES.md`.
+- [ ] **[Joint]** In the Apps Script project, replace the manifest with
+      `appsscript.json` from this folder and confirm the add-on still
+      runs in Hokuto's test spreadsheet.
+- [ ] **[Hokuto]** Create a versioned deployment of the editor add-on
+      and connect it in the Marketplace SDK configuration (step 2).
+- [ ] **[Joint]** Install from the SDK's test listing into a test
+      spreadsheet and re-run the full step-0 matrix on the test
+      install.
+
+## STEP 7 — Listing assets — PARTLY DONE
+
+- [x] **[Ayuri]** Listing copy: `listing.md` (name, descriptions,
+      category proposal).
+- [ ] **[Ayuri]** Graphics per the spec list in `listing.md`
+      (icons 128×128 / 32×32, banner 1150×425) — candidates can be
+      produced on Ayuri's side; **[Hokuto]** approves the final
+      artwork.
+- [ ] **[Joint]** Screenshots (1280×800) captured from the step-6 test
+      install, showing real behaviour including an error code.
+
+## STEP 8 — Listing registration — NOT DONE
+
+- [ ] **[Hokuto]** Fill the Marketplace SDK listing form (console
+      action under his account), pasting from `listing.md`:
+      descriptions, category (proposal: Productivity), regions,
+      support URL/email, privacy policy URL, terms URL (step 4),
+      graphics (step 7).
+- Blocked until the **support contact decision** below is made.
+
+## STEP 9 — Review submission and publication — NOT DONE
+
+- [ ] **[Hokuto]** Submit the listing for Google's Marketplace review.
+- [ ] **[Joint]** Respond to review feedback; fix and resubmit as
+      needed.
+- [ ] **[Hokuto]** Publish. Consider a limited initial release while
+      support capacity is unproven — that choice is part of the support
+      decision below.
+
+---
+
+## Scope check (done at preparation time)
+
+What `Code.gs` actually does, checked against the declared scope:
+
+- Server side uses only `SpreadsheetApp` on the **active** spreadsheet
+  (`getActiveSpreadsheet`, `getActiveSheet`, insert sheet, read display
+  values, write values) and `HtmlService` for the sidebar. No
+  `UrlFetchApp`, no Drive, no Gmail, no external requests of any kind.
+- The sidebar loads no external resources (all library code is bundled
+  via the `Lib*.html` includes) and makes no network calls; the file
+  the user picks is read with the browser's File API.
+- **Conclusion:** every operation fits inside
+  `spreadsheets.currentonly`. The manifest's single scope and the code
+  agree.
+
+**One discrepancy, noted in both places:** the `apps-script/` edition
+ships no manifest. Pasted into a fresh project *without* one, Apps
+Script auto-detects scopes and can request the broader
+`.../auth/spreadsheets` scope instead. The remedy is documented in
+`apps-script/README.md` ("Permissions"): enable the manifest file in
+the project and use this folder's `appsscript.json`. The store build
+always uses the pinned manifest, so the discrepancy affects only the
+paste-in edition's install prompt, not what the code can do.
+
+**Where the name "INOUT" lives:** an editor add-on's manifest has no
+name field (an `addOns` section would switch the project to the
+Workspace add-on / CardService model, which this HtmlService code is
+not built for). The name is set in the OAuth consent screen (step 3)
+and the Marketplace listing (step 8); keep them identical.
+
+**Exception-logging check (before step 6):** the manifest sets
+`exceptionLogging: STACKDRIVER`, so crash reports (error message +
+stack trace) land in the Cloud project's logs, where they are visible
+for debugging. `privacy-policy.md` discloses exactly this. If the final
+build turns exception logging off instead, delete that bullet from the
+policy before publishing it — policy and manifest must match.
+
+## Decision items (Hokuto's call — deliberately not decided here)
+
+1. **Support contact and ownership.** Decided by Hokuto on 2026-12-10:
+   support email is hokuto.kym@gmail.com; the GitHub repository serves
+   as the support URL. Recorded in listing.md, privacy-policy.md and
+   terms.md. Note: a store listing still creates an ongoing obligation
+   (user questions, breakage when Google changes Apps Script) — the
+   address is settled, the workload question remains Hokuto's to
+   revisit if the listing draws real traffic.
+2. **Policy-page domain.** GitHub Pages is the prepared route
+   (step 4). If OAuth verification demands a verified custom domain,
+   acquiring/binding one is a separate decision.
+3. **Restricted-scope escalation.** If verification reclassifies the
+   scope as restricted and demands a paid third-party security
+   assessment, proceeding is a fresh decision, not a formality.
