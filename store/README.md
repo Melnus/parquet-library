@@ -279,3 +279,14 @@ policy before publishing it — policy and manifest must match.
 - Remaining before publication: OAuth verification submission and
   the Marketplace review submission (both are Hokuto's button), and
   optionally replacing the screenshots with direct captures.
+- 2026-12-10 (later): publishing status moved to Production as a
+  verification prerequisite. Branding verification failed because the
+  homepage was not a verified website. Search Console ownership of
+  https://melnus.github.io/parquet-library/ was verified the same day
+  (HTML file googlefbb2a52fa926f344.html, now in docs/ — do not
+  delete). Google asks for 24 hours before the branding re-check can
+  pass; an immediate re-check still failed. A one-shot retry is
+  scheduled for 2026-12-11 ~17:45 JST (cron
+  office2parquet-verification-retry): re-run the branding check, and
+  if it passes, submit the prepared scope justifications for
+  verification (demo video field left blank — no video exists).
