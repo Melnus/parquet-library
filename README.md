@@ -91,6 +91,8 @@ as shown in Quick start above.
 - **Local only.** The library runs entirely in the page or process; data
   never leaves the machine.
 
+Usage help and troubleshooting are in [SUPPORT.md](SUPPORT.md).
+
 ## Background
 
 This library grew out of the Harvester project, which collects and verifies

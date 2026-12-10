@@ -20,7 +20,8 @@
     "lib/",
     "README.md",
     "LICENSE",
-    "ERRORS.md"
+    "ERRORS.md",
+    "SUPPORT.md"
   ],
   "homepage": "https://github.com/Melnus/parquet-library#readme",
   "keywords": [
