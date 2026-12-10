@@ -254,3 +254,28 @@ policy before publishing it — policy and manifest must match.
 3. **Restricted-scope escalation.** If verification reclassifies the
    scope as restricted and demands a paid third-party security
    assessment, proceeding is a fresh decision, not a formality.
+
+
+## Progress notes (2026-12-10, autonomous run)
+
+- Branding links set in the consent screen: homepage, privacy policy
+  and terms URLs (GitHub Pages), and the authorized domain
+  melnus.github.io was added as the console required it.
+- Script version 1 created ("office2parquet 0.1.0") with clasp. Editor
+  add-ons are referenced by script project ID + version number; the
+  editor's "new deployment" dialog has no editor-add-on type (its
+  "Add-on" type is the Workspace add-on kind).
+- Marketplace SDK app configuration saved as a draft: public
+  visibility, individual + admin install, Sheets add-on extension
+  pointing at script project 19vaq7SmdqFWsQUT8tXWG2wjnlXSl_IIlmUG09BtBtTys4HPXhjDJNIY8
+  version 1; developer name Melnus, trader status non-trader,
+  developer website/email recorded.
+- Store listing saved as a draft: name office2parquet, category
+  "Office applications" (the console has no Productivity category),
+  support URL = GitHub repo, regions = all regions, post-install hint
+  written. Listing assets created in store/assets/ (icons 32/128,
+  banner 920x680, two 1280x800 screenshots built from the real
+  device capture and the exported sheet print) and uploaded.
+- Remaining before publication: OAuth verification submission and
+  the Marketplace review submission (both are Hokuto's button), and
+  optionally replacing the screenshots with direct captures.
