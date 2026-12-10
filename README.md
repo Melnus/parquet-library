@@ -1,5 +1,7 @@
 # parquet-library (INOUT)
 
+[![npm version](https://img.shields.io/npm/v/@melnus/office2parquet)](https://www.npmjs.com/package/@melnus/office2parquet)
+
 **A library for the AI era, connecting office files and databases.**
 
 Office work produces tables — budgets, settlements, statistics, ledgers —
@@ -51,8 +53,7 @@ fs.writeFileSync('copy.parquet', Buffer.from(INOUT.writeParquet(table).buffer));
 
 ## Install (npm)
 
-The library is prepared for publication on npm as **`@melnus/office2parquet`**
-(not yet published; an npm badge will be added once the package is live).
+The library is published on npm as **`@melnus/office2parquet`**.
 
 ```sh
 npm install @melnus/office2parquet
