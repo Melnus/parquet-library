@@ -31,6 +31,7 @@ Browser (single page, works offline):
 
 ```html
 <script src="lib/vendor/hyparquet-bundle.js"></script>
+<script src="lib/errors.js"></script>
 <script src="lib/inout-core.js"></script>
 <script src="lib/index.js"></script>
 <script>
@@ -69,7 +70,8 @@ const { buffer, types } = INOUT.writeParquet(table);
 ```
 
 The package ships only `lib/` (conversion core + vendored Parquet engine),
-`README.md`, and `LICENSE` — no build step and no runtime dependencies.
+`README.md`, `LICENSE`, and `ERRORS.md` — no build step and no runtime
+dependencies.
 In the browser, the same files can be loaded with plain `<script>` tags
 as shown in Quick start above.
 
@@ -81,7 +83,10 @@ as shown in Quick start above.
 - **Codes are not quantities.** Zero-padded numbers stay strings.
 - **No silent coercion.** A column mixing numbers and strings fails the
   Parquet write with an explanation, instead of losing values quietly.
-- **Errors surface.** Failures are reported with reasons, never swallowed.
+- **Errors surface, with codes.** Every failure is an `InoutError` with a
+  stable code (`INOUT_E0xx`), a message naming what is wrong, and a
+  remedy. The full dictionary is in [ERRORS.md](ERRORS.md) and in code
+  as `INOUT.errors`.
 - **Local only.** The library runs entirely in the page or process; data
   never leaves the machine.
 

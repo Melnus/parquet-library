@@ -8,6 +8,7 @@
  *
  * Browser usage:
  *   <script src="vendor/hyparquet-bundle.js"></script>
+ *   <script src="errors.js"></script>
  *   <script src="inout-core.js"></script>
  *   <script src="index.js"></script>
  *   -> window.INOUT is ready to use.
@@ -15,6 +16,10 @@
  * Node usage:
  *   const INOUT = require('./lib/index.js');
  *   (the vendor bundle is loaded automatically with a window shim)
+ *
+ * Errors: every failure is an InoutError with a stable code
+ * (INOUT_E0xx), a message naming what is wrong, and a remedy.
+ * See ERRORS.md; the same dictionary is exported as INOUT.errors.
  *
  * A "table" everywhere below is:
  *   { columns: string[], rows: string[][], notes: string[] }
@@ -25,6 +30,31 @@
 
   var core = null;
   var H = null;
+  var ERRORS = null;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    try { ERRORS = require('./errors.js'); } catch (e) { ERRORS = null; }
+  }
+  if (!ERRORS && typeof window !== 'undefined') {
+    ERRORS = window.INOUT_ERRORS || null;
+  }
+
+  function fail(code, detail) {
+    if (ERRORS) throw ERRORS.create(code, detail);
+    var err = new Error('[' + code + '] ' + detail);
+    err.name = 'InoutError';
+    err.code = code;
+    throw err;
+  }
+
+  function checkTable(table, fnName) {
+    if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows)) {
+      fail('INOUT_E013', fnName + ' needs a table { columns: string[], rows: string[][] }, got ' +
+        (table === null ? 'null' : typeof table) +
+        (table && !Array.isArray(table.columns) ? ' with columns=' + typeof table.columns : '') +
+        (table && !Array.isArray(table.rows) ? ' with rows=' + typeof table.rows : ''));
+    }
+  }
 
   if (typeof module !== 'undefined' && module.exports) {
     // Node: load the vendor bundle with a minimal window shim.
@@ -45,8 +75,12 @@
     core = window.INOUT_CORE;
   }
 
-  if (!H) throw new Error('hyparquet bundle is not loaded (window.HYPARQUET is missing)');
-  if (!core) throw new Error('inout-core.js is not loaded (window.INOUT_CORE is missing)');
+  if (!H) {
+    fail('INOUT_E010', 'hyparquet bundle is not loaded (window.HYPARQUET is missing)');
+  }
+  if (!core) {
+    fail('INOUT_E011', 'inout-core.js is not loaded (window.INOUT_CORE is missing)');
+  }
 
   var DEFAULT_MAX_ROWS = 300000;
 
@@ -55,6 +89,10 @@
     core: core,
     /** The underlying Parquet engine (hyparquet + hyparquet-writer). */
     hyparquet: H,
+    /** The error dictionary module: { definitions, lookup, InoutError }. */
+    errors: ERRORS,
+    /** The structured error class (errors carry .code and .remedy). */
+    InoutError: ERRORS ? ERRORS.InoutError : null,
 
     /** CSV text -> table. hasHeader: whether the first row is a header. */
     tableFromCsv: function (text, hasHeader) {
@@ -79,22 +117,27 @@
     },
     /**
      * table -> { buffer, types } where buffer is a Parquet ArrayBuffer and
-     * types is the inferred per-column type list. Throws (with the reason)
-     * if a column mixes numbers and strings.
+     * types is the inferred per-column type list. Throws an InoutError
+     * (with code and reason) if a column mixes numbers and strings, if a
+     * column name is duplicated or empty, or if there are no rows.
      */
     writeParquet: function (table) {
+      checkTable(table, 'writeParquet');
       return core.buildParquetBuffer(H, table.columns, table.rows);
     },
     /** table -> CSV text (UTF-8 BOM, CRLF), ready to open in a spreadsheet. */
     toCsv: function (table) {
+      checkTable(table, 'toCsv');
       return core.toCsvText(table.columns, table.rows);
     },
     /** table -> JSON text (values converted to the inferred types). */
     toJson: function (table) {
+      checkTable(table, 'toJson');
       return core.toJsonText(table.columns, table.rows);
     },
     /** table -> inferred per-column types: [{name, type, ...counts}] */
     inferTypes: function (table) {
+      checkTable(table, 'inferTypes');
       return core.inferTypes(table.columns, table.rows);
     }
   };

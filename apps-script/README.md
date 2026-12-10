@@ -22,6 +22,7 @@ all powered by the same library as `lib/`.
 | `Sidebar.html` | The sidebar UI (file picker, preview, buttons). |
 | `LibBundle.html` | Generated from `lib/vendor/hyparquet-bundle.js` (third-party, MIT). Do not edit by hand. |
 | `LibCore.html` | Generated from `lib/inout-core.js`. Do not edit by hand. |
+| `LibErrors.html` | Generated from `lib/errors.js` (the error dictionary). Do not edit by hand. |
 | `LibFacade.html` | Generated from `lib/index.js`. Do not edit by hand. |
 
 ## Setup (paste-in installation)
@@ -31,7 +32,7 @@ all powered by the same library as `lib/`.
    spreadsheet opens.
 3. Replace the default `Code.gs` content with this folder's `Code.gs`.
 4. Add HTML files with exactly these names and paste the matching contents:
-   `Sidebar`, `LibBundle`, `LibCore`, `LibFacade`
+   `Sidebar`, `LibBundle`, `LibCore`, `LibErrors`, `LibFacade`
    (in the Apps Script editor: **File → New → HTML file**; the editor adds
    the `.html` extension itself).
 5. Save, then reload the spreadsheet. An **INOUT** menu appears;
@@ -58,11 +59,11 @@ all powered by the same library as `lib/`.
 
 ## Updating the library parts
 
-If `lib/` changes, regenerate the three `Lib*.html` files:
+If `lib/` changes, regenerate the four `Lib*.html` files:
 
 ```sh
-for f in Bundle Core Facade; do :; done
 { echo '<script>'; cat lib/vendor/hyparquet-bundle.js; echo '</script>'; } > apps-script/LibBundle.html
 { echo '<script>'; cat lib/inout-core.js;             echo '</script>'; } > apps-script/LibCore.html
+{ echo '<script>'; cat lib/errors.js;                 echo '</script>'; } > apps-script/LibErrors.html
 { echo '<script>'; cat lib/index.js;                  echo '</script>'; } > apps-script/LibFacade.html
 ```

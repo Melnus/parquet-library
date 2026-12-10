@@ -16,12 +16,14 @@ Types are inferred per column when writing.
 |---|---|
 | `index.js` | Facade. One entry point for browser and Node. |
 | `inout-core.js` | This project's conversion core (DOM-independent, MIT). |
+| `errors.js` | This project's error dictionary: every failure is an `InoutError` with a stable code (`INOUT_E0xx`) and a remedy. Human-readable version: `../ERRORS.md`. |
 | `vendor/hyparquet-bundle.js` | **Third-party** bundle: hyparquet + hyparquet-compressors + hyparquet-writer (MIT). See `vendor/THIRD-PARTY-NOTICES.md`. |
 
 ## Browser usage
 
 ```html
 <script src="lib/vendor/hyparquet-bundle.js"></script>
+<script src="lib/errors.js"></script>
 <script src="lib/inout-core.js"></script>
 <script src="lib/index.js"></script>
 <script>
@@ -56,6 +58,17 @@ require('fs').writeFileSync('out.parquet', Buffer.from(buffer));
 | `toJson(table)` | table → JSON text with values converted to inferred types |
 | `inferTypes(table)` | per-column inferred types with value counts |
 | `core` / `hyparquet` | the underlying modules, for advanced use |
+| `errors` / `InoutError` | the error dictionary (`errors.lookup(code)`, `errors.definitions`) and the structured error class |
+
+## Errors
+
+No failure is swallowed. Every error thrown by the facade or the core is
+an `InoutError` carrying a stable `code` (`INOUT_E001`–`INOUT_E015`), a
+message that names what is wrong (the offending column, index, or value),
+and a `remedy`. Exceptions from the vendored Parquet engine are wrapped
+(`INOUT_E009` on read, `INOUT_E012` on write) with the original message
+kept in the detail. The full dictionary is in
+[`../ERRORS.md`](../ERRORS.md).
 
 ## Type inference rules
 

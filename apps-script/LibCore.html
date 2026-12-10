@@ -12,6 +12,10 @@
  *   quantities, and are kept as strings so no information is lost.
  * - A column with mixed numeric/string values is never written to Parquet
  *   silently: the write fails with an explanatory error.
+ * - No error is ever swallowed. Every failure is an InoutError with a
+ *   stable code (INOUT_E0xx), a message naming what is wrong (column,
+ *   row, or value where relevant), and a remedy. The dictionary is in
+ *   errors.js / ERRORS.md.
  *
  * Parquet binary I/O itself is delegated to the H argument (an object with
  * the same shape as window.HYPARQUET), so this file never touches Parquet
@@ -26,6 +30,46 @@
  */
 var INOUT_CORE = (function () {
   'use strict';
+
+  // Structured errors (errors.js). Loaded via require under Node, via the
+  // INOUT_ERRORS global in the browser. If it is somehow missing, fail()
+  // still attaches the code to a plain Error rather than hiding it.
+  var ERRORS = null;
+  if (typeof module !== 'undefined' && module.exports) {
+    try { ERRORS = require('./errors.js'); } catch (e) { ERRORS = null; }
+  }
+  if (!ERRORS && typeof INOUT_ERRORS !== 'undefined') ERRORS = INOUT_ERRORS;
+
+  function fail(code, detail) {
+    if (ERRORS) throw ERRORS.create(code, detail);
+    var err = new Error('[' + code + '] ' + detail);
+    err.name = 'InoutError';
+    err.code = code;
+    throw err;
+  }
+
+  // Write-side column-name validation. Import paths (CSV/TSV/JSON) rename
+  // empty/duplicate names and report it in notes, but a table handed
+  // directly to a writer must be exact: same-named columns collapse into
+  // one on read-back (silent value loss), and an empty name is not a
+  // usable schema field. Both are hard errors here.
+  function validateColumnNames(columns) {
+    var seen = {};
+    columns.forEach(function (n, j) {
+      if (typeof n !== 'string' || n === '') {
+        fail('INOUT_E008', 'Column name at index ' + j + ' is ' +
+          (n === '' ? 'empty' : 'not a string (' + typeof n + ')') +
+          '; every column needs a non-empty string name');
+      }
+      if (Object.prototype.hasOwnProperty.call(seen, n)) {
+        fail('INOUT_E007', 'Column name "' + n + '" is used more than once ' +
+          '(indexes ' + seen[n] + ' and ' + j + '); same-named columns collapse ' +
+          'into one on read-back and the other columns\' values would be lost');
+      }
+      seen[n] = j;
+    });
+  }
+
   var INT_RE = /^[+-]?\d+$/;
   var NUM_RE = /^[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?$/;
   var INT32_MIN = -2147483648, INT32_MAX = 2147483647;
@@ -44,6 +88,10 @@ var INOUT_CORE = (function () {
 
   // --- CSV (handles quoted fields and embedded newlines) ---
   function parseCsv(text) {
+    if (typeof text !== 'string') {
+      fail('INOUT_E015', 'CSV input must be text (a string), got ' +
+        (text === null ? 'null' : typeof text));
+    }
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     var rows = [], row = [], field = '', inQ = false, i, c;
     for (i = 0; i < text.length; i++) {
@@ -70,6 +118,10 @@ var INOUT_CORE = (function () {
 
   // --- TSV (for pasted text; no quote handling) ---
   function parseTsv(text) {
+    if (typeof text !== 'string') {
+      fail('INOUT_E015', 'TSV input must be text (a string), got ' +
+        (text === null ? 'null' : typeof text));
+    }
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     var lines = text.split(/\r\n|\r|\n/);
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
@@ -91,10 +143,14 @@ var INOUT_CORE = (function () {
 
   // 2D array -> {columns, rows, notes}
   function gridToTable(grid, hasHeader) {
-    if (!grid.length) throw new Error('Data is empty');
+    if (!grid.length) {
+      fail('INOUT_E001', 'Data is empty: the input contained no rows at all');
+    }
     var width = 0;
     grid.forEach(function (r) { if (r.length > width) width = r.length; });
-    if (width === 0) throw new Error('There are no columns');
+    if (width === 0) {
+      fail('INOUT_E002', 'There are no columns: every row in the input is empty');
+    }
     var names, data;
     if (hasHeader) {
       names = grid[0].slice();
@@ -121,7 +177,9 @@ var INOUT_CORE = (function () {
         Object.keys(o).forEach(function (k) { if (!seen[k]) { seen[k] = true; cols.push(k); } });
       }
     });
-    if (!cols.length) throw new Error('Objects have no keys');
+    if (!cols.length) {
+      fail('INOUT_E002', 'Objects have no keys: no column names could be taken from the objects');
+    }
     var rows = objs.map(function (o) {
       return cols.map(function (k) { return o ? fmtVal(o[k]) : ''; });
     });
@@ -129,11 +187,19 @@ var INOUT_CORE = (function () {
   }
 
   function jsonToTable(text) {
+    if (typeof text !== 'string') {
+      fail('INOUT_E015', 'JSON input must be text (a string), got ' +
+        (text === null ? 'null' : typeof text));
+    }
     var data;
     try { data = JSON.parse(text); }
-    catch (e) { throw new Error('Could not parse as JSON: ' + (e && e.message || e)); }
+    catch (e) {
+      fail('INOUT_E004', 'Could not parse as JSON: ' + (e && e.message || e));
+    }
     if (Array.isArray(data)) {
-      if (!data.length) throw new Error('Empty array');
+      if (!data.length) {
+        fail('INOUT_E001', 'Empty array: the JSON input is an array with no elements');
+      }
       var first = data[0];
       if (first && typeof first === 'object' && !Array.isArray(first)) return objectsToTable(data);
       if (Array.isArray(first)) {
@@ -143,7 +209,8 @@ var INOUT_CORE = (function () {
       return { columns: ['Value'], rows: data.map(function (v) { return [fmtVal(v)]; }), notes: [] };
     }
     if (data && typeof data === 'object') return objectsToTable([data]);
-    throw new Error('Top-level JSON value must be an array or an object');
+    fail('INOUT_E005', 'Top-level JSON value must be an array or an object, got ' +
+      (data === null ? 'null' : typeof data) + ' (' + String(data) + ')');
   }
 
   // --- Type inference ---
@@ -184,7 +251,13 @@ var INOUT_CORE = (function () {
     var t = String(raw).trim();
     if (t === '' && type !== 'UTF8') return null;
     if (type === 'INT32' || type === 'DOUBLE') return Number(t);
-    if (type === 'INT64') return BigInt(t);
+    if (type === 'INT64') {
+      try { return BigInt(t); }
+      catch (e) {
+        fail('INOUT_E014', 'Value "' + t + '" cannot be converted to INT64: ' +
+          (e && e.message || e));
+      }
+    }
     return raw;
   }
 
@@ -196,18 +269,35 @@ var INOUT_CORE = (function () {
 
   // --- Parquet writing (H = a window.HYPARQUET-shaped object) ---
   function buildParquetBuffer(H, columns, rows) {
-    if (!columns.length) throw new Error('There are no columns');
-    if (!rows.length) throw new Error('There are no rows to write');
+    if (!Array.isArray(columns) || !Array.isArray(rows)) {
+      fail('INOUT_E013', 'buildParquetBuffer needs a columns array and a rows array, got columns=' +
+        (Array.isArray(columns) ? 'array' : typeof columns) + ', rows=' +
+        (Array.isArray(rows) ? 'array' : typeof rows));
+    }
+    if (!columns.length) {
+      fail('INOUT_E002', 'There are no columns: the table\'s columns array is empty');
+    }
+    validateColumnNames(columns);
+    if (!rows.length) {
+      fail('INOUT_E003', 'There are no rows to write: the table has ' +
+        columns.length + ' column(s) but 0 data rows');
+    }
     var types = inferTypes(columns, rows);
     var mixed = mixedColumns(types);
     if (mixed.length) {
-      throw new Error('Cannot write to Parquet because some columns have mixed types: ' + mixed.join(', ') +
+      fail('INOUT_E006', 'Cannot write to Parquet because some columns have mixed types: ' + mixed.join(', ') +
         ' (numbers and strings share a column; split the column or make its values uniform)');
     }
     var columnData = columns.map(function (name, j) {
       return { name: name, data: rows.map(function (r) { return convertValue(r[j], types[j].type); }) };
     });
-    return { buffer: H.parquetWriteBuffer({ columnData: columnData }), types: types };
+    var buffer;
+    try {
+      buffer = H.parquetWriteBuffer({ columnData: columnData });
+    } catch (e) {
+      fail('INOUT_E012', 'The Parquet writer failed: ' + (e && e.message || e));
+    }
+    return { buffer: buffer, types: types };
   }
 
   // The bundled async reader expects an ArrayBuffer (whose slice returns an ArrayBuffer), so normalize here
@@ -218,17 +308,36 @@ var INOUT_CORE = (function () {
   }
 
   // --- Parquet reading -> table ---
+  // Always returns a Promise: even failures detected synchronously
+  // (bad metadata, no input) reject asynchronously with an InoutError,
+  // so callers have exactly one error channel.
   function parquetToTable(H, buffer, maxRows) {
-    buffer = toArrayBuffer(buffer);
-    var meta = H.parquetMetadata(buffer);
-    var total = Number(meta.num_rows);
-    var readRows = Math.min(total, maxRows);
-    var leafNames = meta.schema.filter(function (s) {
-      return s.num_children === undefined || s.num_children === 0;
-    }).slice(1).map(function (s) { return s.name; });
-    return H.parquetReadObjects({
-      file: buffer, compressors: H.compressors, rowStart: 0, rowEnd: readRows
-    }).then(function (objs) {
+    var read;
+    try {
+      if (buffer === null || buffer === undefined) {
+        fail('INOUT_E009', 'No data was provided to read as Parquet (input is ' + buffer + ')');
+      }
+      buffer = toArrayBuffer(buffer);
+      var meta;
+      try {
+        meta = H.parquetMetadata(buffer);
+      } catch (e) {
+        fail('INOUT_E009', 'Could not read Parquet metadata: ' + (e && e.message || e));
+      }
+      var total = Number(meta.num_rows);
+      var readRows = Math.min(total, maxRows);
+      var leafNames = meta.schema.filter(function (s) {
+        return s.num_children === undefined || s.num_children === 0;
+      }).slice(1).map(function (s) { return s.name; });
+      read = H.parquetReadObjects({
+        file: buffer, compressors: H.compressors, rowStart: 0, rowEnd: readRows
+      });
+    } catch (e) {
+      if (e && e.name === 'InoutError') return Promise.reject(e);
+      return Promise.reject(ERRORS ? ERRORS.create('INOUT_E009',
+        'Could not read Parquet rows: ' + (e && e.message || e)) : e);
+    }
+    return read.then(function (objs) {
       var t;
       if (objs.length) {
         t = objectsToTable(objs);
@@ -236,6 +345,9 @@ var INOUT_CORE = (function () {
         t = { columns: leafNames, rows: [], notes: [] };
       }
       return { columns: t.columns, rows: t.rows, notes: t.notes, total: total, truncated: total > maxRows };
+    }).catch(function (e) {
+      if (e && e.name === 'InoutError') throw e;
+      fail('INOUT_E009', 'Could not read Parquet rows: ' + (e && e.message || e));
     });
   }
 
@@ -252,6 +364,14 @@ var INOUT_CORE = (function () {
   }
 
   function toJsonText(columns, rows) {
+    if (!Array.isArray(columns) || !Array.isArray(rows)) {
+      fail('INOUT_E013', 'toJsonText needs a columns array and a rows array, got columns=' +
+        (Array.isArray(columns) ? 'array' : typeof columns) + ', rows=' +
+        (Array.isArray(rows) ? 'array' : typeof rows));
+    }
+    // JSON objects are keyed by column name, so duplicate or empty names
+    // would silently drop columns here just as they would in Parquet.
+    validateColumnNames(columns);
     var types = inferTypes(columns, rows);
     var objs = rows.map(function (r) {
       var o = {};
@@ -281,10 +401,12 @@ var INOUT_CORE = (function () {
     inferTypes: inferTypes,
     convertValue: convertValue,
     mixedColumns: mixedColumns,
+    validateColumnNames: validateColumnNames,
     buildParquetBuffer: buildParquetBuffer,
     parquetToTable: parquetToTable,
     toCsvText: toCsvText,
-    toJsonText: toJsonText
+    toJsonText: toJsonText,
+    errors: ERRORS
   };
 })();
 

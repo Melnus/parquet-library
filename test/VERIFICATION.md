@@ -1,5 +1,59 @@
 # Verification record
 
+## Addendum — structured errors (2026-12-10)
+
+Change: every failure in `lib/` is now an `InoutError` with a stable
+code (`INOUT_E001`–`INOUT_E015`), a specific message, and a remedy.
+The dictionary ships as `lib/errors.js` (machine-readable, exported as
+`INOUT.errors`) and `ERRORS.md` (human-readable, linked from the README).
+The write side now validates column names: duplicate names
+(`INOUT_E007`) and empty/non-string names (`INOUT_E008`) are hard errors
+in `buildParquetBuffer` and `toJsonText`, closing the silent column-loss
+path found in the pre-publish check (a hand-built table with duplicate
+names previously read back with one column collapsed into the other).
+Import paths (CSV/TSV/JSON) keep their rename-with-notes behaviour.
+Vendor (hyparquet) exceptions are wrapped, not hidden: `INOUT_E009` on
+read (original message kept, e.g. "parquet file invalid (footer !=
+PAR1)", "parquet file is too short") and `INOUT_E012` on write.
+`readParquet` now always settles asynchronously — metadata failures
+reject the promise with the coded error instead of throwing
+synchronously — so callers have exactly one error channel.
+
+Run:
+
+```
+node test/errors-check.js
+node test/roundtrip.js
+python3 test/verify_with_pyarrow.py   (format-trial venv python, pyarrow 26.0.1)
+npm pack --dry-run
+```
+
+Results — all passed:
+
+- `test/errors-check.js`: 29/29. Every matrix case (broken Parquet,
+  empty file, truncated Parquet, null read input, mixed-type column,
+  zero rows, no columns, duplicate names on direct write — including a
+  duplicate at index 0 —, empty column name, duplicate names in toJson,
+  malformed table, empty CSV, empty JSON array, invalid JSON, top-level
+  JSON scalar, non-string inputs) raised an `InoutError` with the
+  expected code, a non-empty remedy, and the code embedded in the
+  message. Dictionary checks: 15 codes, all with message + remedy,
+  `lookup` works, unknown code returns null. Normal paths unaffected;
+  import-side duplicates still renamed with notes.
+- `test/roundtrip.js`: all JS checks passed (CSV types/round trip,
+  Kashiwa 565 rows × 10 columns read and rewritten).
+- `test/verify_with_pyarrow.py`: all passed; Kashiwa rewritten file vs.
+  original: 5,650 cells, 0 mismatches.
+- `npm pack --dry-run`: 10 files, 130.7 kB packed; tarball contains
+  `ERRORS.md` and `lib/errors.js`.
+
+Known remaining gap: `apps-script/LibCore.html` / `LibFacade.html` are
+generated copies of the pre-change lib files and do not yet include
+`errors.js` or the new validation; they need regeneration before the
+Apps Script variant is used.
+
+---
+
 Date: 2026-12-10
 Environment: Node v24.22.1, pyarrow 26.0.1 (independent second implementation)
 
