@@ -48,6 +48,31 @@ const table = await INOUT.readParquet(fs.readFileSync('input.parquet'));
 fs.writeFileSync('copy.parquet', Buffer.from(INOUT.writeParquet(table).buffer));
 ```
 
+## Install (npm)
+
+The library is prepared for publication on npm as **`inout-parquet`**
+(not yet published; an npm badge will be added once the package is live).
+
+```sh
+npm install inout-parquet
+```
+
+```js
+// CommonJS
+const INOUT = require('inout-parquet');
+
+// ESM (loads the same entry point via Node's CJS interop)
+import INOUT from 'inout-parquet';
+
+const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
+const { buffer, types } = INOUT.writeParquet(table);
+```
+
+The package ships only `lib/` (conversion core + vendored Parquet engine),
+`README.md`, and `LICENSE` — no build step and no runtime dependencies.
+In the browser, the same files can be loaded with plain `<script>` tags
+as shown in Quick start above.
+
 ## Design rules
 
 - **String-cell table model.** Everything passes through
