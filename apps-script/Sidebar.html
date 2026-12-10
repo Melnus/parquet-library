@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    body { font-family: sans-serif; font-size: 13px; margin: 12px; color: var(--text, #222); }
+    h1 { font-size: 15px; margin: 0 0 8px; }
+    h2 { font-size: 13px; margin: 14px 0 6px; }
+    button { margin: 4px 0; padding: 6px 10px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    #status { white-space: pre-wrap; margin-top: 8px; }
+    #errbox { display: none; background: #fdecea; color: #a50e0e; padding: 8px; white-space: pre-wrap; margin-top: 8px; }
+    table { border-collapse: collapse; margin-top: 6px; }
+    th, td { border: 1px solid #bbb; padding: 2px 5px; font-size: 11px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .muted { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>INOUT — Parquet for Sheets</h1>
+
+  <h2>Open a Parquet file</h2>
+  <input type="file" id="file" accept=".parquet">
+  <div id="fileinfo" class="muted"></div>
+  <div id="types"></div>
+  <button id="toSheet" disabled>Write to a new sheet</button>
+  <div id="preview"></div>
+
+  <h2>Export this sheet as Parquet</h2>
+  <button id="fromSheet">Build Parquet from the active sheet</button>
+  <div id="download"></div>
+
+  <div id="status"></div>
+  <div id="errbox"></div>
+
+  <?!= include('LibBundle') ?>
+  <?!= include('LibCore') ?>
+  <?!= include('LibFacade') ?>
+  <script>
+    var currentTable = null;
+
+    function showError(e) {
+      var el = document.getElementById('errbox');
+      el.style.display = 'block';
+      el.textContent = 'Error: ' + (e && e.message ? e.message : String(e));
+    }
+    function clearError() {
+      var el = document.getElementById('errbox');
+      el.style.display = 'none';
+      el.textContent = '';
+    }
+    function setStatus(s) { document.getElementById('status').textContent = s; }
+    window.addEventListener('error', function (e) { showError(e.message || e.error); });
+    window.addEventListener('unhandledrejection', function (e) { showError(e.reason); });
+
+    if (!window.INOUT) {
+      showError('The INOUT library failed to load.');
+    }
+
+    document.getElementById('file').addEventListener('change', function (ev) {
+      clearError();
+      var f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      f.arrayBuffer().then(function (buf) {
+        return INOUT.readParquet(buf);
+      }).then(function (t) {
+        currentTable = t;
+        document.getElementById('fileinfo').textContent =
+          f.name + ' — ' + t.rows.length + ' rows shown' +
+          (t.truncated ? ' (file has ' + t.total + ' rows; reading capped)' : '') +
+          ', ' + t.columns.length + ' columns';
+        renderTypes(t);
+        renderPreview(t);
+        document.getElementById('toSheet').disabled = false;
+        setStatus('');
+      }).catch(showError);
+    });
+
+    function renderTypes(t) {
+      var types = INOUT.inferTypes(t);
+      var html = '<table><tr><th>Column</th><th>Inferred type</th></tr>';
+      types.forEach(function (ty) {
+        html += '<tr><td>' + escapeHtml(ty.name) + '</td><td>' + ty.type + '</td></tr>';
+      });
+      document.getElementById('types').innerHTML = html + '</table>';
+    }
+
+    function renderPreview(t) {
+      var max = Math.min(t.rows.length, 20);
+      var html = '<table><tr>';
+      t.columns.forEach(function (c) { html += '<th>' + escapeHtml(c) + '</th>'; });
+      html += '</tr>';
+      for (var i = 0; i < max; i++) {
+        html += '<tr>';
+        t.rows[i].forEach(function (v) { html += '<td>' + escapeHtml(v) + '</td>'; });
+        html += '</tr>';
+      }
+      document.getElementById('preview').innerHTML = html + '</table>' +
+        (t.rows.length > max ? '<div class="muted">Preview: first ' + max + ' rows</div>' : '');
+    }
+
+    function escapeHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.getElementById('toSheet').addEventListener('click', function () {
+      clearError();
+      if (!currentTable) return;
+      setStatus('Writing to sheet…');
+      google.script.run
+        .withSuccessHandler(function (name) {
+          setStatus('Written to sheet "' + name + '". Values are stored as text so codes keep their exact form.');
+        })
+        .withFailureHandler(showError)
+        .inoutWriteTableToSheet({ columns: currentTable.columns, rows: currentTable.rows });
+    });
+
+    document.getElementById('fromSheet').addEventListener('click', function () {
+      clearError();
+      setStatus('Reading the active sheet…');
+      google.script.run
+        .withSuccessHandler(function (t) {
+          try {
+            var res = INOUT.writeParquet(t);
+            var blob = new Blob([res.buffer], { type: 'application/octet-stream' });
+            var url = URL.createObjectURL(blob);
+            document.getElementById('download').innerHTML =
+              '<a href="' + url + '" download="sheet.parquet">Download sheet.parquet</a>' +
+              ' <span class="muted">(' + t.rows.length + ' rows)</span>';
+            setStatus('Parquet built. Use the download link above.');
+          } catch (e) {
+            showError(e);
+          }
+        })
+        .withFailureHandler(showError)
+        .inoutGetActiveSheetTable();
+    });
+  </script>
+</body>
+</html>

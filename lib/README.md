@@ -1,0 +1,88 @@
+# lib/ — the INOUT library
+
+The conversion core of parquet-library. It turns a **string-cell table**
+into Apache Parquet (and back), and also converts to/from CSV, TSV and JSON.
+
+```js
+table = { columns: ['code', 'qty'], rows: [['06', '12'], ['001', '3']], notes: [] }
+```
+
+Cells are always strings in the table model; `''` is empty (null in Parquet).
+Types are inferred per column when writing.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.js` | Facade. One entry point for browser and Node. |
+| `inout-core.js` | This project's conversion core (DOM-independent, MIT). |
+| `vendor/hyparquet-bundle.js` | **Third-party** bundle: hyparquet + hyparquet-compressors + hyparquet-writer (MIT). See `vendor/THIRD-PARTY-NOTICES.md`. |
+
+## Browser usage
+
+```html
+<script src="lib/vendor/hyparquet-bundle.js"></script>
+<script src="lib/inout-core.js"></script>
+<script src="lib/index.js"></script>
+<script>
+  const table = INOUT.tableFromCsv(csvText, true);
+  const { buffer, types } = INOUT.writeParquet(table);   // ArrayBuffer
+  const back = await INOUT.readParquet(buffer);          // Promise<table>
+</script>
+```
+
+Everything runs locally in the page. No network access is needed or used.
+
+## Node usage
+
+```js
+const INOUT = require('./lib/index.js');   // vendor bundle is loaded for you
+
+const table = INOUT.tableFromCsv('code,qty\n06,12\n', true);
+const { buffer } = INOUT.writeParquet(table);
+require('fs').writeFileSync('out.parquet', Buffer.from(buffer));
+```
+
+## API (facade)
+
+| Function | Description |
+|---|---|
+| `tableFromCsv(text, hasHeader=true)` | CSV text → table |
+| `tableFromTsv(text, hasHeader=true)` | TSV / pasted spreadsheet text → table |
+| `tableFromJson(text)` | JSON (array of objects, array of arrays, or one object) → table |
+| `readParquet(bytes, maxRows=300000)` | Parquet bytes → `Promise<table & {total, truncated}>` |
+| `writeParquet(table)` | table → `{ buffer, types }`; throws with a reason on mixed-type columns |
+| `toCsv(table)` | table → CSV text (UTF-8 BOM, CRLF) that spreadsheets open cleanly |
+| `toJson(table)` | table → JSON text with values converted to inferred types |
+| `inferTypes(table)` | per-column inferred types with value counts |
+| `core` / `hyparquet` | the underlying modules, for advanced use |
+
+## Type inference rules
+
+For each column, every non-empty cell is classified:
+
+- Integer literal → INT32 (INT64 if any value leaves the 32-bit range)
+- Other numeric literal → DOUBLE
+- Anything else → UTF8 (string)
+
+Two deliberate exceptions:
+
+1. **Zero-padded numbers are codes, not quantities.** A value like `06` or
+   `001` forces its column to UTF8 so the padding — which usually carries
+   meaning in administrative codes — is never lost.
+2. **Mixed columns fail loudly.** If a column contains both numeric and
+   string values, `writeParquet` throws an error naming the column instead
+   of silently coercing values. (CSV/JSON export still works.)
+
+Reading Parquet renders values into the string-cell model: timestamps
+become ISO strings, booleans become `true`/`false`, nested values become
+JSON text. Numeric *types* may narrow or widen on a read→write round trip
+(e.g. INT64 → INT32 when all values fit), but values are preserved;
+see `test/VERIFICATION.md` for the checked round trips.
+
+## Reading cap
+
+`readParquet` reads at most 300,000 rows by default. The table model holds
+every cell in memory as a string, which is the right trade-off for office
+documents, not for data-lake scans. The result's `total` and `truncated`
+fields tell you when the cap was hit.

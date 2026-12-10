@@ -1,2 +1,76 @@
-# parquet-library
-事務ファイルとデータベースをつなぐ、AI時代のためのライブラリ。CSVなどの事務ファイルとApache Parquetの読み書き・変換を行うJavaScriptライブラリ（INOUT）
+# parquet-library (INOUT)
+
+**A library for the AI era, connecting office files and databases.**
+
+Office work produces tables — budgets, settlements, statistics, ledgers —
+as spreadsheets and CSV files. Databases and AI pipelines want the same
+tables typed, compact, and machine-checkable. Apache Parquet is the format
+that fits the second world, but until now there was no small, dependency-free
+way to *create* Parquet from the first world: spreadsheet add-ons could read
+Parquet or query it, yet writing it from a sheet meant leaving for a
+programming environment.
+
+INOUT is that bridge. It reads and writes Parquet in the browser, converts
+between Parquet / CSV / TSV / JSON, and infers column types under rules
+designed for administrative data — most importantly, zero-padded codes
+(`06`, `001`) are kept as strings, because in office data the padding is
+meaning, not decoration.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `lib/` | The library itself: conversion core + vendored Parquet engine. Start at `lib/README.md`. |
+| `apps-script/` | Google Sheets version: a script you attach to your own spreadsheet (custom menu + sidebar) to open Parquet files, pour them into a sheet, and export a sheet as Parquet. |
+| `store/` | Google Workspace Marketplace edition: manifest template and the submission checklist. (Not yet submitted.) |
+| `test/` | Round-trip verification (Node + pyarrow as an independent checker) and its record. |
+
+## Quick start
+
+Browser (single page, works offline):
+
+```html
+<script src="lib/vendor/hyparquet-bundle.js"></script>
+<script src="lib/inout-core.js"></script>
+<script src="lib/index.js"></script>
+<script>
+  const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
+  const { buffer, types } = INOUT.writeParquet(table);
+  // buffer is a Parquet ArrayBuffer; `types` shows the inferred schema.
+</script>
+```
+
+Node:
+
+```js
+const INOUT = require('./lib/index.js');
+const table = await INOUT.readParquet(fs.readFileSync('input.parquet'));
+fs.writeFileSync('copy.parquet', Buffer.from(INOUT.writeParquet(table).buffer));
+```
+
+## Design rules
+
+- **String-cell table model.** Everything passes through
+  `{ columns, rows }` with string cells, so a human can always see and edit
+  exactly what will be written.
+- **Codes are not quantities.** Zero-padded numbers stay strings.
+- **No silent coercion.** A column mixing numbers and strings fails the
+  Parquet write with an explanation, instead of losing values quietly.
+- **Errors surface.** Failures are reported with reasons, never swallowed.
+- **Local only.** The library runs entirely in the page or process; data
+  never leaves the machine.
+
+## Background
+
+This library grew out of the Harvester project, which collects and verifies
+the settlement accounts of all 1,741 Japanese municipalities and publishes
+them as Parquet (github.com/Melnus/japan-municipal-settlement-harvest).
+The publishing side standardized on Parquet; INOUT is the missing piece on
+the input side — a way for office files to *become* Parquet without a data
+engineering team in between.
+
+## License
+
+The project's own code is MIT (see `LICENSE`).
+The vendored Parquet engine under `lib/vendor/` is third-party MIT code by
+the hyparam project; see `lib/vendor/THIRD-PARTY-NOTICES.md`.

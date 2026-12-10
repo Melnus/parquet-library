@@ -1,0 +1,1 @@
+{"author":"Melnus","description":"INOUT — a library for the AI era, connecting office files and databases. Read, edit and create Apache Parquet from table data in the browser or Node.","license":"MIT","main":"lib/index.js","name":"parquet-library","private":true,"scripts":{"test":"node test/roundtrip.js"},"version":"0.1.0"}
