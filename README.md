@@ -1,0 +1,2 @@
+# parquet-library
+事務ファイルとデータベースをつなぐ、AI時代のためのライブラリ。CSVなどの事務ファイルとApache Parquetの読み書き・変換を行うJavaScriptライブラリ（INOUT）
