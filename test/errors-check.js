@@ -88,7 +88,7 @@ async function main() {
   check('InoutError class is exported', typeof INOUT.InoutError === 'function');
   const defs = INOUT.errors.definitions;
   const codes = Object.keys(defs);
-  check('dictionary has 15 codes', codes.length === 15, codes.join(','));
+  check('dictionary has 16 codes', codes.length === 16, codes.join(','));
   check('every definition has message and remedy',
     codes.every(c => defs[c].message && defs[c].remedy && defs[c].name));
   check('lookup returns the definition',

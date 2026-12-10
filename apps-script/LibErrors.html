@@ -112,6 +112,12 @@ var INOUT_ERRORS = (function () {
       name: 'INVALID_TEXT_INPUT',
       message: 'The input must be text (a string).',
       remedy: 'Read the file as text and pass the string. To read Parquet bytes, use readParquet instead.'
+    },
+    INOUT_E016: {
+      code: 'INOUT_E016',
+      name: 'INVALID_TYPE_OVERRIDE',
+      message: 'A columnTypes override names an unknown column or an unsupported type.',
+      remedy: 'Use the table\'s exact column names, and one of: "string", "int32", "int64", "double". Example: writeParquet(table, { columnTypes: { municipality_code: "string" } }).'
     }
   };
 

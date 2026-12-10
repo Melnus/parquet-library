@@ -45,6 +45,7 @@ errors.definitions;           // all codes
 | [INOUT_E013](#inout_e013--invalid_table) | INVALID_TABLE | The table argument is malformed |
 | [INOUT_E014](#inout_e014--invalid_value) | INVALID_VALUE | A cell cannot be converted to its column type |
 | [INOUT_E015](#inout_e015--invalid_text_input) | INVALID_TEXT_INPUT | A text input was not a string |
+| [INOUT_E016](#inout_e016--invalid_type_override) | INVALID_TYPE_OVERRIDE | A columnTypes override names an unknown column or type |
 
 ---
 
@@ -194,3 +195,14 @@ errors.definitions;           // all codes
   bytes, an object, `null`, or `undefined` instead of text.
 - **Remedy:** Read the file as text and pass the string. To read Parquet
   bytes, use `readParquet` instead.
+
+### INOUT_E016 — INVALID_TYPE_OVERRIDE
+
+- **What happened:** A `columnTypes` override passed to `writeParquet`
+  names a column that is not in the table, or a type the library does
+  not support.
+- **Cause:** A typo in the column name, or a type other than `string`,
+  `int32`, `int64`, `double`.
+- **Remedy:** Use the table's exact column names and one of the four
+  supported type names, e.g.
+  `writeParquet(table, { columnTypes: { municipality_code: "string" } })`.

@@ -55,7 +55,7 @@ Apps Script variant is used.
 ---
 
 Date: 2026-12-10
-Environment: Node v24.22.1, pyarrow 26.0.1 (independent second implementation)
+Environment: Node 22 or later (verified on v22 and v24.22.1), pyarrow 26.0.1 (independent second implementation)
 
 ## What was run
 
@@ -96,3 +96,19 @@ Independent check (`test/verify_with_pyarrow.py`, Apache Arrow):
      `instanceof` checks reject caller-created values
      ("parquet expected Uint8Array value, got object"). `lib/index.js`
      therefore uses `vm.runInThisContext` under Node.
+
+## Addendum (2026-12-10): columnTypes overrides, in-repo fixture
+
+- `writeParquet(table, { columnTypes: { municipality_code: 'string' } })`
+  pins a column's type, so a code column stays a string in every file of
+  a series even when one file has no zero-padded values. New test
+  `test/column-types-check.js`: 8/8 passed, including the new
+  INOUT_E016 (unknown column / unsupported type) and INOUT_E014 for a
+  non-numeric value under a numeric override. pyarrow confirms the
+  pinned column is physically `string` in the written file.
+- The Kashiwa fixture now ships in the repo
+  (`test/fixtures/kashiwa.parquet`, the same 565x10 extract), and
+  `test/roundtrip.js` uses it by default — no path outside the repo.
+- Apps Script generated files were checked against the committed lib
+  sources: all four were in sync; they were regenerated again after
+  this change.

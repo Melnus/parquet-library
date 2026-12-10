@@ -267,8 +267,46 @@ var INOUT_CORE = (function () {
     return out;
   }
 
+  var TYPE_OVERRIDES = { string: 'UTF8', int32: 'INT32', int64: 'INT64', double: 'DOUBLE' };
+
+  // Apply caller-supplied per-column type overrides (options.columnTypes)
+  // to the inferred types. This is what keeps a code column a string in
+  // every file of a series: inference alone makes "122173" an integer in
+  // a file where no zero-padded code happens to appear, and the schemas
+  // of the series then disagree when the files are joined.
+  function applyTypeOverrides(types, columns, rows, overrides) {
+    Object.keys(overrides).forEach(function (name) {
+      var j = columns.indexOf(name);
+      if (j === -1) {
+        fail('INOUT_E016', 'columnTypes names a column that is not in the table: "' + name + '"');
+      }
+      var target = TYPE_OVERRIDES[String(overrides[name]).toLowerCase()];
+      if (!target) {
+        fail('INOUT_E016', 'columnTypes for column "' + name + '" has an unsupported type "' +
+          overrides[name] + '"; use one of: string, int32, int64, double');
+      }
+      if (target !== 'UTF8') {
+        for (var i = 0; i < rows.length; i++) {
+          var raw = rows[i][j];
+          if (raw === '' || raw === null || raw === undefined) continue;
+          var t = String(raw).trim();
+          if (t === '') continue;
+          var ok = target === 'DOUBLE' ? NUM_RE.test(t) : INT_RE.test(t);
+          if (!ok) {
+            fail('INOUT_E014', 'Value "' + t + '" in column "' + name + '" (row ' + (i + 1) +
+              ') cannot be converted to the overridden type ' + target);
+          }
+        }
+      }
+      types[j].type = target;
+      types[j].overridden = true;
+    });
+    return types;
+  }
+
   // --- Parquet writing (H = a window.HYPARQUET-shaped object) ---
-  function buildParquetBuffer(H, columns, rows) {
+  // options.columnTypes: { columnName: 'string' | 'int32' | 'int64' | 'double' }
+  function buildParquetBuffer(H, columns, rows, options) {
     if (!Array.isArray(columns) || !Array.isArray(rows)) {
       fail('INOUT_E013', 'buildParquetBuffer needs a columns array and a rows array, got columns=' +
         (Array.isArray(columns) ? 'array' : typeof columns) + ', rows=' +
@@ -283,6 +321,9 @@ var INOUT_CORE = (function () {
         columns.length + ' column(s) but 0 data rows');
     }
     var types = inferTypes(columns, rows);
+    if (options && options.columnTypes) {
+      types = applyTypeOverrides(types, columns, rows, options.columnTypes);
+    }
     var mixed = mixedColumns(types);
     if (mixed.length) {
       fail('INOUT_E006', 'Cannot write to Parquet because some columns have mixed types: ' + mixed.join(', ') +

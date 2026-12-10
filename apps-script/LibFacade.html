@@ -120,10 +120,16 @@
      * types is the inferred per-column type list. Throws an InoutError
      * (with code and reason) if a column mixes numbers and strings, if a
      * column name is duplicated or empty, or if there are no rows.
+     *
+     * options.columnTypes pins a column to a type instead of the inferred
+     * one: writeParquet(table, { columnTypes: { municipality_code:
+     * 'string' } }). Values: 'string' | 'int32' | 'int64' | 'double'.
+     * Use it for code columns, so every file of a series gets the same
+     * schema even when one file has no zero-padded values.
      */
-    writeParquet: function (table) {
+    writeParquet: function (table, options) {
       checkTable(table, 'writeParquet');
-      return core.buildParquetBuffer(H, table.columns, table.rows);
+      return core.buildParquetBuffer(H, table.columns, table.rows, options);
     },
     /** table -> CSV text (UTF-8 BOM, CRLF), ready to open in a spreadsheet. */
     toCsv: function (table) {

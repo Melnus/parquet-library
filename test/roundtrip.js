@@ -17,7 +17,7 @@ const path = require('path');
 const INOUT = require('../lib/index.js');
 
 const kashiwaPath = process.argv[2] ||
-  path.join(__dirname, '..', '..', 'goals', 'goal-2', 'files', 'reader_test_kashiwa.parquet');
+  path.join(__dirname, 'fixtures', 'kashiwa.parquet');
 const outdir = process.argv[3] || '/tmp/parquet-library-test';
 fs.mkdirSync(outdir, { recursive: true });
 

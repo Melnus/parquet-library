@@ -53,7 +53,7 @@ require('fs').writeFileSync('out.parquet', Buffer.from(buffer));
 | `tableFromTsv(text, hasHeader=true)` | TSV / pasted spreadsheet text → table |
 | `tableFromJson(text)` | JSON (array of objects, array of arrays, or one object) → table |
 | `readParquet(bytes, maxRows=300000)` | Parquet bytes → `Promise<table & {total, truncated}>` |
-| `writeParquet(table)` | table → `{ buffer, types }`; throws with a reason on mixed-type columns |
+| `writeParquet(table, options?)` | table → `{ buffer, types }`; throws with a reason on mixed-type columns. `options.columnTypes` pins a column's type (`{ municipality_code: 'string' }`); values: `'string' \| 'int32' \| 'int64' \| 'double'` |
 | `toCsv(table)` | table → CSV text (UTF-8 BOM, CRLF) that spreadsheets open cleanly |
 | `toJson(table)` | table → JSON text with values converted to inferred types |
 | `inferTypes(table)` | per-column inferred types with value counts |
@@ -63,7 +63,7 @@ require('fs').writeFileSync('out.parquet', Buffer.from(buffer));
 ## Errors
 
 No failure is swallowed. Every error thrown by the facade or the core is
-an `InoutError` carrying a stable `code` (`INOUT_E001`–`INOUT_E015`), a
+an `InoutError` carrying a stable `code` (`INOUT_E001`–`INOUT_E016`), a
 message that names what is wrong (the offending column, index, or value),
 and a `remedy`. Exceptions from the vendored Parquet engine are wrapped
 (`INOUT_E009` on read, `INOUT_E012` on write) with the original message
