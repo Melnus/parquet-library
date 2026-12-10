@@ -81,10 +81,17 @@ build must not be the first real-environment test.
       throws. `currentonly` is *sensitive*, so verification in step 5
       applies.)
 - [ ] **[Ayuri]** Step 0 real-device test (2026-12-10): menu and
-      script ran in Hokuto's real spreadsheet; sidebar failed on the
-      missing `script.container.ui` scope (see above) — manifest,
-      listing, privacy policy and Apps Script README corrected the
-      same day. Retest pending.
+      script ran in Hokuto's real spreadsheet. Two defects found and
+      fixed the same day: (1) sidebar failed on the missing
+      `script.container.ui` scope — manifest, listing, privacy policy
+      and Apps Script README corrected; the scope was also added in
+      the Cloud console (classified *sensitive* there; no restricted
+      scopes). (2) The sidebar then opened but the library failed to
+      load: the header comment of lib/index.js contained literal
+      script tags, and the Apps Script build inlines that file into an
+      HTML script block, which the comment terminated early. Comment
+      reworded, LibFacade.html regenerated, regression check added
+      (test/html-safety-check.js). Retest pending.
 - [ ] **[Ayuri]** Scope justification text is prepared from
       `listing.md` ("Private by construction") and the scope check
       below: the add-on only ever touches the spreadsheet it is opened
