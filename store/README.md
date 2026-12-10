@@ -46,14 +46,18 @@ build must not be the first real-environment test.
       `Lib*.html` includes, and record the results in
       `apps-script/README.md` (replacing its "not yet tested" status).
 
-## STEP 1 — Google Cloud project — IN PROGRESS
+## STEP 1 — Google Cloud project — DONE (2026-12-10)
 
 - [x] **[Hokuto]** Create a standard Google Cloud project for the
       add-on (Cloud Console, his account).
       Done 2026-12-10: project name **office2parquet**, project ID
       **office2parquet**, project number **564661341627**.
-- [ ] **[Hokuto]** In the Apps Script project: Project Settings →
+- [x] **[Hokuto]** In the Apps Script project: Project Settings →
       Google Cloud Platform project → switch to that project number.
+      Done 2026-12-10: script project (Sheets-bound test project)
+      switched from the default project to office2parquet
+      (564661341627). Note: switching revoked the old project's
+      authorizations; the script re-asks on next run.
 - [x] **[Ayuri]** Record the project number/name here once it exists.
 
 ## STEP 2 — Marketplace SDK — IN PROGRESS (APIs enabled 2026-12-10: Google Workspace Marketplace SDK and Google Apps Script API, both confirmed 'Enabled' in project office2parquet; app configuration still to be done at step 6)
