@@ -11,10 +11,13 @@ INOUT has no servers, no accounts, and no analytics.
 
 ## What INOUT accesses
 
-- **Only the spreadsheet it is opened in.** INOUT requests a single
-  OAuth scope, `https://www.googleapis.com/auth/spreadsheets.currentonly`,
-  which limits it to the current spreadsheet. It cannot open your other
-  spreadsheets, your Drive, or your email.
+- **Only the spreadsheet it is opened in.** INOUT requests the OAuth
+  scope `https://www.googleapis.com/auth/spreadsheets.currentonly`,
+  which limits it to the current spreadsheet, plus
+  `https://www.googleapis.com/auth/script.container.ui`, which Google
+  requires to display the add-on's sidebar and grants no access to any
+  data. It cannot open your other spreadsheets, your Drive, or your
+  email.
 - **Only when you ask it to.** The add-on reads or writes spreadsheet
   values only in response to your actions in its sidebar: importing a
   Parquet file writes that file's table into a new sheet; exporting

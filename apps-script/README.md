@@ -45,11 +45,16 @@ all powered by the same library as `lib/`.
 
 `Code.gs` only ever touches the spreadsheet it is attached to
 (`SpreadsheetApp.getActiveSpreadsheet()` / `getActiveSheet()`), and the
-sidebar makes no network calls. The one scope the code needs is:
+sidebar makes no network calls. The scopes the code needs are:
 
 ```
 https://www.googleapis.com/auth/spreadsheets.currentonly
+https://www.googleapis.com/auth/script.container.ui
 ```
+
+(`script.container.ui` grants no data access; Google requires it for
+`Ui.showSidebar`. Found in the 2026-12-10 real-device test: without it
+the sidebar call throws an exception naming this scope.)
 
 **Caveat:** this folder ships no manifest file. In a fresh project
 without one, Apps Script auto-detects scopes and may ask for the broader

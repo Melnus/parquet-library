@@ -64,7 +64,8 @@ see in the sidebar can always be looked up.
 INOUT processes everything locally. The Parquet file you pick is read in
 your browser and is never uploaded anywhere. The add-on touches only the
 spreadsheet it is opened in — it requests the
-`spreadsheets.currentonly` scope and nothing else: no access to your
+`spreadsheets.currentonly` scope, plus the `script.container.ui` scope
+that Google requires just to display the sidebar: no access to your
 other files, Drive, or email, no analytics, no accounts, no servers of
 ours involved at any point.
 

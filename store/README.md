@@ -72,10 +72,19 @@ build must not be the first real-environment test.
       user support email and developer contact both
       hokuto.kym@gmail.com, audience External, publishing status
       still "Testing". No logo uploaded.
-- [x] **[Hokuto]** Declare exactly one scope:
-      `https://www.googleapis.com/auth/spreadsheets.currentonly`
-      (matches `appsscript.json`; a *sensitive* scope, so verification
-      in step 5 applies).
+- [x] **[Hokuto]** Declare the scopes (two, since the 2026-12-10
+      real-device test):
+      `https://www.googleapis.com/auth/spreadsheets.currentonly` and
+      `https://www.googleapis.com/auth/script.container.ui`
+      (matches `appsscript.json`. The UI scope grants no data access;
+      Google requires it for `Ui.showSidebar` — without it the sidebar
+      throws. `currentonly` is *sensitive*, so verification in step 5
+      applies.)
+- [ ] **[Ayuri]** Step 0 real-device test (2026-12-10): menu and
+      script ran in Hokuto's real spreadsheet; sidebar failed on the
+      missing `script.container.ui` scope (see above) — manifest,
+      listing, privacy policy and Apps Script README corrected the
+      same day. Retest pending.
 - [ ] **[Ayuri]** Scope justification text is prepared from
       `listing.md` ("Private by construction") and the scope check
       below: the add-on only ever touches the spreadsheet it is opened
