@@ -1,1 +1,53 @@
-{"author":"Melnus","bugs":{"url":"https://github.com/Melnus/parquet-library/issues"},"description":"A library for the AI era, connecting office files and databases. A JavaScript library (INOUT) to read, write and convert between office files such as CSV and Apache Parquet.","engines":{"node":">=16"},"exports":{".":{"default":"./lib/index.js","import":"./lib/index.js","require":"./lib/index.js"},"./lib/*":"./lib/*","./package.json":"./package.json"},"files":["lib/","README.md","LICENSE","ERRORS.md"],"homepage":"https://github.com/Melnus/parquet-library#readme","keywords":["parquet","apache-parquet","csv","tsv","json","spreadsheet","google-sheets","converter","columnar","office-files"],"license":"MIT","main":"lib/index.js","module":"lib/index.js","name":"@melnus/office2parquet","publishConfig":{"access":"public"},"repository":{"type":"git","url":"git+https://github.com/Melnus/parquet-library.git"},"scripts":{"test":"node test/roundtrip.js"},"version":"0.1.0"}
+{
+  "author": "Melnus",
+  "bugs": {
+    "url": "https://github.com/Melnus/parquet-library/issues"
+  },
+  "description": "A library for the AI era, connecting office files and databases. A JavaScript library (INOUT) to read, write and convert between office files such as CSV and Apache Parquet.",
+  "engines": {
+    "node": ">=16"
+  },
+  "exports": {
+    ".": {
+      "default": "./lib/index.js",
+      "import": "./lib/index.js",
+      "require": "./lib/index.js"
+    },
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "README.md",
+    "LICENSE",
+    "ERRORS.md"
+  ],
+  "homepage": "https://github.com/Melnus/parquet-library#readme",
+  "keywords": [
+    "parquet",
+    "apache-parquet",
+    "csv",
+    "tsv",
+    "json",
+    "spreadsheet",
+    "google-sheets",
+    "converter",
+    "columnar",
+    "office-files"
+  ],
+  "license": "MIT",
+  "main": "lib/index.js",
+  "module": "lib/index.js",
+  "name": "@melnus/office2parquet",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Melnus/parquet-library.git"
+  },
+  "scripts": {
+    "test": "node test/roundtrip.js"
+  },
+  "version": "0.1.1"
+}
