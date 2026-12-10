@@ -81,7 +81,14 @@ build must not be the first real-environment test.
       below: the add-on only ever touches the spreadsheet it is opened
       in, only in response to user actions in the sidebar.
 
-## STEP 4 — Publish the privacy policy and terms pages — NOT DONE
+## STEP 4 — Publish the privacy policy and terms pages — DONE (2026-12-10)
+
+Published via GitHub Pages (main branch, /docs folder):
+- Homepage: https://melnus.github.io/parquet-library/
+- Privacy policy: https://melnus.github.io/parquet-library/privacy-policy.html
+- Terms: https://melnus.github.io/parquet-library/terms.html
+Canonical texts remain in store/privacy-policy.md and store/terms.md;
+the docs/ copies carry the effective date (2026-12-10).
 
 Verification and the listing both require public URLs for
 `privacy-policy.md` and `terms.md`.
