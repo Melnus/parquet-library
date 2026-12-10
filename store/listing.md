@@ -108,9 +108,8 @@ in the Marketplace SDK console when registering. Known requirements:
 
 ## Support / links to fill in at registration
 
-- Support URL and support email: **UNDECIDED — see the decision items in
-  README.md.** Do not register the listing until this is settled; a
-  listing with an unanswered support channel fails users and review.
+- Support email: hokuto.kym@gmail.com (decided by Hokuto, 2026-12-10).
+  Support URL: the GitHub repository (issues) — https://github.com/Melnus/parquet-library
 - Privacy policy URL / Terms of service URL: from `privacy-policy.md`
   and `terms.md` in this folder, once published (see README.md step 4).
 - Website: the GitHub repository,

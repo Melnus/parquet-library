@@ -3,8 +3,7 @@
 DRAFT — for publication before the Marketplace submission.
 Effective date: [to be set at publication]
 Developer: Melnus (project home: https://github.com/Melnus/parquet-library)
-Contact: [SUPPORT CONTACT — to be filled in before submission; see the
-decision items in store/README.md]
+Contact: hokuto.kym@gmail.com
 
 ## The service
 
@@ -62,5 +61,5 @@ add-on, which ends its access to your spreadsheets.
 
 ## Contact
 
-[SUPPORT CONTACT — to be filled in before submission.]
+hokuto.kym@gmail.com
 Development is public: https://github.com/Melnus/parquet-library

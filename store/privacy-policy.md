@@ -3,8 +3,7 @@
 DRAFT — for publication before the Marketplace submission.
 Effective date: [to be set at publication]
 Developer: Melnus (project home: https://github.com/Melnus/parquet-library)
-Contact: [SUPPORT CONTACT — to be filled in before submission; see the
-decision items in store/README.md]
+Contact: hokuto.kym@gmail.com
 
 This policy describes what the INOUT add-on does with data. It is kept
 short because the add-on is built to have almost nothing to describe:
@@ -69,5 +68,5 @@ version published at the same URL before that version is released.
 
 ## Contact
 
-[SUPPORT CONTACT — to be filled in before submission.]
+hokuto.kym@gmail.com
 Development is public: https://github.com/Melnus/parquet-library

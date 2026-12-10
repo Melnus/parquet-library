@@ -202,12 +202,13 @@ policy before publishing it — policy and manifest must match.
 
 ## Decision items (Hokuto's call — deliberately not decided here)
 
-1. **Support contact and ownership.** The consent screen, the listing,
-   and both policy drafts need a support email/URL that someone
-   actually answers. A store listing creates an ongoing obligation
-   (user questions, breakage when Google changes Apps Script). Who
-   owns it — and whether to publish at all before that is settled —
-   is Hokuto's decision. Steps 3, 8 and 9 are blocked on it.
+1. **Support contact and ownership.** Decided by Hokuto on 2026-12-10:
+   support email is hokuto.kym@gmail.com; the GitHub repository serves
+   as the support URL. Recorded in listing.md, privacy-policy.md and
+   terms.md. Note: a store listing still creates an ongoing obligation
+   (user questions, breakage when Google changes Apps Script) — the
+   address is settled, the workload question remains Hokuto's to
+   revisit if the listing draws real traffic.
 2. **Policy-page domain.** GitHub Pages is the prepared route
    (step 4). If OAuth verification demands a verified custom domain,
    acquiring/binding one is a separate decision.
