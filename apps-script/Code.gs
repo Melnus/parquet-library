@@ -1,47 +1,2460 @@
-/**
- * office2parquet — Google Sheets add-on (menu + Drive, no sidebar)
- * Scopes: spreadsheets.currentonly, drive.file
- */
+var __defProp = Object.defineProperty;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 var window = this;
-var atob=function(b){var c=Utilities.base64Decode(b);return c.map(function(x){return String.fromCharCode(x<0?x+256:x)}).join('')};
-var btoa=function(b){return Utilities.base64Encode(b)};
-function TextDecoder(){this.decode=function(bytes){return Utilities.newBlob(Array.from(bytes)).getDataAsString('UTF-8')}};
-function TextEncoder(){this.encode=function(str){return new Uint8Array(Utilities.newBlob(str).getBytes().map(function(x){return x<0?x+256:x}))}};
-
+var atob = function(b) {
+  var c = Utilities.base64Decode(b);
+  return c.map(function(x) {
+    return String.fromCharCode(x < 0 ? x + 256 : x);
+  }).join("");
+};
+var btoa = function(b) {
+  return Utilities.base64Encode(b);
+};
+function TextDecoder() {
+  this.decode = function(bytes) {
+    return Utilities.newBlob(Array.from(bytes)).getDataAsString("UTF-8");
+  };
+}
+;
+function TextEncoder() {
+  this.encode = function(str) {
+    return new Uint8Array(Utilities.newBlob(str).getBytes().map(function(x) {
+      return x < 0 ? x + 256 : x;
+    }));
+  };
+}
+;
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('office2parquet')
-    .addItem('Export sheet as Parquet to Drive', 'o2pExport')
-    .addToUi();
+  SpreadsheetApp.getUi().createMenu("office2parquet").addItem("Export sheet as Parquet to Drive", "o2pExport").addToUi();
 }
 function o2pExport() {
   var sheet = SpreadsheetApp.getActiveSheet();
   var values = sheet.getDataRange().getDisplayValues();
-  var table = INOUT.tableFromCsv(values.map(function(r){return r.join('\t');}).join('\n'), true);
+  var table = INOUT.tableFromCsv(values.map(function(r) {
+    return r.join("	");
+  }).join("\n"), true);
   var out = INOUT.writeParquet(table);
-  var blob = Utilities.newBlob(Array.from(new Uint8Array(out.buffer)), 'application/octet-stream', sheet.getName() + '.parquet');
+  var blob = Utilities.newBlob(Array.from(new Uint8Array(out.buffer)), "application/octet-stream", sheet.getName() + ".parquet");
   var file = DriveApp.createFile(blob);
-  SpreadsheetApp.getUi().alert('Saved to Drive: ' + file.getName());
+  SpreadsheetApp.getUi().alert("Saved to Drive: " + file.getName());
 }
-/**
- * hyparquet-bundle.js — THIRD-PARTY BUNDLE (not the project's own code)
- *
- * Bundles the following MIT-licensed packages by the hyparam project,
- * inlined for offline, single-file use (same build as the INOUT trial):
- *
- *   - hyparquet               1.35.0  (Parquet reader)
- *   - hyparquet-compressors   1.1.5   (snappy / gzip / etc. codecs)
- *   - hyparquet-writer        0.18.8  (Parquet writer)
- *
- * Source: https://github.com/hyparam
- * License: MIT — see THIRD-PARTY-NOTICES.md in this directory.
- *
- * The bundle exposes a single global at the end:
- *   window.HYPARQUET = { parquetRead, parquetReadObjects, parquetMetadata,
- *                        compressors, parquetWriteBuffer }
- * (that final assignment line is thin glue added when the bundle was built;
- *  everything else is the upstream packages' code, unmodified in behaviour.)
- */
-(()=>{var qe=["BOOLEAN","INT32","INT64","INT96","FLOAT","DOUBLE","BYTE_ARRAY","FIXED_LEN_BYTE_ARRAY"],Z=["PLAIN","GROUP_VAR_INT","PLAIN_DICTIONARY","RLE","BIT_PACKED","DELTA_BINARY_PACKED","DELTA_LENGTH_BYTE_ARRAY","DELTA_BYTE_ARRAY","RLE_DICTIONARY","BYTE_STREAM_SPLIT","ALP"],Ut=["REQUIRED","OPTIONAL","REPEATED"],Ct=["UTF8","MAP","MAP_KEY_VALUE","LIST","ENUM","DECIMAL","DATE","TIME_MILLIS","TIME_MICROS","TIMESTAMP_MILLIS","TIMESTAMP_MICROS","UINT_8","UINT_16","UINT_32","UINT_64","INT_8","INT_16","INT_32","INT_64","JSON","BSON","INTERVAL"],St=["UNCOMPRESSED","SNAPPY","GZIP","LZO","BROTLI","LZ4","ZSTD","LZ4_RAW"],Te=["DATA_PAGE","INDEX_PAGE","DICTIONARY_PAGE","DATA_PAGE_V2"],_t=["UNORDERED","ASCENDING","DESCENDING"],Rt=["SPHERICAL","VINCENTY","THOMAS","ANDOYER","KARNEY"];function Ot(e){let t=Nt(e);if(t.type===1)return{type:"Point",coordinates:hn(e,t)};if(t.type===2)return{type:"LineString",coordinates:gn(e,t)};if(t.type===3)return{type:"Polygon",coordinates:Br(e,t)};if(t.type===4){let n=[];for(let r=0;r<t.count;r++)n.push(hn(e,Nt(e)));return{type:"MultiPoint",coordinates:n}}else if(t.type===5){let n=[];for(let r=0;r<t.count;r++)n.push(gn(e,Nt(e)));return{type:"MultiLineString",coordinates:n}}else if(t.type===6){let n=[];for(let r=0;r<t.count;r++)n.push(Br(e,Nt(e)));return{type:"MultiPolygon",coordinates:n}}else if(t.type===7){let n=[];for(let r=0;r<t.count;r++)n.push(Ot(e));return{type:"GeometryCollection",geometries:n}}else throw new Error(`Unsupported geometry type: ${t.type}`)}function Nt(e){let{view:t}=e,n=t.getUint8(e.offset++)===1,r=t.getUint32(e.offset,n);e.offset+=4;let i=r%1e3,o=Math.floor(r/1e3),s=0;i>1&&i<=7&&(s=t.getUint32(e.offset,n),e.offset+=4);let f=2;return o&&f++,o===3&&f++,{littleEndian:n,type:i,dim:f,count:s}}function hn(e,t){let n=[];for(let r=0;r<t.dim;r++){let i=e.view.getFloat64(e.offset,t.littleEndian);e.offset+=8,n.push(i)}return n}function gn(e,t){let n=[];for(let r=0;r<t.count;r++)n.push(hn(e,t));return n}function Br(e,t){let{view:n}=e,r=[];for(let i=0;i<t.count;i++){let o=n.getUint32(e.offset,t.littleEndian);e.offset+=4,r.push(gn(e,{...t,count:o}))}return r}var is=new TextDecoder("utf-8",{ignoreBOM:!0}),os=new TextDecoder;function xr(e,t){let n=e/t;return e%t<0n?n-1n:n}var ye={timestampFromMilliseconds(e){return new Date(Number(e))},timestampFromMicroseconds(e){return new Date(Number(xr(e,1000n)))},timestampFromNanoseconds(e){return new Date(Number(xr(e,1000000n)))},dateFromDays(e){return new Date(e*864e5)},stringFromBytes(e){return e&&is.decode(e)},jsonFromBytes(e){return e&&JSON.parse(os.decode(e))},geometryFromBytes(e){return e&&Ot({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},geographyFromBytes(e){return e&&Ot({view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0})},uuidFromBytes(e){if(!e)return;let t=Array.from(e,n=>n.toString(16).padStart(2,"0")).join("");return t.slice(0,8)+"-"+t.slice(8,12)+"-"+t.slice(12,16)+"-"+t.slice(16,20)+"-"+t.slice(20,32)}};function mn(e,t,n,r){if(t&&n.endsWith("_DICTIONARY")){let i=e;e instanceof Uint8Array&&!(t instanceof Uint8Array)&&(i=new t.constructor(e.length));for(let o=0;o<e.length;o++)i[o]=t[e[o]];return i}else return yn(e,r)}function yn(e,t){let{element:n,parsers:r,utf8:i=!0,schemaPath:o}=t,{type:s,converted_type:f,logical_type:c}=n,a=n.repetition_type!=="REQUIRED";if(s==="BYTE_ARRAY"&&n.name==="inline"&&o?.at(-2)?.element.logical_type?.type==="FILE"||o?.some(l=>l.element.logical_type?.type==="VARIANT")&&s==="BYTE_ARRAY"&&f!=="UTF8"&&c?.type!=="STRING")return e;if(f==="DECIMAL"){let l=n.scale||0,d=10**l,A=new Array(e.length);for(let p=0;p<A.length;p++)e[p]instanceof Uint8Array?A[p]=l>308?rt(e[p])*10**-l:rt(e[p])/d:A[p]=Number(e[p])/d;return A}if(!f&&s==="INT96")return Array.from(e).map(l=>r.timestampFromNanoseconds(ss(l)));if(f==="DATE")return Array.from(e).map(l=>r.dateFromDays(l));if(f==="TIMESTAMP_MILLIS")return Array.from(e).map(l=>r.timestampFromMilliseconds(l));if(f==="TIMESTAMP_MICROS")return Array.from(e).map(l=>r.timestampFromMicroseconds(l));if(f==="JSON")return e.map(l=>r.jsonFromBytes(l));if(f==="BSON")throw new Error("parquet bson not supported");if(f==="INTERVAL")throw new Error("parquet interval not supported");if(c?.type==="GEOMETRY")return e.map(l=>r.geometryFromBytes(l));if(c?.type==="GEOGRAPHY")return e.map(l=>r.geographyFromBytes(l));if(c?.type==="UUID")return e.map(l=>r.uuidFromBytes(l));if(f==="UTF8"||c?.type==="STRING"||i&&s==="BYTE_ARRAY")return e.map(l=>r.stringFromBytes(l));if(f==="UINT_64"||c?.type==="INTEGER"&&c.bitWidth===64&&!c.isSigned){if(e instanceof BigInt64Array)return new BigUint64Array(e.buffer,e.byteOffset,e.length);let l=a?new Array(e.length):new BigUint64Array(e.length);for(let d=0;d<l.length;d++)l[d]=e[d];return l}if(f==="UINT_32"||c?.type==="INTEGER"&&c.bitWidth===32&&!c.isSigned){if(e instanceof Int32Array)return new Uint32Array(e.buffer,e.byteOffset,e.length);let l=a?new Array(e.length):new Uint32Array(e.length);for(let d=0;d<l.length;d++)l[d]=e[d]<0?4294967296+e[d]:e[d];return l}if(c?.type==="FLOAT16")return Array.from(e).map(wn);if(c?.type==="TIMESTAMP"){let{unit:l}=c,d=r.timestampFromMilliseconds;l==="MICROS"&&(d=r.timestampFromMicroseconds),l==="NANOS"&&(d=r.timestampFromNanoseconds);let A=new Array(e.length);for(let p=0;p<A.length;p++)A[p]=d(e[p]);return A}return e}function rt(e){if(!e.length)return 0;let t=0n;for(let r of e)t=t*256n+BigInt(r);let n=e.length*8;return t>=2n**BigInt(n-1)&&(t-=2n**BigInt(n)),Number(t)}function ss(e){let t=(e>>64n)-2440588n,n=e&0xffffffffffffffffn;return t*86400000000000n+n}function wn(e){if(!e)return;let t=e[1]<<8|e[0],n=t>>15?-1:1,r=t>>10&31,i=t&1023;return r===0?n*2**-14*(i/1024):r===31?i?NaN:n*(1/0):n*2**(r-15)*(1+i/1024)}function br(e,t,n){let r=e[t],i=[],o=1;if(r.num_children)for(;i.length<r.num_children;){let s=e[t+o],f=br(e,t+o,[...n,s.name]);o+=f.count,i.push(f)}return{count:o,element:r,children:i,path:n}}function Lr(e,t){return In(br(e,0,[]),t)}function In(e,t){let n=[e];for(let r of t){let i=e.children.find(o=>o.element.name===r);if(!i)throw new Error(`parquet schema element not found: ${t}`);n.push(i),e=i}return n}function Pt(e){let t=[];function n(r){if(r.children.length)for(let i of r.children)n(i);else t.push(r.path.join("."))}return n(e),t}function En(e){let t=0;for(let{element:n}of e)n.repetition_type==="REPEATED"&&t++;return t}function Ue(e){let t=0;for(let{element:n}of e.slice(1))n.repetition_type!=="REQUIRED"&&t++;return t}function it(e){if(!e||e.element.converted_type!=="LIST"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length>1||t.element.repetition_type!=="REPEATED")}function Ve(e){if(!e||e.element.converted_type!=="MAP"||e.children.length>1)return!1;let t=e.children[0];return!(t.children.length!==2||t.element.repetition_type!=="REPEATED"||t.children.find(i=>i.element.name==="key")?.element.repetition_type==="REPEATED"||t.children.find(i=>i.element.name==="value")?.element.repetition_type==="REPEATED")}function Ce(e){if(e.length!==2)return!1;let[,t]=e;return!(t.element.repetition_type==="REPEATED"||t.children.length)}var Tr=[];for(let e=0;e<32;e++)Tr.push(`field_${e}`);function de(e){let t={},n=0;for(;;){if(e.offset>=e.view.byteLength)throw new Error("thrift struct ended without STOP");let r=e.view.getUint8(e.offset++),i=r&15;if(i===0)break;let o=r>>4;n=o?n+o:Ur(e),t[Tr[n]??`field_${n}`]=Bn(e,i)}return t}function Bn(e,t){switch(t){case 1:return!0;case 2:return!1;case 3:return e.view.getInt8(e.offset++);case 4:case 5:return Ur(e);case 6:return Ft(e);case 7:{let n=e.view.getFloat64(e.offset,!0);return e.offset+=8,n}case 8:{let n=ie(e);if(e.offset+n>e.view.byteLength)throw new Error(`thrift binary length ${n} exceeds remaining ${e.view.byteLength-e.offset} bytes`);let r=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,n);return e.offset+=n,r}case 9:{let n=e.view.getUint8(e.offset++),r=n&15,i=n>>4;i===15&&(i=ie(e));let o=r===1||r===2,s=new Array(i);for(let f=0;f<i;f++)s[f]=o?Bn(e,3)===1:Bn(e,r);return s}case 12:return de(e);default:throw new Error(`thrift unhandled type: ${t}`)}}function ie(e){let t=0,n=0;for(;;){let r=e.view.getUint8(e.offset++);if(t|=(r&127)<<n,!(r&128))return t;n+=7}}function Ur(e){let t=ie(e);return t>>>1^-(t&1)}function Ft(e){let{view:t}=e,n=0,r=0;for(;r<28;){let s=t.getUint8(e.offset++);if(n|=(s&127)<<r,!(s&128))return BigInt(n>>>1^-(n&1));r+=7}let i=BigInt(n),o=28n;for(;;){let s=t.getUint8(e.offset++);if(i|=BigInt(s&127)<<o,!(s&128))break;o+=7n}return i>>1n^-(i&1n)}function Cr(e,t){let n=new Map,r=t?.find(({key:o})=>o==="geo")?.value,i=(r&&JSON.parse(r)?.columns)??{};for(let[o,s]of Object.entries(i)){if(s.encoding!=="WKB")continue;let f=s.edges==="spherical"?"GEOGRAPHY":"GEOMETRY",c=s.crs?.id??s.crs?.ids?.[0],a=c?`${c.authority}:${c.code.toString()}`:void 0;n.set(o,{type:f,crs:a})}for(let o=1;o<e.length;o++){let{logical_type:s,name:f,num_children:c,type:a}=e[o];if(c){o+=c;continue}a==="BYTE_ARRAY"&&!s&&(e[o].logical_type=n.get(f))}}var fs=1<<19,as=new TextDecoder("utf-8",{ignoreBOM:!0});function pe(e){return e&&as.decode(e)}async function st(e,{parsers:t,initialFetchSize:n=fs,geoparquet:r=!0}={}){if(!e||!(e.byteLength>=0))throw new Error("parquet expected AsyncBuffer");let i=Math.max(0,e.byteLength-n),o=await e.slice(i,e.byteLength),s=new DataView(o);if(s.getUint32(o.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let f=s.getUint32(o.byteLength-8,!0);if(f>e.byteLength-8)throw new Error(`parquet metadata length ${f} exceeds available buffer ${e.byteLength-8}`);if(f+8>n){let c=e.byteLength-f-8,a=await e.slice(c,i),u=new ArrayBuffer(f+8),l=new Uint8Array(u);return l.set(new Uint8Array(a)),l.set(new Uint8Array(o),i-c),ot(u,{parsers:t,geoparquet:r})}else return ot(o,{parsers:t,geoparquet:r})}function ot(e,{parsers:t,geoparquet:n=!0}={}){let r;if(e instanceof ArrayBuffer)r=new DataView(e);else if(e instanceof Uint8Array)r=new DataView(e.buffer,e.byteOffset,e.byteLength);else throw new Error("parquet expected ArrayBuffer or Uint8Array");let i={...ye,...t};if(r.byteLength<8)throw new Error("parquet file is too short");if(r.getUint32(r.byteLength-4,!0)!==827474256)throw new Error("parquet file invalid (footer != PAR1)");let o=r.byteLength-8,s=r.getUint32(o,!0);if(s>r.byteLength-8)throw new Error(`parquet metadata length ${s} exceeds available buffer ${r.byteLength-8}`);let f=o-s,a=de({view:r,offset:f}),u=a.field_1,l=a.field_2.map(y=>({type:qe[y.field_1],type_length:y.field_2,repetition_type:Ut[y.field_3],name:pe(y.field_4),num_children:y.field_5,converted_type:Ct[y.field_6],scale:y.field_7,precision:y.field_8,field_id:y.field_9,logical_type:cs(y.field_10)})),d=l.filter(y=>y.type),A=a.field_3,p=a.field_4.map(y=>({columns:y.field_1.map((g,I)=>({file_path:pe(g.field_1),file_offset:g.field_2,meta_data:g.field_3&&{type:qe[g.field_3.field_1],encodings:g.field_3.field_2?.map(x=>Z[x]),path_in_schema:g.field_3.field_3.map(pe),codec:St[g.field_3.field_4],num_values:g.field_3.field_5,total_uncompressed_size:g.field_3.field_6,total_compressed_size:g.field_3.field_7,key_value_metadata:g.field_3.field_8?.map(x=>({key:pe(x.field_1),value:pe(x.field_2)})),data_page_offset:g.field_3.field_9,index_page_offset:g.field_3.field_10,dictionary_page_offset:g.field_3.field_11,statistics:ls(g.field_3.field_12,d[I],i),encoding_stats:g.field_3.field_13?.map(x=>({page_type:Te[x.field_1],encoding:Z[x.field_2],count:x.field_3})),bloom_filter_offset:g.field_3.field_14,bloom_filter_length:g.field_3.field_15,size_statistics:g.field_3.field_16&&{unencoded_byte_array_data_bytes:g.field_3.field_16.field_1,repetition_level_histogram:g.field_3.field_16.field_2,definition_level_histogram:g.field_3.field_16.field_3},geospatial_statistics:g.field_3.field_17&&{bbox:g.field_3.field_17.field_1&&{xmin:g.field_3.field_17.field_1.field_1,xmax:g.field_3.field_17.field_1.field_2,ymin:g.field_3.field_17.field_1.field_3,ymax:g.field_3.field_17.field_1.field_4,zmin:g.field_3.field_17.field_1.field_5,zmax:g.field_3.field_17.field_1.field_6,mmin:g.field_3.field_17.field_1.field_7,mmax:g.field_3.field_17.field_1.field_8},geospatial_types:g.field_3.field_17.field_2}},offset_index_offset:g.field_4,offset_index_length:g.field_5,column_index_offset:g.field_6,column_index_length:g.field_7,crypto_metadata:g.field_8,encrypted_column_metadata:g.field_9})),total_byte_size:y.field_2,num_rows:y.field_3,sorting_columns:y.field_4?.map(g=>({column_idx:g.field_1,descending:g.field_2,nulls_first:g.field_3})),file_offset:y.field_5,total_compressed_size:y.field_6,ordinal:y.field_7})),m=a.field_5?.map(y=>({key:pe(y.field_1),value:pe(y.field_2)})),h=pe(a.field_6);return n&&Cr(l,m),{version:u,schema:l,num_rows:A,row_groups:p,key_value_metadata:m,created_by:h,metadata_length:s}}function oe({schema:e}){return Lr(e,[])[0]}function cs(e){return e?.field_1?{type:"STRING"}:e?.field_2?{type:"MAP"}:e?.field_3?{type:"LIST"}:e?.field_4?{type:"ENUM"}:e?.field_5?{type:"DECIMAL",scale:e.field_5.field_1,precision:e.field_5.field_2}:e?.field_6?{type:"DATE"}:e?.field_7?{type:"TIME",isAdjustedToUTC:e.field_7.field_1,unit:Sr(e.field_7.field_2)}:e?.field_8?{type:"TIMESTAMP",isAdjustedToUTC:e.field_8.field_1,unit:Sr(e.field_8.field_2)}:e?.field_10?{type:"INTEGER",bitWidth:e.field_10.field_1,isSigned:e.field_10.field_2}:e?.field_11?{type:"NULL"}:e?.field_12?{type:"JSON"}:e?.field_13?{type:"BSON"}:e?.field_14?{type:"UUID"}:e?.field_15?{type:"FLOAT16"}:e?.field_16?{type:"VARIANT",specification_version:e.field_16.field_1}:e?.field_17?{type:"GEOMETRY",crs:pe(e.field_17.field_1)}:e?.field_18?{type:"GEOGRAPHY",crs:pe(e.field_18.field_1),algorithm:Rt[e.field_18.field_2]}:e?.field_19?{type:"FILE"}:e}function Sr(e){if(e.field_1)return"MILLIS";if(e.field_2)return"MICROS";if(e.field_3)return"NANOS";throw new Error("parquet time unit required")}function ls(e,t,n){return e&&{max:Fe(e.field_1,t,n),min:Fe(e.field_2,t,n),null_count:e.field_3,distinct_count:e.field_4,max_value:Fe(e.field_5,t,n),min_value:Fe(e.field_6,t,n),is_max_value_exact:e.field_7,is_min_value_exact:e.field_8}}function Fe(e,t,n){let{type:r,converted_type:i,logical_type:o}=t;if(e===void 0)return e;if(r==="BOOLEAN")return e[0]===1;if(r==="BYTE_ARRAY")return n.stringFromBytes(e);let s=new DataView(e.buffer,e.byteOffset,e.byteLength);if(r==="FLOAT"&&s.byteLength===4)return s.getFloat32(0,!0);if(r==="DOUBLE"&&s.byteLength===8)return s.getFloat64(0,!0);if(r==="INT32"&&i==="DECIMAL"&&s.byteLength===4)return s.getInt32(0,!0)/10**(t.scale||0);if(r==="INT64"&&i==="DECIMAL"&&s.byteLength===8)return Number(s.getBigInt64(0,!0))/10**(t.scale||0);if(r==="INT32"&&i==="DATE")return n.dateFromDays(s.getInt32(0,!0));if(r==="INT64"&&i==="TIMESTAMP_MILLIS")return n.timestampFromMilliseconds(s.getBigInt64(0,!0));if(r==="INT64"&&i==="TIMESTAMP_MICROS")return n.timestampFromMicroseconds(s.getBigInt64(0,!0));if(r==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="NANOS")return n.timestampFromNanoseconds(s.getBigInt64(0,!0));if(r==="INT64"&&o?.type==="TIMESTAMP"&&o?.unit==="MICROS")return n.timestampFromMicroseconds(s.getBigInt64(0,!0));if(r==="INT64"&&o?.type==="TIMESTAMP")return n.timestampFromMilliseconds(s.getBigInt64(0,!0));let f=i?.startsWith("UINT_")||o?.type==="INTEGER"&&!o.isSigned;if(r==="INT32"&&f&&s.byteLength===4)return s.getUint32(0,!0);if(r==="INT64"&&f&&s.byteLength===8)return s.getBigUint64(0,!0);if(r==="INT32"&&s.byteLength===4)return s.getInt32(0,!0);if(r==="INT64"&&s.byteLength===8)return s.getBigInt64(0,!0);if(i==="DECIMAL"){let c=t.scale||0;return c>308?rt(e)*10**-c:rt(e)/10**c}return o?.type==="FLOAT16"?wn(e):o?.type==="UUID"?n.uuidFromBytes(e):e}function _r(e,t,n=void 0){let r={...ye,...n},i=de(e);return{null_pages:i.field_1,min_values:i.field_2.map(o=>Fe(o,t,r)),max_values:i.field_3.map(o=>Fe(o,t,r)),boundary_order:_t[i.field_4],null_counts:i.field_5,repetition_level_histograms:i.field_6,definition_level_histograms:i.field_7}}function ft(e){let t=de(e);return{page_locations:t.field_1.map(n=>({offset:n.field_1,compressed_page_size:n.field_2,first_row_index:n.field_3})),unencoded_byte_array_data_bytes:t.field_2}}var j=0xffffffffffffffffn,Me=0x9e3779b185ebca87n,at=0xc2b2ae3d27d4eb4fn,Rr=0x165667b19e3779f9n,Or=0x85ebca77c2b2ae63n,Nr=0x27d4eb2f165667c5n;function Se(e,t){return(e<<t|e>>64n-t)&j}function Ge(e,t){return e=e+t*at&j,e=Se(e,31n),e*Me&j}function Mt(e,t){return e^=Ge(0n,t),e*Me+Or&j}function we(e,t=0n){let n=new DataView(e.buffer,e.byteOffset,e.byteLength),r=e.byteLength,i=0,o;if(r>=32){let s=t+Me+at&j,f=t+at&j,c=t,a=t-Me&j;for(;i+32<=r;)s=Ge(s,n.getBigUint64(i,!0)),i+=8,f=Ge(f,n.getBigUint64(i,!0)),i+=8,c=Ge(c,n.getBigUint64(i,!0)),i+=8,a=Ge(a,n.getBigUint64(i,!0)),i+=8;o=Se(s,1n)+Se(f,7n)+Se(c,12n)+Se(a,18n)&j,o=Mt(o,s),o=Mt(o,f),o=Mt(o,c),o=Mt(o,a)}else o=t+Nr&j;for(o=o+BigInt(r)&j;i+8<=r;)o^=Ge(0n,n.getBigUint64(i,!0)),o=Se(o,27n)*Me+Or&j,i+=8;for(i+4<=r&&(o^=BigInt(n.getUint32(i,!0))*Me&j,o=Se(o,23n)*at+Rr&j,i+=4);i<r;)o^=BigInt(n.getUint8(i))*Nr&j,o=Se(o,11n)*Me&j,i+=1;return o^=o>>33n,o=o*at&j,o^=o>>29n,o=o*Rr&j,o^=o>>32n,o}var us=new TextEncoder,ds=new Uint32Array([1203114875,1150766481,2284105051,2729912477,1884591559,770785867,2667333959,1550580529]);function ps(e,t){return Number((e>>32n)*BigInt(t)>>32n)}function As(e){let t=new Uint32Array(8),n=Number(e&0xffffffffn)|0;for(let r=0;r<8;r++)t[r]=1<<(Math.imul(n,ds[r])>>>27);return t}function bn(e,t){let n=ps(t,e.length>>3)<<3,r=As(t);for(let i=0;i<8;i++)if((e[n+i]&r[i])===0)return!1;return!0}function Pr(e){let t=de(e),n=t.field_1;if(typeof n!="number"||n<=0||n%32!==0||!t.field_2?.field_1||!t.field_3?.field_1||!t.field_4?.field_1)return;let{view:r,offset:i}=e;if(i+n>r.byteLength)throw new Error(`parquet bloom filter truncated: need ${n} bytes, have ${r.byteLength-i}`);let o=new Uint32Array(n>>2);for(let s=0;s<o.length;s++)o[s]=r.getUint32(i+s*4,!0);return e.offset=i+n,{numBytes:n,blocks:o}}function ct(e,t){if(e==null)return;let{type:n,converted_type:r,logical_type:i}=t;if(n==="BOOLEAN")return typeof e!="boolean"?void 0:we(new Uint8Array([e?1:0]));if(n==="FLOAT"){if(typeof e!="number")return;let o=new ArrayBuffer(4);return new DataView(o).setFloat32(0,e,!0),we(new Uint8Array(o))}if(n==="DOUBLE"){if(typeof e!="number")return;let o=new ArrayBuffer(8);return new DataView(o).setFloat64(0,e,!0),we(new Uint8Array(o))}if(n==="INT32"){if(r==="DATE"||r==="DECIMAL"||r==="TIME_MILLIS"||i?.type==="DATE"||i?.type==="TIME"||i?.type==="DECIMAL"||typeof e!="number"||!Number.isInteger(e))return;let o=new ArrayBuffer(4);return new DataView(o).setInt32(0,e|0,!0),we(new Uint8Array(o))}if(n==="INT64"){if(r==="TIMESTAMP_MILLIS"||r==="TIMESTAMP_MICROS"||r==="TIME_MICROS"||r==="DECIMAL"||i?.type==="TIMESTAMP"||i?.type==="TIME"||i?.type==="DECIMAL")return;let o;if(typeof e=="bigint")o=e;else if(typeof e=="number"&&Number.isSafeInteger(e))o=BigInt(e);else return;let s=new ArrayBuffer(8);return new DataView(s).setBigUint64(0,BigInt.asUintN(64,o),!0),we(new Uint8Array(s))}if(n==="BYTE_ARRAY")return r==="JSON"||r==="BSON"||r==="DECIMAL"||i?.type==="JSON"||i?.type==="BSON"||i?.type==="VARIANT"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:typeof e=="string"?we(us.encode(e)):e instanceof Uint8Array?we(e):void 0;if(n==="FIXED_LEN_BYTE_ARRAY")return r==="DECIMAL"||r==="INTERVAL"||i?.type==="DECIMAL"||i?.type==="UUID"||i?.type==="FLOAT16"||i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"?void 0:e instanceof Uint8Array?we(e):void 0}function Fr(e){let t=new Set;return xn(e,t),t}function xn(e,t){if(e){if("$and"in e&&Array.isArray(e.$and)){for(let n of e.$and)xn(n,t);return}if("$or"in e&&Array.isArray(e.$or)){for(let n of e.$or)xn(n,t);return}if(!("$nor"in e))for(let[n,r]of Object.entries(e))n.startsWith("$")||(typeof r=="object"&&r!==null&&!Array.isArray(r)?("$eq"in r||"$in"in r)&&t.add(n):t.add(n))}}function lt(e){if(e===void 0)return null;if(typeof e=="bigint")return Number(e);if(Object.is(e,-0))return 0;if(Array.isArray(e))return e.map(lt);if(e instanceof Uint8Array)return Array.from(e);if(e instanceof Date)return e.toISOString();if(e instanceof Object){let t={};for(let n of Object.keys(e))e[n]!==void 0&&(t[n]=lt(e[n]));return t}return e}function Ln(e,t){for(let r=0;r<t.length;r+=1e4)e.push(...t.slice(r,r+1e4))}function se(e,t,n=!0){if(n?e===t:e==t)return!0;if(!e||!t||typeof e!="object"||typeof t!="object")return!1;if(e instanceof Uint8Array&&t instanceof Uint8Array){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(e[i]!==t[i])return!1;return!0}if(e instanceof Date||t instanceof Date)return e instanceof Date&&t instanceof Date&&e.getTime()===t.getTime();if(Array.isArray(e)&&Array.isArray(t)){if(e.length!==t.length)return!1;for(let i=0;i<e.length;i++)if(!se(e[i],t[i],n))return!1;return!0}let r=Object.keys(e);if(r.length!==Object.keys(t).length)return!1;for(let i of r)if(!se(e[i],t[i],n))return!1;return!0}function Tn(e){if(!e)return[];if(e.length===1)return e[0];let t=[];for(let n of e)Ln(t,n);return t}var Mr=new TextEncoder;function ze(e){if(!e)return[];let t=[];return"$and"in e&&Array.isArray(e.$and)?t.push(...e.$and.flatMap(ze)):"$or"in e&&Array.isArray(e.$or)?t.push(...e.$or.flatMap(ze)):"$nor"in e&&Array.isArray(e.$nor)?t.push(...e.$nor.flatMap(ze)):t.push(...Object.keys(e)),[...new Set(t)]}function vt(e){return[...new Set(ze(e).map(t=>t.split(".")[0]))]}function _e(e,t,n=!0){return"$and"in t&&Array.isArray(t.$and)?t.$and.every(r=>_e(e,r,n)):"$or"in t&&Array.isArray(t.$or)?t.$or.some(r=>_e(e,r,n)):"$nor"in t&&Array.isArray(t.$nor)?!t.$nor.some(r=>_e(e,r,n)):Object.entries(t).every(([r,i])=>{let o=ms(e,r);return typeof i!="object"||i===null||Array.isArray(i)?se(o,i,n):Object.entries(i||{}).every(([s,f])=>s==="$gt"?o!=null&&o>f:s==="$gte"?o!=null&&o>=f:s==="$lt"?o!=null&&o<f:s==="$lte"?o!=null&&o<=f:s==="$eq"?se(o,f,n):s==="$ne"?!se(o,f,n):s==="$in"?Array.isArray(f)&&Dr(o,f,n):s==="$nin"?Array.isArray(f)&&!Dr(o,f,n):s==="$not"?!_e({value:o},{value:f},n):!0)})}function Dr(e,t,n){return t.some(r=>se(e,r,n)||Array.isArray(e)&&e.some(i=>se(i,r,n)))}function He({rowGroup:e,physicalColumns:t,filter:n,strict:r=!0,bloomFilters:i,schemaElements:o}){if(!n)return!1;if("$and"in n&&Array.isArray(n.$and))return n.$and.some(s=>He({rowGroup:e,physicalColumns:t,filter:s,strict:r,bloomFilters:i,schemaElements:o}));if("$or"in n&&Array.isArray(n.$or))return n.$or.every(s=>He({rowGroup:e,physicalColumns:t,filter:s,strict:r,bloomFilters:i,schemaElements:o}));if("$nor"in n&&Array.isArray(n.$nor))return!1;for(let[s,f]of Object.entries(n)){let c=t.indexOf(s);if(c===-1)continue;let a=e.columns[c].meta_data?.statistics,{min:u,max:l,min_value:d,max_value:A,null_count:p}=a||{},m=d!==void 0?d:u,h=A!==void 0?A:l,y=m!==void 0&&h!==void 0,g=i?.[s],I=o?.[s],x=_e({value:null},{value:f},r)&&(p===void 0||p>0);if(y&&!x&&kr(f,m,h,r,I))return!0;for(let[B,w]of Object.entries(f||{}))if(g&&I&&(B==="$eq"&&vr(g,I,w)||B==="$in"&&Array.isArray(w)&&w.length>0&&w.every(b=>vr(g,I,b))))return!0}return!1}function vr(e,t,n){let r=ct(n,t);if(r===void 0||bn(e.blocks,r))return!1;if(n===0&&(t.type==="FLOAT"||t.type==="DOUBLE")){let i=ct(Object.is(n,-0)?0:-0,t);return i!==void 0&&!bn(e.blocks,i)}return!0}function kr(e,t,n,r,i){if(t===void 0||n===void 0)return!1;let o=i?.type==="FLOAT"||i?.type==="DOUBLE"||i?.logical_type?.type==="FLOAT16";for(let[s,f]of Object.entries(e||{})){let c=We(t,f,r,i),a=We(n,f,r,i),l=!(t instanceof Uint8Array||n instanceof Uint8Array)&&(i?.type!=="BYTE_ARRAY"||typeof f=="string"&&[...f].every(d=>d.charCodeAt(0)<=127));if(s==="$gt"&&l&&a!==void 0&&a<=0||s==="$gte"&&l&&a!==void 0&&a<0||s==="$lt"&&l&&c!==void 0&&c>=0||s==="$lte"&&l&&c!==void 0&&c>0)return!0;if(s==="$eq"){let d=We(f,t,r,i),A=We(f,n,r,i);if(d!==void 0&&d<0||A!==void 0&&A>0)return!0}if(s==="$ne"&&!o&&se(t,n,r)&&se(t,f,r)||s==="$in"&&Array.isArray(f)&&f.every(d=>{let A=We(d,t,r,i),p=We(d,n,r,i);return A!==void 0&&A<0||p!==void 0&&p>0})||s==="$nin"&&!o&&Array.isArray(f)&&se(t,n,r)&&f.some(d=>se(t,d,r)))return!0}return!1}function We(e,t,n,r){if(r?.type==="BYTE_ARRAY")return typeof e!="string"||typeof t!="string"?void 0:Yr(Mr.encode(e),Mr.encode(t));if(e instanceof Uint8Array||t instanceof Uint8Array)return!(e instanceof Uint8Array)||!(t instanceof Uint8Array)?void 0:Yr(e,t);if(e<t)return-1;if(e>t)return 1;if(se(e,t,n))return 0}function Yr(e,t){let n=Math.min(e.length,t.length);for(let r=0;r<n;r++){if(e[r]<t[r])return-1;if(e[r]>t[r])return 1}return e.length<t.length?-1:e.length>t.length?1:0}function hs(e,t){return _e({value:null},{value:e},t)}function Dt(e,t,n,r=!0){if(!e)return;if("$and"in e&&Array.isArray(e.$and)){let o;for(let s of e.$and)o=Qr(o,Dt(s,t,n,r));return o}if("$or"in e&&Array.isArray(e.$or)){let o=[];for(let s of e.$or){let f=Dt(s,t,n,r);if(!f)return;o=gs(o,f)}return o}if("$nor"in e&&Array.isArray(e.$nor))return;let i;for(let[o,s]of Object.entries(e)){let f=t[o];if(!f)continue;let c=hs(s,r),a=[];for(let u=0;u<f.pageStarts.length;u++){let l=f.pageStarts[u],d=u+1<f.pageStarts.length?f.pageStarts[u+1]:n,A=f.nullCounts?.[u],p=c&&(A===void 0||A>0);if(!(!f.nullPages[u]&&!p&&kr(s,f.minValues[u],f.maxValues[u],r,f.element))){let h=a[a.length-1];h&&h[1]===l?h[1]=d:a.push([l,d])}}i=Qr(i,a)}return i}function Qr(e,t){if(!e)return t;if(!t)return e;let n=[],r=0,i=0;for(;r<e.length&&i<t.length;){let o=Math.max(e[r][0],t[i][0]),s=Math.min(e[r][1],t[i][1]);o<s&&n.push([o,s]),e[r][1]<t[i][1]?r++:i++}return n}function gs(e,t){let n=[],r=0,i=0;for(;r<e.length||i<t.length;){let o=i>=t.length||r<e.length&&e[r][0]<=t[i][0]?e[r++]:t[i++],s=n[n.length-1];s&&o[0]<=s[1]?s[1]=Math.max(s[1],o[1]):n.push([o[0],o[1]])}return n}function ms(e,t){let n=e;for(let r of t.split("."))n=n?.[r];return n}var Ze=1<<21,ys=8192;function Vr(e){let{metadata:t,rowStart:n=0,columns:r,useOffsetIndex:i=!1}=e;if(!t)throw new Error("parquetPlan requires metadata");let o=[],s=[],f=[],c=oe(t),a=Gr(e);for(let u of a.groups){let l=Wr({...u,schemaTree:c,columns:r,useOffsetIndex:i});o.push(...l.groups),s.push(...l.fetches),f.push(...l.indexes)}return s.push(...Ke(f,0,Ze)),{metadata:t,rowStart:n,rowEnd:a.rowEnd,columns:r,fetches:s,groups:o}}function Gr({metadata:e,rowStart:t=0,rowEnd:n=1/0,columns:r,filter:i,filterStrict:o=!0,bloomFiltersByGroup:s,schemaElements:f,pageRangesByGroup:c,pageLocationsByGroup:a}){if(!e)throw new Error("parquetPlan requires metadata");let u=oe(e),l=Pt(u),d=i?{...Zr(u),...f}:f,A=[],p=0;for(let m=0;m<e.row_groups.length;m++){let h=e.row_groups[m],y=Number(h.num_rows),g=p+y;if(y>0&&g>t&&p<n&&!He({rowGroup:h,physicalColumns:l,filter:i,strict:o,bloomFilters:s?.[m],schemaElements:d})){let I=Math.max(t-p,0),x=Math.min(n-p,y),B=c?.[m],w=a?.[m],b=B?B.map(([L,C])=>[Math.max(L,I),Math.min(C,x)]).filter(([L,C])=>L<C):[[I,x]];b.length>1&&(b=h.columns.every(C=>{let R=C.meta_data?.path_in_schema[0],O=C.meta_data?.path_in_schema.join(".");return r&&R&&!r.includes(R)?!0:!!(C.offset_index_offset&&C.offset_index_length)||!!(O&&w?.[O])})?ws(b,h,r,w):[[b[0][0],b[b.length-1][1]]]),b.length&&A.push({rowGroup:h,groupIndex:m,groupStart:p,groupRows:y,ranges:b,pageRanges:B,pageLocations:w})}p=g}return{groups:A,rowEnd:isFinite(n)?n:p}}function Wr({rowGroup:e,schemaTree:t,groupStart:n,groupRows:r,ranges:i,columns:o,useOffsetIndex:s=!1,pageRanges:f,pageLocations:c}){let a=[],u=[],l=[],d=i.length>1||i[0][0]>0||i[0][1]<r;for(let h of e.columns){let y=h.meta_data;if(h.file_path)throw new Error("parquet file_path not supported");if(!y)throw new Error("parquet column metadata is undefined");if(o&&!o.includes(y.path_in_schema[0]))continue;let g=In(t,y.path_in_schema),I=y.dictionary_page_offset||y.data_page_offset,x=Number(I),B=Number(I+y.total_compressed_size),w=c?.[y.path_in_schema.join(".")];if(w&&d)a.push({columnMetadata:y,schemaPath:g,pageLocations:w,range:{startByte:x,endByte:B}});else if((s||f)&&h.offset_index_offset&&h.offset_index_length&&d){let b=Number(h.offset_index_offset);a.push({columnMetadata:y,schemaPath:g,offsetIndex:{startByte:b,endByte:b+h.offset_index_length},range:{startByte:Number(I),endByte:B}})}else a.push({columnMetadata:y,schemaPath:g,range:{startByte:x,endByte:B}})}let A=[],p;for(let h of a)"pageLocations"in h||("offsetIndex"in h?l.push(h.offsetIndex):o?A.push(h.range):p&&h.range.endByte-p.startByte<=Ze?p.endByte=h.range.endByte:(p&&u.push(p),p={...h.range}));return p&&u.push(p),u.push(...Ke(A,ys,Ze)),{groups:i.map(([h,y])=>({chunks:a,rowGroup:e,groupStart:n,groupRows:r,selectStart:h,selectEnd:y})),fetches:u,indexes:l}}function ws(e,t,n,r){let i=t.columns.filter(s=>!n||n.includes(s.meta_data?.path_in_schema[0]||"")).map(s=>r?.[s.meta_data?.path_in_schema.join(".")||""]),o=[];for(let s of e){let f=o[o.length-1],c=f&&i.some(a=>{if(!a)return!0;let u=qr(f,a,Number(t.num_rows)),l=qr(s,a,Number(t.num_rows));return u[0]<=l[1]&&l[0]<=u[1]});f&&c?f[1]=s[1]:o.push([...s])}return o}function qr([e,t],n,r){let i=1/0,o=-1/0;for(let s=0;s<n.length;s++){let f=Number(n[s].first_row_index);(s+1<n.length?Number(n[s+1].first_row_index):r)>e&&f<t&&(i=Math.min(i,s),o=s)}return[i,o]}async function zr({file:e,metadata:t,filter:n,filterStrict:r=!0,rowStart:i=0,rowEnd:o=1/0}){let s=t.row_groups.map(()=>({})),f=Fr(n);if(f.size===0)return s;let c=Pt(oe(t)),a=[],u=0;if(t.row_groups.forEach((l,d)=>{let A=Number(l.num_rows),p=u+A,m=A>0&&p>i&&u<o;if(u=p,!!m&&!He({rowGroup:l,physicalColumns:c,filter:n,strict:r}))for(let h of f){let y=c.indexOf(h);if(y===-1)continue;let g=l.columns[y]?.meta_data;if(!g?.bloom_filter_offset||!g.bloom_filter_length)continue;let I=Number(g.bloom_filter_offset),x=I+g.bloom_filter_length;a.push({rgIdx:d,colName:h,startByte:I,endByte:x})}}),a.length){let l=je(e,{fetches:Ke(a,0,Ze)});await Promise.all(a.map(async({rgIdx:d,colName:A,startByte:p,endByte:m})=>{let h=await l.slice(p,m),y=Pr({view:new DataView(h),offset:0});y&&(s[d][A]=y)}))}return s}async function Hr({file:e,metadata:t,filter:n,filterStrict:r=!0,rowStart:i=0,rowEnd:o=1/0,columns:s,bloomFiltersByGroup:f,schemaElements:c,parsers:a}){let u=t.row_groups.map(()=>{}),l=t.row_groups.map(()=>({}));if(n&&"$nor"in n&&Array.isArray(n.$nor))return{pageRangesByGroup:u,pageLocationsByGroup:l};let d=ze(n);if(!d.length)return{pageRangesByGroup:u,pageLocationsByGroup:l};let A=oe(t),p=Pt(A),m={...Zr(A),...c},h=[],y=[],g=[],I=0;if(t.row_groups.forEach((x,B)=>{let w=Number(x.num_rows),b=I+w,L=w>0&&b>i&&I<o;if(I=b,!L||He({rowGroup:x,physicalColumns:p,filter:n,strict:r,bloomFilters:f?.[B],schemaElements:m}))return;let C={},R=0,O=new Set,P=!1;for(let S of d){let _=p.indexOf(S);if(_===-1)continue;let U=x.columns[_];if(!U?.meta_data||!U.column_index_offset||!U.column_index_length||!U.offset_index_offset||!U.offset_index_length)continue;let Y=m[S];if(!Y)continue;P=!0,O.add(S);let H=Number(U.column_index_offset),D=Number(U.offset_index_offset),k=H+U.column_index_length,fe=D+U.offset_index_length;h.push({startByte:H,endByte:k},{startByte:D,endByte:fe}),R++,y.push(async te=>{let[le,N]=await Promise.all([te.slice(H,k),te.slice(D,fe)]),J=_r({view:new DataView(le),offset:0},Y,a),ee=ft({view:new DataView(N),offset:0});l[B][S]=ee.page_locations,C[S]={minValues:J.min_values,maxValues:J.max_values,nullPages:J.null_pages,nullCounts:J.null_counts,pageStarts:ee.page_locations.map(X=>Number(X.first_row_index)),element:Y}})}if(P)for(let S of x.columns){let _=S.meta_data;if(!_)continue;let U=_.path_in_schema[0],F=_.path_in_schema.join(".");if(s&&!s.includes(U)||O.has(F)||!S.offset_index_offset||!S.offset_index_length)continue;O.add(F);let Y=Number(S.offset_index_offset),H=Y+S.offset_index_length;h.push({startByte:Y,endByte:H}),R++,y.push(async D=>{let k=await D.slice(Y,H),fe=ft({view:new DataView(k),offset:0});l[B][F]=fe.page_locations})}R&&g.push({rgIdx:B,groupRows:w,columnPages:C})}),y.length){let x=je(e,{fetches:Ke(h)});await Promise.all(y.map(B=>B(x)));for(let{rgIdx:B,groupRows:w,columnPages:b}of g)u[B]=Dt(n,b,w,r)}return{pageRangesByGroup:u,pageLocationsByGroup:l}}function Ke(e,t=0,n=1/0){let r=e.map(o=>({...o})).sort((o,s)=>o.startByte-s.startByte||o.endByte-s.endByte),i=[];for(let o of r){let s=i[i.length-1];s&&o.startByte<=s.endByte+t&&Math.max(s.endByte,o.endByte)-s.startByte<=n?s.endByte=Math.max(s.endByte,o.endByte):i.push(o)}return i}function Zr(e){let t={};function n(r){if(r.children.length)for(let i of r.children)n(i);else t[r.path.join(".")]=r.element}return n(e),t}function je(e,{fetches:t}){let n=t.map(({startByte:r,endByte:i})=>{try{return e.slice(r,i)}catch(o){return Promise.reject(o)}});return{byteLength:e.byteLength,slice(r,i=e.byteLength){let o=t.findIndex(({startByte:s,endByte:f})=>s<=r&&i<=f);if(o<0)return e.slice(r,i);if(t[o].startByte!==r||t[o].endByte!==i){let s=r-t[o].startByte,f=i-t[o].startByte;return n[o]instanceof Promise?n[o].then(c=>c.slice(s,f)):n[o].slice(s,f)}else return n[o]}}}var Cn=new TextDecoder("utf-8",{ignoreBOM:!0}),Kr=new WeakMap;function Sn(e,t=ye){if(Array.isArray(e))return e.map(n=>Sn(n,t));if(typeof e!="object")return e;if("metadata"in e){let n=Is(e.metadata),r=e.typed_value&&Yt(e.typed_value,n,t),i=e.value&&ut(Qt(e.value),n,t);return r&&i?{...i,...r}:r??i}return e}function Yt(e,t,n){if(e instanceof Date)return e;if(e&&typeof e=="object"&&!Array.isArray(e)&&!(e instanceof Uint8Array)){if("typed_value"in e&&e.typed_value!==null&&e.typed_value!==void 0)return Yt(e.typed_value,t,n);if("value"in e&&e.value instanceof Uint8Array)return ut(Qt(e.value),t,n);if("typed_value"in e||"value"in e)return null;let r={};for(let[i,o]of Object.entries(e))t.dictionary.includes(i)&&(r[i]=Yt(o,t,n));return r}return e instanceof Uint8Array?ut(Qt(e),t,n):Array.isArray(e)?e.map(r=>Yt(r,t,n)):e}function Qt(e){return{view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0}}function Is(e){let t=Kr.get(e);if(t)return t;let n=Qt(e),r=n.view.getUint8(n.offset++),i=r&15;if(i!==1)throw new Error(`parquet unsupported variant metadata version: ${i}`);let o=(r>>4&1)===1,s=(r>>6&3)+1,f=De(n,s),c=new Array(f+1);for(let d=0;d<c.length;d++)c[d]=De(n,s);let a=n.offset,u=new Array(f);for(let d=0;d<f;d++){let A=c[d],p=c[d+1],m=new Uint8Array(e.buffer,e.byteOffset+a+A,p-A);u[d]=Cn.decode(m)}let l={dictionary:u,sorted:o};return Kr.set(e,l),l}function De(e,t){let n=0;for(let r=0;r<t;r++)n|=e.view.getUint8(e.offset+r)<<r*8;return e.offset+=t,n}function ut(e,t,n){let r=e.view.getUint8(e.offset++),i=r&3,o=r>>2;if(i===0)return Es(e,o,n);if(i===2)return Bs(e,o,t,n);if(i===3)return xs(e,o,t,n);let s=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,o);return e.offset+=o,Cn.decode(s)}function Es(e,t,n){switch(t){case 0:return null;case 1:return!0;case 2:return!1;case 3:{let r=e.view.getInt8(e.offset);return e.offset+=1,r}case 4:{let r=e.view.getInt16(e.offset,!0);return e.offset+=2,r}case 5:{let r=e.view.getInt32(e.offset,!0);return e.offset+=4,r}case 6:{let r=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r}case 7:{let r=e.view.getFloat64(e.offset,!0);return e.offset+=8,r}case 8:return Un(e,4);case 9:return Un(e,8);case 10:return Un(e,16);case 11:{let r=e.view.getInt32(e.offset,!0);return e.offset+=4,n.dateFromDays(r)}case 12:case 13:{let r=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n.timestampFromMicroseconds(r)}case 14:{let r=e.view.getFloat32(e.offset,!0);return e.offset+=4,r}case 15:return jr(e);case 16:{let r=jr(e);return Cn.decode(r)}case 17:{let r=e.view.getBigInt64(e.offset,!0);return e.offset+=8,r}case 18:case 19:{let r=e.view.getBigInt64(e.offset,!0);return e.offset+=8,n.timestampFromNanoseconds(r)}case 20:{let r=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,16);e.offset+=16;let i=Array.from(r,o=>o.toString(16).padStart(2,"0")).join("");return`${i.slice(0,8)}-${i.slice(8,12)}-${i.slice(12,16)}-${i.slice(16,20)}-${i.slice(20)}`}default:throw new Error(`parquet unsupported variant primitive type: ${t}`)}}function Bs(e,t,n,r){let i=(t&3)+1,o=(t>>2&3)+1,f=t>>4&1?De(e,4):e.view.getUint8(e.offset++),c=new Array(f);for(let l=0;l<f;l++)c[l]=De(e,o);let a=new Array(f+1);for(let l=0;l<a.length;l++)a[l]=De(e,i);let u={};for(let l=0;l<f;l++){let d=n.dictionary[c[l]],A={view:e.view,offset:e.offset+a[l]};u[d]=ut(A,n,r)}return e.offset+=a[a.length-1],u}function xs(e,t,n,r){let i=t&3,o=t>>2&1,s=i+1,f=De(e,o?4:1),c=new Array(f+1);for(let l=0;l<c.length;l++)c[l]=De(e,s);let a=e.offset,u=new Array(f);for(let l=0;l<f;l++){let d={view:e.view,offset:a+c[l]};u[l]=ut(d,n,r)}return e.offset=a+c[c.length-1],u}function Un(e,t){let n=e.view.getUint8(e.offset);e.offset+=1;let r;if(t===4)r=BigInt(e.view.getInt32(e.offset,!0)),e.offset+=4;else if(t===8)r=e.view.getBigInt64(e.offset,!0),e.offset+=8;else{let i=e.view.getBigUint64(e.offset,!0);r=e.view.getBigInt64(e.offset+8,!0)<<64n|i,e.offset+=16}return Number(r)/10**n}function jr(e){let t=e.view.getUint32(e.offset,!0);e.offset+=4;let n=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t,n}function kt(e,t,n,r,i,o){let s=[],f=Je(e,0,0,{columns:t,parsers:n,leaves:s,schemaPath:o});for(let a of s)Ls(a,r-a.skipped);let c=new Array(Math.max(i-r,0));for(let a=0;a<c.length;a++)c[a]=f();return c}function Je(e,t,n,r,i){let{repetition_type:o}=e.element;o!=="REQUIRED"&&t++,o==="REPEATED"&&n++;let s=r.leaves.length,f=bs(e,t,n,r,i),c=r.leaves.slice(s),[a]=c;if(o==="REPEATED")return()=>{if(a.definitionLevels[a.i]<t)return _n(c,[]);let{repetitionLevels:u}=a,l=1;for(let A=a.i+1;u[A]>=n;A++)u[A]===n&&l++;let d=new Array(l);for(let A=0;A<l;A++)d[A]=f();return d};if(o==="OPTIONAL"){if(!e.children.length){let{definitionLevels:u}=a;return()=>u[a.i++]===t?Jr(a):null}return()=>a.definitionLevels[a.i]<t?_n(c,null):f()}return f}function bs(e,t,n,r,i){let{children:o}=e;if(!o.length){let a=r.columns.get(e.path.join("."));if(!a?.definitionLevels||!a.repetitionLevels)throw new Error(`parquet column missing levels: ${e.path.join(".")}`);let{skipped:u,data:l,definitionLevels:d,repetitionLevels:A}=a,p={skipped:u,definitionLevels:d,repetitionLevels:A,data:l,values:l[0]??[],maxDefinitionLevel:t,i:0,v:0,page:0};return r.leaves.push(p),()=>(p.i++,Jr(p))}if(r.schemaPath)return Je(r.schemaPath[e.path.length+1],t,n,r);if(i&&o.length===1)return Je(o[0],t,n,r);if(it(e))return Je(o[0],t,n,r,!0);if(Ve(e)){let a=r.leaves.length;t++,n++;let[u,l]=o[0].children.map(p=>Je(p,t,n,r)),d=r.leaves.slice(a),[A]=d;return()=>{let p={};if(A.definitionLevels[A.i]<t)return _n(d,p);do{let m=u();p[m]=l()}while(A.repetitionLevels[A.i]===n);return p}}let s=o.map(a=>a.element.name),f=o.map(a=>Je(a,t,n,r)),c=e.element.logical_type?.type==="VARIANT";return()=>{let a={};for(let u=0;u<f.length;u++)a[s[u]]=f[u]();return c?Sn(a,r.parsers):a}}function Jr(e){for(;e.v>=e.values.length;)e.v-=e.values.length,e.values=e.data[++e.page];return e.values[e.v++]}function _n(e,t){for(let n=0;n<e.length;n++)e[n].i++;return t}function Ls(e,t){let{definitionLevels:n,repetitionLevels:r,maxDefinitionLevel:i}=e,{i:o,v:s}=e;for(;t>0;t--)do n[o]<i||s++,o++;while(r[o]);e.i=o,e.v=s}var Xr=[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e16,1e17,1e18],$r=[1,.1,.01,.001,1e-4,1e-5,1e-6,1e-7,1e-8,1e-9,1e-10,1e-11,1e-12,1e-13,1e-14,1e-15,1e-16,1e-17,1e-18],Ts=Xr.slice(0,11).map(Math.fround),Us=$r.slice(0,11).map(Math.fround);function Rn(e,t,n){if(n==="FLOAT")return Cs(e,t);if(n==="DOUBLE")return Ss(e,t);throw new Error(`ALP encoding unsupported type: ${n}`)}function ei(e){let{view:t}=e,n=t.getUint8(e.offset++);if(n!==0)throw new Error(`ALP unsupported compression mode: ${n}`);let r=t.getUint8(e.offset++);if(r!==0)throw new Error(`ALP unsupported integer encoding: ${r}`);let i=t.getUint8(e.offset++);if(i<3||i>15)throw new Error(`ALP invalid log_vector_size: ${i}`);let o=1<<i,s=t.getInt32(e.offset,!0);e.offset+=4;let f=Math.ceil(s/o),c=e.offset;return e.offset+=f*4,{vectorSize:o,numElements:s,numVectors:f,offsetArrayStart:c}}function Cs(e,t){let{view:n}=e,{vectorSize:r,numElements:i,numVectors:o,offsetArrayStart:s}=ei(e);if(i!==t)throw new Error(`ALP num_elements ${i} does not match expected ${t}`);let f=new Float32Array(t),c=new Uint8Array(f.buffer);for(let a=0;a<o;a++){e.offset=s+n.getUint32(s+a*4,!0);let u=a*r,l=Math.min(r,i-u),d=n.getUint8(e.offset++),A=n.getUint8(e.offset++),p=n.getUint16(e.offset,!0);e.offset+=2;let m=n.getInt32(e.offset,!0);e.offset+=4;let h=n.getUint8(e.offset++),y=ni(e,l,h),g=Ts[A],I=Us[d];for(let x=0;x<l;x++){let B=y[x]+m|0;f[u+x]=Math.fround(Math.fround(B)*g)*I}ti(e,p,4,c,u)}return f}function Ss(e,t){let{view:n}=e,{vectorSize:r,numElements:i,numVectors:o,offsetArrayStart:s}=ei(e);if(i!==t)throw new Error(`ALP num_elements ${i} does not match expected ${t}`);let f=new Float64Array(t),c=new Uint8Array(f.buffer);for(let a=0;a<o;a++){e.offset=s+n.getUint32(s+a*4,!0);let u=a*r,l=Math.min(r,i-u),d=n.getUint8(e.offset++),A=n.getUint8(e.offset++),p=n.getUint16(e.offset,!0);e.offset+=2;let m=n.getBigInt64(e.offset,!0);e.offset+=8;let h=n.getUint8(e.offset++),y=Xr[A],g=$r[d],I=Number(m);if(h<=32&&Number.isSafeInteger(I)){let x=ni(e,l,h);for(let B=0;B<l;B++)f[u+B]=(x[B]+I)*y*g}else{let x=_s(e,l,h);for(let B=0;B<l;B++){let w=BigInt.asIntN(64,x[B]+m);f[u+B]=Number(w)*y*g}}ti(e,p,8,c,u)}return f}function ti(e,t,n,r,i){if(!t)return;let{view:o}=e,s=e.offset,f=s+t*2,c=new Uint8Array(o.buffer,o.byteOffset+f,t*n);for(let a=0;a<t;a++){let u=o.getUint16(s+a*2,!0),l=(i+u)*n;r.set(c.subarray(a*n,(a+1)*n),l)}e.offset=f+t*n}function ni(e,t,n){let r=new Uint32Array(t);if(!n)return r;let{view:i}=e,o=e.offset,s=2**n,f=0;for(let c=0;c<t;c++){let a=o+(f>>>3),u=f&7,l=i.getUint8(a++)>>>u,d=8-u;for(;d<n;)l+=i.getUint8(a++)*2**d,d+=8;r[c]=l%s,f+=n}return e.offset=o+Math.ceil(t*n/8),r}function _s(e,t,n){let r=new BigUint64Array(t);if(!n)return r;let{view:i}=e,o=e.offset,s=(1n<<BigInt(n))-1n,f=0n,c=0,a=o;for(let u=0;u<t;u++){for(;c<n;)f|=BigInt(i.getUint8(a++))<<BigInt(c),c+=8;r[u]=f&s,f>>=BigInt(n),c-=n}return e.offset=o+Math.ceil(t*n/8),r}function Xe(e,t,n){if(n instanceof Int32Array){Rs(e,t,n);return}let r=ie(e),i=ie(e);ie(e);let o=Ft(e),s=0;n[s++]=o;let f=r/i;for(;s<t;){let c=Ft(e),a=new Uint8Array(i);for(let u=0;u<i;u++)a[u]=e.view.getUint8(e.offset++);for(let u=0;u<i&&s<t;u++){let l=a[u];if(l){let d=0,A=f,p=(1n<<BigInt(l))-1n;for(;A&&s<t;){let m=BigInt(e.view.getUint32(e.offset,!0)>>>d)&p;for(d+=l;d>=32;)d-=32,e.offset+=4,d&&(m|=BigInt(e.view.getUint32(e.offset,!0))<<BigInt(l-d)&p);let h=c+m;o+=h,n[s++]=o,A--}A&&(e.offset+=Math.ceil((A*l+d)/8))}else for(let d=0;d<f&&s<t;d++)o+=c,n[s++]=o}}}function Rs(e,t,n){let r=ie(e),i=ie(e);ie(e);let o=ri(e),s=0;n[s++]=o;let f=r/i,{view:c}=e;for(;s<t;){let a=ri(e),u=e.offset,l=u+i;for(let d=0;d<i&&s<t;d++){let A=c.getUint8(u+d),p=l+f*A/8,m=0;for(let h=0;h<f&&s<t;h++){let y=0,g=0;for(;g<A;){let I=Math.min(8-m,A-g);g<32&&(y|=(c.getUint8(l)>>>m&(1<<I)-1)<<g),g+=I,m+=I,m===8&&(m=0,l++)}o=o+a+y|0,n[s++]=o}l=p}e.offset=l}}function ri(e){let t=e.offset,n=ie(e),r=e.offset-t===5?e.view.getUint8(t+4)>>>4&1:0;return(n>>>1|r<<31)^-(n&1)}function Nn(e,t,n){let r=new Int32Array(t);Xe(e,t,r);for(let i=0;i<t;i++)n[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,r[i]),e.offset+=r[i]}var ii=32;function On(e,t,n){let r=new Int32Array(t);Xe(e,t,r);let i=new Int32Array(t);Xe(e,t,i);let o=0;for(let u=0;u<t;u++){let l=r[u];l&&(o+=l+i[u])}let s=new Uint8Array(o),f=new Uint8Array(e.view.buffer,e.view.byteOffset,e.view.byteLength),c=0,{offset:a}=e;for(let u=0;u<t;u++){let l=r[u],d=i[u];if(l){let A=n[u-1],p=s.subarray(c,c+l+d);if(l<ii)for(let m=0;m<l;m++)p[m]=A[m];else p.set(A.subarray(0,l));if(d<ii)for(let m=0;m<d;m++)p[l+m]=f[a+m];else p.set(f.subarray(a,a+d),l);n[u]=p,c+=l+d}else n[u]=f.subarray(a,a+d);a+=d}e.offset=a}function Ie(e,t,n,r){r===void 0&&(r=e.view.getUint32(e.offset,!0),e.offset+=4);let i=e.offset,o=0;for(;o<n.length;){let s=ie(e);if(s&1)o=Os(e,s,t,n,o);else{let f=s>>>1;Ns(e,f,t,n,o),o+=f}}e.offset=i+r}function Ns(e,t,n,r,i){let o=n+7>>3,s=0;for(let f=0;f<o;f++)s|=e.view.getUint8(e.offset++)<<(f<<3);for(let f=0;f<t;f++)r[i+f]=s}function Os(e,t,n,r,i){let o=t>>1<<3,s=(1<<n)-1,f=0;if(e.offset<e.view.byteLength)f=e.view.getUint8(e.offset++);else if(s)throw new Error(`parquet bitpack offset ${e.offset} out of range`);let c=8,a=0;for(;o;)a>8?(a-=8,c-=8,f>>>=8):c-a<n?(f|=e.view.getUint8(e.offset)<<c,e.offset++,c+=8):(i<r.length&&(r[i++]=f>>a&s),o--,a+=n);return i}function Pn(e,t,n,r){let i=Ps(n,r),o=new Uint8Array(t*i);for(let s=0;s<i;s++)for(let f=0;f<t;f++)o[f*i+s]=e.view.getUint8(e.offset++);if(n==="FLOAT")return new Float32Array(o.buffer);if(n==="DOUBLE")return new Float64Array(o.buffer);if(n==="INT32")return new Int32Array(o.buffer);if(n==="INT64")return new BigInt64Array(o.buffer);if(n==="FIXED_LEN_BYTE_ARRAY"){let s=new Array(t);for(let f=0;f<t;f++)s[f]=o.subarray(f*i,(f+1)*i);return s}throw new Error(`parquet byte_stream_split unsupported type: ${n}`)}function Ps(e,t){switch(e){case"INT32":case"FLOAT":return 4;case"INT64":case"DOUBLE":return 8;case"FIXED_LEN_BYTE_ARRAY":if(!t)throw new Error("parquet byteWidth missing type_length");return t;default:throw new Error(`parquet unsupported type: ${e}`)}}function dt(e,t,n,r){if(n===0)return[];if(t==="BOOLEAN")return Fs(e,n);if(t==="INT32")return Ms(e,n);if(t==="INT64")return Ds(e,n);if(t==="INT96")return vs(e,n);if(t==="FLOAT")return Ys(e,n);if(t==="DOUBLE")return Qs(e,n);if(t==="BYTE_ARRAY")return ks(e,n);if(t==="FIXED_LEN_BYTE_ARRAY"){if(!r)throw new Error("parquet missing fixed length");return qs(e,n,r)}else throw new Error(`parquet unhandled type: ${t}`)}function Fs(e,t){let n=new Array(t);for(let r=0;r<t;r++){let i=e.offset+(r/8|0),o=r%8,s=e.view.getUint8(i);n[r]=(s&1<<o)!==0}return e.offset+=Math.ceil(t/8),n}function Ms(e,t){let n=(e.view.byteOffset+e.offset)%4?new Int32Array(qt(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Int32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,n}function Ds(e,t){let n=(e.view.byteOffset+e.offset)%8?new BigInt64Array(qt(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new BigInt64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,n}function vs(e,t){let n=new Array(t);for(let r=0;r<t;r++){let i=e.view.getBigInt64(e.offset+r*12,!0),o=e.view.getInt32(e.offset+r*12+8,!0);n[r]=BigInt(o)<<64n|i}return e.offset+=t*12,n}function Ys(e,t){let n=(e.view.byteOffset+e.offset)%4?new Float32Array(qt(e.view.buffer,e.view.byteOffset+e.offset,t*4)):new Float32Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*4,n}function Qs(e,t){let n=(e.view.byteOffset+e.offset)%8?new Float64Array(qt(e.view.buffer,e.view.byteOffset+e.offset,t*8)):new Float64Array(e.view.buffer,e.view.byteOffset+e.offset,t);return e.offset+=t*8,n}function ks(e,t){let n=new Array(t);for(let r=0;r<t;r++){let i=e.view.getUint32(e.offset,!0);e.offset+=4,n[r]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,i),e.offset+=i}return n}function qs(e,t,n){let r=new Array(t);for(let i=0;i<t;i++)r[i]=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,n),e.offset+=n;return r}function qt(e,t,n){let r=new ArrayBuffer(n);return new Uint8Array(r).set(new Uint8Array(e,t,n)),r}var Vs=[0,255,65535,16777215,4294967295];function oi(e,t,n,r,i){for(let o=0;o<i;o++)n[r+o]=e[t+o]}function si(e,t){let n=e.byteLength,r=t.byteLength,i=0,o=0;for(;i<n;){let s=e[i];if(i++,s<128)break}if(r&&i>=n)throw new Error("invalid snappy length header");for(;i<n;){let s=e[i],f=0;if(i++,i>=n)throw new Error("missing eof marker");if((s&3)===0){let c=(s>>>2)+1;if(c>60){if(i+3>=n)throw new Error("snappy error literal pos + 3 >= inputLength");let a=c-60;c=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),c=(c&Vs[a])+1,i+=a}if(i+c>n)throw new Error("snappy error literal exceeds input length");oi(e,i,t,o,c),i+=c,o+=c}else{let c=0;switch(s&3){case 1:f=(s>>>2&7)+4,c=e[i]+(s>>>5<<8),i++;break;case 2:if(n<=i+1)throw new Error("snappy error end of input");f=(s>>>2)+1,c=e[i]+(e[i+1]<<8),i+=2;break;case 3:if(n<=i+3)throw new Error("snappy error end of input");f=(s>>>2)+1,c=e[i]+(e[i+1]<<8)+(e[i+2]<<16)+(e[i+3]<<24),i+=4;break;default:break}if(c===0||isNaN(c))throw new Error(`invalid offset ${c} pos ${i} inputLength ${n}`);if(c>o)throw new Error("cannot copy from before start of buffer");oi(t,o-c,t,o,f),o+=f}}if(o!==r)throw new Error("premature end of input")}function fi(e,t,{type:n,element:r,schemaPath:i}){let o=new DataView(e.buffer,e.byteOffset,e.byteLength),s={view:o,offset:0},f,c=Gs(s,t,i),{definitionLevels:a,numNulls:u}=Ws(s,t,i),l=t.num_values-u;if(t.encoding==="PLAIN")f=dt(s,n,l,r.type_length);else if(t.encoding==="PLAIN_DICTIONARY"||t.encoding==="RLE_DICTIONARY"||t.encoding==="RLE"){let d=n==="BOOLEAN"?1:o.getUint8(s.offset++);d?(f=new Array(l),n==="BOOLEAN"?(Ie(s,d,f),f=f.map(A=>!!A)):Ie(s,d,f,o.byteLength-s.offset)):f=new Uint8Array(l)}else if(t.encoding==="BYTE_STREAM_SPLIT")f=Pn(s,l,n,r.type_length);else if(t.encoding==="ALP")f=Rn(s,l,n);else if(t.encoding==="DELTA_BINARY_PACKED")f=n==="INT32"?new Int32Array(l):new BigInt64Array(l),Xe(s,l,f);else if(t.encoding==="DELTA_LENGTH_BYTE_ARRAY")f=new Array(l),Nn(s,l,f);else if(t.encoding==="DELTA_BYTE_ARRAY")f=new Array(l),On(s,l,f);else throw new Error(`parquet unsupported encoding: ${t.encoding}`);return{definitionLevels:a,repetitionLevels:c,dataPage:f}}function Gs(e,t,n){let r=En(n),i=Wt(r,t.num_values);return r&&Ie(e,Gt(r),i),i}function Ws(e,t,n){let r=Ue(n);if(!r)return{definitionLevels:new Uint8Array(0),numNulls:0};let i=Wt(r,t.num_values);Ie(e,Gt(r),i);let o=t.num_values;for(let s=0;s<i.length;s++)i[s]===r&&o--;return{definitionLevels:i,numNulls:o}}function Vt(e,t,n,r){let i,o=r?.[n];if(n==="UNCOMPRESSED")i=e;else if(o)i=o(e,t);else if(n==="SNAPPY")i=new Uint8Array(t),si(e,i);else throw new Error(`parquet unsupported compression codec: ${n}`);if(i?.length!==t)throw new Error(`parquet decompressed page length ${i?.length} does not match header ${t}`);return i}function ai(e,t,n){let i={view:new DataView(e.buffer,e.byteOffset,e.byteLength),offset:0},{type:o,element:s,schemaPath:f,codec:c,compressors:a}=n,u=t.data_page_header_v2;if(!u)throw new Error("parquet data page header v2 is undefined");let l=zs(i,u,f);i.offset=u.repetition_levels_byte_length;let d=Hs(i,u,f),A=t.uncompressed_page_size-u.definition_levels_byte_length-u.repetition_levels_byte_length,p=e.subarray(i.offset);u.is_compressed!==!1&&A&&(p=Vt(p,A,c,a));let m=new DataView(p.buffer,p.byteOffset,p.byteLength),h={view:m,offset:0},y,g=u.num_values-u.num_nulls;if(d.length&&!Ce(f)){let I=Ue(f);g=0;for(let x=0;x<d.length;x++)d[x]===I&&g++}if(u.encoding==="PLAIN")y=dt(h,o,g,s.type_length);else if(u.encoding==="RLE")y=new Array(g),Ie(h,1,y),y=y.map(I=>!!I);else if(u.encoding==="PLAIN_DICTIONARY"||u.encoding==="RLE_DICTIONARY"){let I=m.getUint8(h.offset++);y=new Array(g),Ie(h,I,y,A-1)}else if(u.encoding==="DELTA_BINARY_PACKED")y=o==="INT32"?new Int32Array(g):new BigInt64Array(g),Xe(h,g,y);else if(u.encoding==="DELTA_LENGTH_BYTE_ARRAY")y=new Array(g),Nn(h,g,y);else if(u.encoding==="DELTA_BYTE_ARRAY")y=new Array(g),On(h,g,y);else if(u.encoding==="BYTE_STREAM_SPLIT")y=Pn(h,g,o,s.type_length);else if(u.encoding==="ALP")y=Rn(h,g,o);else throw new Error(`parquet unsupported encoding: ${u.encoding}`);return{definitionLevels:d,repetitionLevels:l,dataPage:y}}function zs(e,t,n){let r=En(n),i=Wt(r,t.num_values);return r&&Ie(e,Gt(r),i,t.repetition_levels_byte_length),i}function Hs(e,t,n){let r=Ue(n),i=Wt(r,t.num_values);return r&&Ie(e,Gt(r),i,t.definition_levels_byte_length),i}function Gt(e){return 32-Math.clz32(e)}function Wt(e,t){return e>255?new Uint32Array(t):new Uint8Array(e?t:0)}function Fn(e,{groupStart:t,selectStart:n,selectEnd:r},i,o){let{pathInSchema:s,schemaPath:f}=i,c=Ce(f),a=[],u=[],l=[],d=o&&Ue(f),A=[],p=[],m=[],h=0;function y(B){if(!o||B===h)return;let w={data:A,skipped:h,definitionLevels:zt(p),repetitionLevels:zt(m)},b=new Map([[s.join("."),w]]),L=kt(f[1],b,i.parsers,h,B,f);o({pathInSchema:s,columnData:L,rowStart:t+h,rowEnd:t+B}),h=B,A=[],p=[],m=[]}let g,I=0,x=0;for(;(c?I<r:e.offset<e.view.byteLength-1)&&!(e.offset>=e.view.byteLength-1);){let B=Zs(e);if(B.type==="DICTIONARY_PAGE"){let{data:b}=ci(e,B,i,g,0);b&&(g=yn(b,i));continue}let w=ci(e,B,i,g,n-I);if(w.skipped)a.length||(x+=w.skipped,h=x),I+=w.skipped;else if(c&&w.data?.length)a.push(w.data),I+=w.data.length,o?.({pathInSchema:s,columnData:w.data,rowStart:t+I-w.data.length,rowEnd:t+I});else if(w.data&&w.definitionLevels&&w.repetitionLevels){a.push(w.data),u.push(w.definitionLevels),l.push(w.repetitionLevels);let b=w.repetitionLevels.length?0:w.definitionLevels.length||w.data.length;for(let L=0;L<w.repetitionLevels.length;L++)w.repetitionLevels[L]||b++;if(I+=b,o){let{data:L,definitionLevels:C,repetitionLevels:R}=w,O=B.type==="DATA_PAGE"&&e.offset<e.view.byteLength-1?R.lastIndexOf(0):-1;if(O>=0){let P=L.length;for(let S=O;S<C.length;S++)C[S]===d&&P--;A.push(L.slice(0,P)),p.push(C.subarray(0,O)),m.push(R.subarray(0,O)),y(I-1),A.push(L.slice(P)),p.push(C.subarray(O)),m.push(R.subarray(O))}else A.push(L),p.push(C),m.push(R),(!R.length||B.type==="DATA_PAGE_V2")&&y(I)}}}return c?{data:a,skipped:x}:(y(I),{data:a,skipped:x,numRows:I-x,definitionLevels:zt(u),repetitionLevels:zt(l)})}function zt(e){if(e.length===1)return e[0];let t=0;for(let i of e)t+=i.length;let n=e[0]instanceof Uint32Array?new Uint32Array(t):new Uint8Array(t),r=0;for(let i of e)n.set(i,r),r+=i.length;return n}function ci(e,t,n,r,i){let{type:o,element:s,schemaPath:f,codec:c,compressors:a}=n,u=new Uint8Array(e.view.buffer,e.view.byteOffset+e.offset,t.compressed_page_size);if(e.offset+=t.compressed_page_size,t.type==="DATA_PAGE"){let l=t.data_page_header;if(!l)throw new Error("parquet data page header is undefined");if(i>l.num_values&&Ce(f))return{skipped:l.num_values};let d=Vt(u,Number(t.uncompressed_page_size),c,a),{definitionLevels:A,repetitionLevels:p,dataPage:m}=fi(d,l,n),h=mn(m,r,l.encoding,n);return li(h,A,p,f)}else if(t.type==="DATA_PAGE_V2"){let l=t.data_page_header_v2;if(!l)throw new Error("parquet data page header v2 is undefined");if(i>l.num_rows)return{skipped:l.num_rows};let{definitionLevels:d,repetitionLevels:A,dataPage:p}=ai(u,t,n),m=mn(p,r,l.encoding,n);return li(m,d,A,f)}else if(t.type==="DICTIONARY_PAGE"){let l=t.dictionary_page_header;if(!l)throw new Error("parquet dictionary page header is undefined");let d=Vt(u,Number(t.uncompressed_page_size),c,a),A={view:new DataView(d.buffer,d.byteOffset,d.byteLength),offset:0};return{skipped:0,data:dt(A,o,l.num_values,s.type_length)}}else throw new Error(`parquet unsupported page type: ${t.type}`)}function li(e,t,n,r){if(!Ce(r))return{skipped:0,data:e,definitionLevels:t,repetitionLevels:n};if(e.length===t.length||!t.length)return{skipped:0,data:e};let i=new Array(t.length),o=0;for(let s=0;s<i.length;s++)i[s]=t[s]?e[o++]:null;return{skipped:0,data:i}}function Zs(e){let t=de(e),n=Te[t.field_1],r=t.field_2,i=t.field_3,o=t.field_4,s=t.field_5&&{num_values:t.field_5.field_1,encoding:Z[t.field_5.field_2],definition_level_encoding:Z[t.field_5.field_3],repetition_level_encoding:Z[t.field_5.field_4],statistics:ui(t.field_5.field_5)},f=t.field_6,c=t.field_7&&{num_values:t.field_7.field_1,encoding:Z[t.field_7.field_2],is_sorted:t.field_7.field_3},a=t.field_8&&{num_values:t.field_8.field_1,num_nulls:t.field_8.field_2,num_rows:t.field_8.field_3,encoding:Z[t.field_8.field_4],definition_levels_byte_length:t.field_8.field_5,repetition_levels_byte_length:t.field_8.field_6,is_compressed:t.field_8.field_7===void 0?!0:t.field_8.field_7,statistics:ui(t.field_8.field_8)};return{type:n,uncompressed_page_size:r,compressed_page_size:i,crc:o,data_page_header:s,index_page_header:f,dictionary_page_header:c,data_page_header_v2:a}}function ui(e){return e&&{max:e.field_1,min:e.field_2,null_count:e.field_3,distinct_count:e.field_4,max_value:e.field_5,min_value:e.field_6,is_max_value_exact:e.field_7,is_min_value_exact:e.field_8}}function pi(e,t){let n=[],r=t.chunks.filter(s=>"pageLocations"in s||"offsetIndex"in s),i=Promise.all(r.map(async s=>{if("pageLocations"in s)return di(t,s,s.pageLocations);if(!("offsetIndex"in s))throw new Error("parquet expected offset index");let f=await e.file.slice(s.offsetIndex.startByte,s.offsetIndex.endByte),c=ft({view:new DataView(f),offset:0}).page_locations;return di(t,s,c)})).then(s=>{let f=s.flatMap(a=>a.fetches);return{file:je(e.file,{fetches:Ke(f,0,Ze)}),selections:s}}),o=0;for(let s of t.chunks){let{path_in_schema:f}=s.columnMetadata,{schemaPath:c}=s,a={pathInSchema:f,element:c[c.length-1].element,schemaPath:c,...e,...s.columnMetadata,parsers:{...ye,...e.parsers}},{startByte:u,endByte:l}=s.range;if("pageLocations"in s||"offsetIndex"in s){let d=o++;n.push({pathInSchema:f,data:i.then(({file:A,selections:p})=>Ks({...e,file:A},t,p[d],a))})}else n.push({pathInSchema:f,data:Promise.resolve(e.file.slice(u,l)).then(d=>{let A={view:new DataView(d),offset:0};return Fn(A,t,a,e.onPage)})})}return{groupStart:t.groupStart,groupRows:t.groupRows,selectStart:t.selectStart,selectEnd:t.selectEnd,asyncColumns:n}}function di(e,t,n){let{data_page_offset:r,dictionary_page_offset:i}=t.columnMetadata,{selectStart:o,selectEnd:s}=e,{startByte:f,endByte:c}=t.range,a=-1,u=i||r<n[0].offset;for(let d=0;d<n.length;d++){let A=n[d],p=Number(A.first_row_index),m=d+1<n.length?Number(n[d+1].first_row_index):e.groupRows;a<0&&m>o&&(f=Number(A.offset),a=p),p<s&&(c=Number(A.offset)+A.compressed_page_size)}if(a<0&&(a=0),!u)return{skipped:a,fetches:[{startByte:f,endByte:c}]};if(!a)return{skipped:a,fetches:[{startByte:t.range.startByte,endByte:c}]};let l={startByte:t.range.startByte,endByte:Number(n[0].offset)};return{skipped:a,fetches:[l,{startByte:f,endByte:c}]}}async function Ks(e,t,{skipped:n,fetches:r},i){let o;if(r.length>1){let[a,u]=r,l=a.endByte-a.startByte,[d,A]=await Promise.all([e.file.slice(a.startByte,a.endByte),e.file.slice(u.startByte,u.endByte)]),p=new Uint8Array(l+A.byteLength);p.set(new Uint8Array(d,0,l)),p.set(new Uint8Array(A),l),o=new DataView(p.buffer)}else o=new DataView(await e.file.slice(r[0].startByte,r[0].endByte));let s={view:o,offset:0},f=n?{...t,groupStart:t.groupStart+n,selectStart:t.selectStart-n,selectEnd:t.selectEnd-n}:t,c=Fn(s,f,i,e.onPage);return{...c,skipped:n+c.skipped}}async function Mn({asyncColumns:e},t,n,r,i){let o=await Promise.all(e.map(l=>l.data.then(({skipped:d,data:A})=>({skipped:d,data:Tn(A)})))),s=n-t;if(i==="object"){let l=Array(s);for(let d=0;d<s;d++){let A={};for(let p=0;p<e.length;p++){let{data:m,skipped:h}=o[p];A[e[p].pathInSchema[0]]=m[t+d-h]}l[d]=A}return l}let f=e.map(l=>l.pathInSchema[0]).filter(l=>!r||r.includes(l)),c=r??f,a=c.map(l=>e.findIndex(d=>d.pathInSchema[0]===l)),u=Array(s);for(let l=0;l<s;l++){let d=Array(e.length);for(let A=0;A<c.length;A++){let p=a[A];if(p<0)throw new Error(`parquet column not found: ${c[A]}`);let{data:m,skipped:h}=o[p];d[A]=m[t+l-h]}u[l]=d}return u}function Dn(e,t,n){let{asyncColumns:r}=e,i={...ye,...n},o=[];for(let s of t.children){let f=r.filter(c=>c.pathInSchema[0]===s.element.name);if(f.length){if(Ce([t,s])){o.push(f[0]);continue}o.push({pathInSchema:s.path,data:Promise.all(f.map(c=>c.data)).then(c=>{let a=new Map,u=e.selectStart??0,l=e.selectEnd??1/0;for(let d=0;d<f.length;d++){let A=c[d];a.set(f[d].pathInSchema.join("."),A),u=Math.max(u,A.skipped),l=Math.min(l,A.skipped+(A.numRows??0))}return{data:[kt(s,a,i,u,l)],skipped:u}})})}}return{...e,asyncColumns:o}}async function Ai(e){let t=await js(e);return{options:t,plan:Vr(t)}}async function js(e){let t=e.metadata??await st(e.file,e),n=oe(t).children.map(s=>s.element.name),i=vt(e.filter).filter(s=>!n.includes(s));if(i.length)throw new Error(`parquet filter columns not found: ${i.join(", ")}`);if(e.columns){let s=e.columns.filter(f=>!n.includes(f));if(s.length)throw new Error(`parquet column not found: ${s[0]}`)}let o={...e,metadata:t};return o=await Js(o),o=await Xs(o),o}function hi(e,t){let n={...e,file:je(e.file,t)};return t.groups.map(r=>pi(n,r))}async function Js(e){if(!e.useBloomFilters||!e.filter||!e.metadata)return e;let t=oe(e.metadata),n={};for(let i of t.children)n[i.element.name]=i.element;let r=await zr({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict,rowStart:e.rowStart,rowEnd:e.rowEnd});return{...e,bloomFiltersByGroup:r,schemaElements:n}}async function Xs(e){if(!e.usePageIndex||!e.filter||!e.metadata)return e;let{pageRangesByGroup:t,pageLocationsByGroup:n}=await Hr({file:e.file,metadata:e.metadata,filter:e.filter,filterStrict:e.filterStrict,rowStart:e.rowStart,rowEnd:e.rowEnd,columns:e.columns,bloomFiltersByGroup:e.bloomFiltersByGroup,schemaElements:e.schemaElements,parsers:e.parsers});return{...e,pageRangesByGroup:t,pageLocationsByGroup:n}}var gi=Symbol("rowIndex");async function Ht(e){e.metadata??=await st(e.file,e);let{rowStart:t=0,rowEnd:n,columns:r,onChunk:i,onComplete:o,rowFormat:s,filter:f,filterStrict:c=!0}=e;if(f&&s!=="object")throw new Error('parquet filter requires rowFormat: "object"');if(e.includeRowIndex&&s!=="object")throw new Error('parquet includeRowIndex requires rowFormat: "object"');let a=vt(f),u=r;if(r&&a.length){let g=new Set(r),I=a.filter(x=>!g.has(x));I.length&&(u=[...r,...I])}let l=u===r?e:{...e,columns:u},d=await Ai(l),A=d.options,p=u!==r,m=hi(A,d.plan);if(!o&&!i){await vn(m);return}if(!A.metadata)throw new Error("parquet requires metadata");let h=oe(A.metadata),y=m.map(g=>Dn(g,h,e.parsers));if(i)for(let g of y)for(let I of g.asyncColumns)I.data.then(({data:x,skipped:B})=>{let w=g.groupStart+B;for(let b of x)i({columnName:I.pathInSchema[0],columnData:b,rowStart:w,rowEnd:w+b.length}),w+=b.length},()=>{});if(o){await vn(y);let g=[];for(let I of y){let x=I.selectStart??Math.max(t-I.groupStart,0),B=I.selectEnd??Math.min((n??1/0)-I.groupStart,I.groupRows),w=s==="object"?await Mn(I,x,B,u,"object"):await Mn(I,x,B,r,"array");if(e.includeRowIndex)for(let b=0;b<w.length;b++)Object.defineProperty(w[b],gi,{value:I.groupStart+x+b});if(f){for(let b of w)if(_e(b,f,c)){if(p&&r)for(let L of a)r.includes(L)||delete b[L];g.push(b)}}else Ln(g,w)}o(g)}else await vn(y)}async function vn(e){let t=e.flatMap(i=>i.asyncColumns.map(o=>o.data)),r=(await Promise.allSettled(t)).find(i=>i.status==="rejected");if(r)throw r.reason}function Yn(e){return new Promise((t,n)=>{Ht({...e,rowFormat:"object",onComplete:t}).catch(n)})}var $s=ArrayBuffer,q=Uint8Array,Zt=Uint16Array,ef=Int16Array;var Kt=Int32Array,Qn=function(e,t,n){if(q.prototype.slice)return q.prototype.slice.call(e,t,n);(t==null||t<0)&&(t=0),(n==null||n>e.length)&&(n=e.length);var r=new q(n-t);return r.set(e.subarray(t,n)),r},At=function(e,t,n,r){if(q.prototype.fill)return q.prototype.fill.call(e,t,n,r);for((n==null||n<0)&&(n=0),(r==null||r>e.length)&&(r=e.length);n<r;++n)e[n]=t;return e},tf=function(e,t,n,r){if(q.prototype.copyWithin)return q.prototype.copyWithin.call(e,t,n,r);for((n==null||n<0)&&(n=0),(r==null||r>e.length)&&(r=e.length);n<r;)e[t++]=e[n++]};var nf=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],G=function(e,t,n){var r=new Error(t||nf[e]);if(r.code=e,Error.captureStackTrace&&Error.captureStackTrace(r,G),!n)throw r;return r},mi=function(e,t,n){for(var r=0,i=0;r<n;++r)i|=e[t++]<<(r<<3);return i},rf=function(e,t){return(e[t]|e[t+1]<<8|e[t+2]<<16|e[t+3]<<24)>>>0},of=function(e,t){var n=e[0]|e[1]<<8|e[2]<<16;if(n==3126568&&e[3]==253){var r=e[4],i=r>>5&1,o=r>>2&1,s=r&3,f=r>>6;r&8&&G(0);var c=6-i,a=s==3?4:s,u=mi(e,c,a);c+=a;var l=f?1<<f:i,d=mi(e,c,l)+(f==1&&256),A=d;if(!i){var p=1<<10+(e[5]>>3);A=p+(p>>3)*(e[5]&7)}A>2145386496&&G(1);var m=new q((t==1?d||A:t?0:A)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+l,y:0,l:0,d:u,w:t&&t!=1?t:m.subarray(12),e:A,o:new Kt(m.buffer,0,3),u:d,c:o,m:Math.min(131072,A)}}else if((n>>4|e[3]<<20)==25481893)return rf(e,4)+8;G(0)},ve=function(e){for(var t=0;1<<t<=e;++t);return t-1},ht=function(e,t,n){var r=(t<<3)+4,i=(e[t]&15)+5;i>n&&G(3);for(var o=1<<i,s=o,f=-1,c=-1,a=-1,u=o,l=new $s(512+(o<<2)),d=new ef(l,0,256),A=new Zt(l,0,256),p=new Zt(l,512,o),m=512+(o<<1),h=new q(l,m,o),y=new q(l,m+o);f<255&&s>0;){var g=ve(s+1),I=r>>3,x=(1<<g+1)-1,B=(e[I]|e[I+1]<<8|e[I+2]<<16)>>(r&7)&x,w=(1<<g)-1,b=x-s-1,L=B&w;if(L<b?(r+=g,B=L):(r+=g+1,B>w&&(B-=b)),d[++f]=--B,B==-1?(s+=B,h[--u]=f):s-=B,!B)do{var C=r>>3;c=(e[C]|e[C+1]<<8)>>(r&7)&3,r+=2,f+=c}while(c==3)}(f>255||s)&&G(0);for(var R=0,O=(o>>1)+(o>>3)+3,P=o-1,S=0;S<=f;++S){var _=d[S];if(_<1){A[S]=-_;continue}for(a=0;a<_;++a){h[R]=S;do R=R+O&P;while(R>=u)}}for(R&&G(0),a=0;a<o;++a){var U=A[h[a]]++,F=y[a]=i-ve(U);p[a]=(U<<F)-o}return[r+7>>3,{b:i,s:h,n:y,t:p}]},sf=function(e,t){var n=0,r=-1,i=new q(292),o=e[t],s=i.subarray(0,256),f=i.subarray(256,268),c=new Zt(i.buffer,268);if(o<128){var a=ht(e,t+1,6),u=a[0],l=a[1];t+=o;var d=u<<3,A=e[t];A||G(0);for(var p=0,m=0,h=l.b,y=h,g=(++t<<3)-8+ve(A);g-=h,!(g<d);){var I=g>>3;if(p+=(e[I]|e[I+1]<<8)>>(g&7)&(1<<h)-1,s[++r]=l.s[p],g-=y,g<d)break;I=g>>3,m+=(e[I]|e[I+1]<<8)>>(g&7)&(1<<y)-1,s[++r]=l.s[m],h=l.n[p],p=l.t[p],y=l.n[m],m=l.t[m]}++r>255&&G(0)}else{for(r=o-127;n<r;n+=2){var x=e[++t];s[n]=x>>4,s[n+1]=x&15}++t}var B=0;for(n=0;n<r;++n){var w=s[n];w>11&&G(0),B+=w&&1<<w-1}var b=ve(B)+1,L=1<<b,C=L-B;for(C&C-1&&G(0),s[r++]=ve(C)+1,n=0;n<r;++n){var w=s[n];++f[s[n]=w&&b+1-w]}var R=new q(L<<1),O=R.subarray(0,L),P=R.subarray(L);for(c[b]=0,n=b;n>0;--n){var S=c[n];At(P,n,S,c[n-1]=S+f[n]*(1<<b-n))}for(c[0]!=L&&G(0),n=0;n<r;++n){var _=s[n];if(_){var U=c[_];At(O,n,U,c[_]=U+(1<<b-_))}}return[t,{n:P,b,s:O}]},ff=ht(new q([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],af=ht(new q([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],cf=ht(new q([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],yi=function(e,t){for(var n=e.length,r=new Kt(n),i=0;i<n;++i)r[i]=t,t+=1<<e[i];return r},kn=new q(new Kt([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),lf=yi(kn,0),qn=new q(new Kt([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),uf=yi(qn,3),pt=function(e,t,n){var r=e.length,i=t.length,o=e[r-1],s=(1<<n.b)-1,f=-n.b;o||G(0);for(var c=0,a=n.b,u=(r<<3)-8+ve(o)-a,l=-1;u>f&&l<i;){var d=u>>3,A=(e[d]|e[d+1]<<8|e[d+2]<<16)>>(u&7);c=(c<<a|A)&s,t[++l]=n.s[c],u-=a=n.n[c]}(u!=f||l+1!=i)&&G(0)},df=function(e,t,n){var r=6,i=t.length,o=i+3>>2,s=o<<1,f=o+s;pt(e.subarray(r,r+=e[0]|e[1]<<8),t.subarray(0,o),n),pt(e.subarray(r,r+=e[2]|e[3]<<8),t.subarray(o,s),n),pt(e.subarray(r,r+=e[4]|e[5]<<8),t.subarray(s,f),n),pt(e.subarray(r),t.subarray(f),n)},pf=function(e,t,n){var r,i=t.b,o=e[i],s=o>>1&3;t.l=o&1;var f=o>>3|e[i+1]<<5|e[i+2]<<13,c=(i+=3)+f;if(s==1)return i>=e.length?void 0:(t.b=i+1,n?(At(n,e[i],t.y,t.y+=f),n):At(new q(f),e[i]));if(!(c>e.length)){if(s==0)return t.b=c,n?(n.set(e.subarray(i,c),t.y),t.y+=f,n):Qn(e,i,c);if(s==2){var a=e[i],u=a&3,l=a>>2&3,d=a>>4,A=0,p=0;u<2?l&1?d|=e[++i]<<4|(l&2&&e[++i]<<12):d=a>>3:(p=l,l<2?(d|=(e[++i]&63)<<4,A=e[i]>>6|e[++i]<<2):l==2?(d|=e[++i]<<4|(e[++i]&3)<<12,A=e[i]>>2|e[++i]<<6):(d|=e[++i]<<4|(e[++i]&63)<<12,A=e[i]>>6|e[++i]<<2|e[++i]<<10)),++i;var m=n?n.subarray(t.y,t.y+t.m):new q(t.m),h=m.length-d;if(u==0)m.set(e.subarray(i,i+=d),h);else if(u==1)At(m,e[i++],h);else{var y=t.h;if(u==2){var g=sf(e,i);A+=i-(i=g[0]),t.h=y=g[1]}else y||G(0);(p?df:pt)(e.subarray(i,i+=A),m.subarray(h),y)}var I=e[i++];if(I){I==255?I=(e[i++]|e[i++]<<8)+32512:I>127&&(I=I-128<<8|e[i++]);var x=e[i++];x&3&&G(0);for(var B=[af,cf,ff],w=2;w>-1;--w){var b=x>>(w<<1)+2&3;if(b==1){var L=new q([0,0,e[i++]]);B[w]={s:L.subarray(2,3),n:L.subarray(0,1),t:new Zt(L.buffer,0,1),b:0}}else b==2?(r=ht(e,i,9-(w&1)),i=r[0],B[w]=r[1]):b==3&&(t.t||G(0),B[w]=t.t[w])}var C=t.t=B,R=C[0],O=C[1],P=C[2],S=e[c-1];S||G(0);var _=(c<<3)-8+ve(S)-P.b,U=_>>3,F=0,Y=(e[U]|e[U+1]<<8)>>(_&7)&(1<<P.b)-1;U=(_-=O.b)>>3;var H=(e[U]|e[U+1]<<8)>>(_&7)&(1<<O.b)-1;U=(_-=R.b)>>3;var D=(e[U]|e[U+1]<<8)>>(_&7)&(1<<R.b)-1;for(++I;--I;){var k=P.s[Y],fe=P.n[Y],te=R.s[D],le=R.n[D],N=O.s[H],J=O.n[H];U=(_-=N)>>3;var ee=1<<N,X=ee+((e[U]|e[U+1]<<8|e[U+2]<<16|e[U+3]<<24)>>>(_&7)&ee-1);U=(_-=qn[te])>>3;var ne=uf[te]+((e[U]|e[U+1]<<8|e[U+2]<<16)>>(_&7)&(1<<qn[te])-1);U=(_-=kn[k])>>3;var v=lf[k]+((e[U]|e[U+1]<<8|e[U+2]<<16)>>(_&7)&(1<<kn[k])-1);if(U=(_-=fe)>>3,Y=P.t[Y]+((e[U]|e[U+1]<<8)>>(_&7)&(1<<fe)-1),U=(_-=le)>>3,D=R.t[D]+((e[U]|e[U+1]<<8)>>(_&7)&(1<<le)-1),U=(_-=J)>>3,H=O.t[H]+((e[U]|e[U+1]<<8)>>(_&7)&(1<<J)-1),X>3)t.o[2]=t.o[1],t.o[1]=t.o[0],t.o[0]=X-=3;else{var K=X-(v!=0);K?(X=K==3?t.o[0]-1:t.o[K],K>1&&(t.o[2]=t.o[1]),t.o[1]=t.o[0],t.o[0]=X):X=t.o[0]}for(var w=0;w<v;++w)m[F+w]=m[h+w];F+=v,h+=v;var $=F-X;if($<0){var Q=-$,ae=t.e+$;Q>ne&&(Q=ne);for(var w=0;w<Q;++w)m[F+w]=t.w[ae+w];F+=Q,ne-=Q,$=0}for(var w=0;w<ne;++w)m[F+w]=m[$+w];F+=ne}if(F!=h)for(;h<m.length;)m[F++]=m[h++];else F=m.length;n?t.y+=F:m=Qn(m,0,F)}else if(n){if(t.y+=d,h)for(var w=0;w<d;++w)m[w]=m[h+w]}else h&&(m=Qn(m,h));return t.b=c,m}G(2)}},Af=function(e,t){if(e.length==1)return e[0];for(var n=new q(t),r=0,i=0;r<e.length;++r){var o=e[r];n.set(o,i),i+=o.length}return n};function wi(e,t){for(var n=[],r=+!t,i=0,o=0;e.length;){var s=of(e,r||t);if(typeof s=="object"){for(r?(t=null,s.w.length==s.u&&(n.push(t=s.w),o+=s.u)):(n.push(t),s.e=0);!s.l;){var f=pf(e,s,t);f||G(5),t?s.e=s.y:(n.push(f),o+=f.length,tf(s.w,0,f.length),s.w.set(f,s.w.length-f.length))}i=s.b+s.c*4}else i=s;e=e.subarray(i)}return Af(n,o)}function Vn(){let e=hf();return(t,n)=>{let{memory:r,uncompress:i}=e.exports,o=68e3,s=o+t.byteLength,f=o+t.byteLength+n;if(r.buffer.byteLength<f){let l=r.buffer.byteLength/65536,A=Math.ceil(f/65536)-l;r.grow(A)}let c=new Uint8Array(r.buffer);c.set(t,o);let a=i(o,t.byteLength,s);if(a===-1)throw new Error("invalid snappy length header");if(a===-2)throw new Error("missing eof marker");if(a===-3)throw new Error("premature end of input");if(a)throw new Error(`failed to uncompress data ${a}`);return c.slice(s,s+n)}}function hf(){let e=atob(gf),t=new Uint8Array(e.length);for(let r=0;r<e.length;r+=1)t[r]=e.charCodeAt(r);let n=new WebAssembly.Module(t);return new WebAssembly.Instance(n)}var gf="AGFzbQEAAAABEANgAABgA39/fwF/YAF/AX8DBgUAAQEBAgUDAQACBj8KfwFBoIwEC38AQYAIC38AQaAMC38AQaAMC38AQaCMBAt/AEGACAt/AEGgjAQLfwBBgIAIC38AQQALfwBBAQsHwQEOBm1lbW9yeQIAEV9fd2FzbV9jYWxsX2N0b3JzAAAGbWVtY3B5AAEHbWVtbW92ZQACCnVuY29tcHJlc3MAAwxfX2Rzb19oYW5kbGUDAQpfX2RhdGFfZW5kAwILX19zdGFja19sb3cDAwxfX3N0YWNrX2hpZ2gDBA1fX2dsb2JhbF9iYXNlAwULX19oZWFwX2Jhc2UDBgpfX2hlYXBfZW5kAwcNX19tZW1vcnlfYmFzZQMIDF9fdGFibGVfYmFzZQMJCuASBQIAC8sBAQN/AkAgAkUNAAJAAkAgAkEHcSIDDQAgACEEIAIhBQwBCyAAIQQgAiEFA0AgBCABLQAAOgAAIARBAWohBCABQQFqIQEgBUF/aiEFIANBf2oiAw0ACwsgAkEISQ0AA0AgBCABLQAAOgAAIAQgAS0AAToAASAEIAEtAAI6AAIgBCABLQADOgADIAQgAS0ABDoABCAEIAEtAAU6AAUgBCABLQAGOgAGIAQgAS0ABzoAByAEQQhqIQQgAUEIaiEBIAVBeGoiBQ0ACwsgAAugAwEEfwJAIAAgAUYNAAJAAkAgACABSQ0AIAEgAmoiAyAASw0BCyACRQ0BAkACQCACQQdxIgMNACAAIQQgAiEFDAELIAAhBCACIQUDQCAEIAEtAAA6AAAgBEEBaiEEIAFBAWohASAFQX9qIQUgA0F/aiIDDQALCyACQQhJDQEDQCAEIAEtAAA6AAAgBCABLQABOgABIAQgAS0AAjoAAiAEIAEtAAM6AAMgBCABLQAEOgAEIAQgAS0ABToABSAEIAEtAAY6AAYgBCABLQAHOgAHIARBCGohBCABQQhqIQEgBUF4aiIFDQAMAgsLIAJFDQACQAJAIAJBA3EiBA0AIAAgAmohBiACIQUMAQsgAiEFA0AgBUF/aiIFIABqIgYgBSABaiIDLQAAOgAAIARBf2oiBA0ACwsgAkEESQ0AIAZBfGohASADQXxqIQQDQCABQQNqIARBA2otAAA6AAAgAUECaiAEQQJqLQAAOgAAIAFBAWogBEEBai0AADoAACABIAQtAAA6AAAgAUF8aiEBIARBfGohBCAFQXxqIgUNAAsLIAALswoBCX8jgICAgABBIGsiAySAgICAACADQQlqQgA3AAAgA0IANwIEIAMgA0EYajYCAEF/IQQCQCABRQ0AIAMgAUF/aiIFNgIcIAMgAEEBajYCGCAALAAAIgZB/wBxIQcCQCAGQX9KDQAgBUUNASADIAFBfmoiBTYCHCADIABBAmo2AhggACwAASIGQf8AcUEHdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBfWoiBTYCHCADIABBA2o2AhggACwAAiIGQf8AcUEOdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBfGoiBTYCHCADIABBBGo2AhggACwAAyIGQf8AcUEVdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBe2o2AhwgAyAAQQVqNgIYIAAsAAQiAUEASA0BIAFBHHQgB3IhBwsgAiAHaiEIAkACQCADEISAgIAADQAgAiEADAELIAMoAgQhASACIQADQAJAIAMoAgggAWtBBEoNACADIAE2AgQgAxCEgICAAEUNAiADKAIEIQELIAFBAWohBQJAAkAgAS0AACIGQQNxDQAgCCAAayEJIAMoAggiCiAFayEEIAZBAnYiC0EBaiEHAkAgBkE/Sw0AIARBEEkNACAJQRBIDQAgACABKAIBNgIAIAAgASgCBTYCBCAAIAEoAgk2AgggACABKAINNgIMIAAgB2ohACADKAIIIAUgB2oiAWtBBEoNAyADIAE2AgQgAxCEgICAAEUNBAwCCwJAAkAgBkHwAU8NACAFIQYMAQsgCiAFIAtBRWoiAWoiBmshBCABQQJ0QYCIgIAAaigCACAFKAIAcUEBaiEHCwJAIAcgBE0NAANAIAggAGsgBEkNBSAAIAYgBBCBgICAACEAIAMoAgAiASABKAIAIgkgAygCDCIFaiIGNgIAIAFBBGoiASABKAIAIgogBWsiATYCACADIAE2AgwgACAEaiEAIAFFDQUgAyAJIApqNgIIIAcgBGshByABIQQgByABSw0ACyAIIABrIQkLIAkgB0kNAyAAIAYgBxCBgICAACAHaiEAIAMoAgggBiAHaiIBa0EESg0CIAMgATYCBCADEISAgIAADQEMAwsgACACayAGQQF0QaCIgIAAai8BACIBQQt2IgpBAnRBgIiAgABqKAIAIAUoAgBxIAFBgA5xaiIHQX9qTQ0CIAggAGshBAJAAkAgAUH/AXEiCUEQSw0AIAdBCEkNACAEQRBJDQAgACAAIAdrIgEoAgA2AgAgACABKAIENgIEIAAgASgCCDYCCCAAIAFBDGooAgA2AgwMAQsCQAJAAkAgBCAJQQpqSQ0AIAAgB2shBCAAIQEgCSEGIAdBB0wNAQwCCyAEIAlJDQUgCUEBaiEEQQAgB2shByAAIQEDQCABIAEgB2otAAA6AAAgAUEBaiEBIARBf2oiBEEBSw0ADAMLCwNAIAEgBCgCADYCACABIAQoAgQ2AgQgBiAHayEGIAEgB2oiASAEayIHQQhIDQALCyAGQQFIDQAgBkEIaiEHA0AgASAEKAIANgIAIAEgBCgCBDYCBCABQQhqIQEgBEEIaiEEIAdBeGoiB0EISw0ACwsgACAJaiEAIAMoAgggBSAKaiIBa0EESg0BIAMgATYCBCADEISAgIAARQ0CCyADKAIEIQEMAAsLIAMoAgAiASABKAIEIAMoAgwiBGs2AgQgASAEIAEoAgBqNgIAAkAgAy0AEA0AQX4hBAwBC0EAQX0gCCAARhshBAsgA0EgaiSAgICAACAEC7YDAQd/AkAgACgCBCIBIAAoAggiAkcNACAAKAIAIgIgAigCACIDIAAoAgwiBGoiATYCACACQQRqIgIgAigCACICIARrIgU2AgAgACAFNgIMAkAgAiAERw0AIABBAToAEEEADwsgACADIAJqIgI2AggLAkACQAJAIAIgAWsiAiABLQAAQQF0QaCIgIAAai8BAEELdkEBaiIFTw0AIABBEWogASACEIKAgIAAIQYgACgCDCEEQQAhByAAQQA2AgwgACgCACIBIAEoAgQgBGs2AgQgASAEIAEoAgBqIgM2AgADQCABQQRqKAIAIgFFDQMgBiACaiADIAUgAmsiBCABIAQgAUkbIgQQgYCAgAAaIAAoAgAiASABKAIEIARrNgIEIAEgASgCACAEaiIDNgIAIAQgAmoiAiAFSQ0ACyAAIAY2AgQgACAGIAVqNgIIDAELAkAgAkEESw0AIAAgAEERaiABIAIQgoCAgAAiASACajYCCCAAIAE2AgQgACgCDCECIABBADYCDCAAKAIAIgEgASgCBCACazYCBCABIAIgASgCAGo2AgAMAQsgACABNgIEC0EBIQcLIAcLC6gEAQBBgAgLoAQAAAAA/wAAAP//AAD///8A/////wAAAAAAAAAAAAAAAAEABAgBEAEgAgAFCAIQAiADAAYIAxADIAQABwgEEAQgBQAICAUQBSAGAAkIBhAGIAcACggHEAcgCAALCAgQCCAJAAQJCRAJIAoABQkKEAogCwAGCQsQCyAMAAcJDBAMIA0ACAkNEA0gDgAJCQ4QDiAPAAoJDxAPIBAACwkQEBAgEQAEChEQESASAAUKEhASIBMABgoTEBMgFAAHChQQFCAVAAgKFRAVIBYACQoWEBYgFwAKChcQFyAYAAsKGBAYIBkABAsZEBkgGgAFCxoQGiAbAAYLGxAbIBwABwscEBwgHQAICx0QHSAeAAkLHhAeIB8ACgsfEB8gIAALCyAQICAhAAQMIRAhICIABQwiECIgIwAGDCMQIyAkAAcMJBAkICUACAwlECUgJgAJDCYQJiAnAAoMJxAnICgACwwoECggKQAEDSkQKSAqAAUNKhAqICsABg0rECsgLAAHDSwQLCAtAAgNLRAtIC4ACQ0uEC4gLwAKDS8QLyAwAAsNMBAwIDEABA4xEDEgMgAFDjIQMiAzAAYOMxAzIDQABw40EDQgNQAIDjUQNSA2AAkONhA2IDcACg43EDcgOAALDjgQOCA5AAQPORA5IDoABQ86EDogOwAGDzsQOyA8AAcPPBA8IAEICA89ED0gARAJDz4QPiABGAoPPxA/IAEgCw9AEEAgAGQEbmFtZQE9BQARX193YXNtX2NhbGxfY3RvcnMBBm1lbWNweQIHbWVtbW92ZQMKdW5jb21wcmVzcwQKcmVmaWxsX3RhZwcSAQAPX19zdGFja19wb2ludGVyCQoBAAcucm9kYXRhADIJcHJvZHVjZXJzAQxwcm9jZXNzZWQtYnkBDFVidW50dSBjbGFuZwsxNi4wLjYgKDE1KQAsD3RhcmdldF9mZWF0dXJlcwIrD211dGFibGUtZ2xvYmFscysIc2lnbi1leHQ=";var mf=new Uint32Array([0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767,65535,131071,262143,524287,1048575,2097151,4194303,8388607,16777215]),Ee=class{constructor(t){this.buf_=new Uint8Array(8224),this.input_=t,this.buf_ptr_=0,this.val_=0,this.pos_=0,this.bit_pos_=0,this.bit_end_pos_=0,this.eos_=0,this.reset()}static READ_SIZE=4096;static IBUF_MASK=8191;reset(){this.buf_ptr_=0,this.val_=0,this.pos_=0,this.bit_pos_=0,this.bit_end_pos_=0,this.eos_=0,this.readMoreInput();for(let t=0;t<4;t++)this.val_|=this.buf_[this.pos_]<<8*t,this.pos_++;return this.bit_end_pos_>0}readMoreInput(){if(!(this.bit_end_pos_>256))if(this.eos_){if(this.bit_pos_>this.bit_end_pos_)throw new Error("Unexpected end of input "+this.bit_pos_+" "+this.bit_end_pos_)}else{let t=this.buf_ptr_,n=this.input_.read(this.buf_,t,4096);if(n<0)throw new Error("Unexpected end of input");if(n<4096){this.eos_=1;for(let r=0;r<32;r++)this.buf_[t+n+r]=0}if(t===0){for(let r=0;r<32;r++)this.buf_[8192+r]=this.buf_[r];this.buf_ptr_=4096}else this.buf_ptr_=0;this.bit_end_pos_+=n<<3}}fillBitWindow(){for(;this.bit_pos_>=8;)this.val_>>>=8,this.val_|=this.buf_[this.pos_&8191]<<24,this.pos_++,this.bit_pos_=this.bit_pos_-8>>>0,this.bit_end_pos_=this.bit_end_pos_-8>>>0}readBits(t){32-this.bit_pos_<t&&this.fillBitWindow();let n=this.val_>>>this.bit_pos_&mf[t];return this.bit_pos_+=t,n}};var yf=new Uint8Array([1,2,3,4,0,5,17,6,16,7,8,9,10,11,12,13,14,15]),wf=new Uint16Array([256,402,436,468,500,534,566,598,630,662,694,726,758,790,822,854,886,920,952,984,1016,1048,1080]),M=class{constructor(t,n){this.bits=t,this.value=n}},Ii=16,$e=15;function Ei(e,t){let n=1<<t-1;for(;e&n;)n>>=1;return(e&n-1)+n}function Bi(e,t,n,r,i){do r-=n,e[t+r]=new M(i.bits,i.value);while(r>0)}function If(e,t,n){let r=1<<t-n;for(;t<$e&&(r-=e[t],!(r<=0));)++t,r<<=1;return t-n}function xi(e,t,n,r,i){let o=t,s=new Int32Array($e+1),f=new Int32Array($e+1),c=new Int32Array(i);for(let h=0;h<i;h++)s[r[h]]++;f[1]=0;for(let h=1;h<$e;h++)f[h+1]=f[h]+s[h];for(let h=0;h<i;h++)r[h]!==0&&(c[f[r[h]]++]=h);let a=n,u=1<<a,l=u;if(f[$e]===1){for(let h=0;h<l;++h)e[t+h]=new M(0,c[0]&65535);return l}let d=0,A=0;for(let h=1,y=2;h<=n;++h,y<<=1)for(;s[h]>0;--s[h]){let g=new M(h&255,c[A++]&65535);Bi(e,t+d,y,u,g),d=Ei(d,h)}let p=l-1,m=-1;for(let h=n+1,y=2;h<=$e;++h,y<<=1)for(;s[h]>0;--s[h]){(d&p)!==m&&(t+=u,a=If(s,h,n),u=1<<a,l+=u,m=d&p,e[o+m]=new M(a+n&255,t-o-m&65535));let g=new M(h-n&255,c[A++]&65535);Bi(e,t+(d>>n),y,u,g),d=Ei(d,h)}return l}function et(e,t,n,r){let i=new Uint8Array(e);r.readMoreInput();let o=r.readBits(2);if(o===1){let f=e-1,c=0,a=new Int32Array(4),u=r.readBits(2)+1;for(;f;)f>>=1,c++;for(let l=0;l<u;l++)a[l]=r.readBits(c)%e,i[a[l]]=2;switch(i[a[0]]=1,u){case 1:break;case 3:if(a[0]===a[1]||a[0]===a[2]||a[1]===a[2])throw new Error("[ReadHuffmanCode] invalid symbols");break;case 2:if(a[0]===a[1])throw new Error("[ReadHuffmanCode] invalid symbols");i[a[1]]=1;break;case 4:if(a[0]===a[1]||a[0]===a[2]||a[0]===a[3]||a[1]===a[2]||a[1]===a[3]||a[2]===a[3])throw new Error("[ReadHuffmanCode] invalid symbols");r.readBits(1)?(i[a[2]]=3,i[a[3]]=3):i[a[0]]=2;break}}else{let f=new Uint8Array(18),c=32,a=0,u=[new M(2,0),new M(2,4),new M(2,3),new M(3,2),new M(2,0),new M(2,4),new M(2,3),new M(4,1),new M(2,0),new M(2,4),new M(2,3),new M(3,2),new M(2,0),new M(2,4),new M(2,3),new M(4,5)];for(let l=o;l<18&&c>0;l++){let d=yf[l],A=0;r.fillBitWindow(),A+=r.val_>>>r.bit_pos_&15,r.bit_pos_+=u[A].bits;let p=u[A].value;f[d]=p,p!==0&&(c-=32>>p,a++)}if(!(a===1||c===0))throw new Error("[ReadHuffmanCode] invalid num_codes or space");Ef(f,e,i,r)}let s=xi(t,n,8,i,e);if(!s)throw new Error("brotli BuildHuffmanTable failed");return s}function xe(e,t,n){n.fillBitWindow(),t+=n.val_>>>n.bit_pos_&255;let r=e[t].bits-8;return r>0&&(n.bit_pos_+=8,t+=e[t].value,t+=n.val_>>>n.bit_pos_&(1<<r)-1),n.bit_pos_+=e[t].bits,e[t].value}function Ef(e,t,n,r){let i=0,o=8,s=0,f=0,c=32768,a=[];for(let u=0;u<32;u++)a.push(new M(0,0));for(xi(a,0,5,e,18);i<t&&c>0;){let u=0;r.readMoreInput(),r.fillBitWindow(),u+=r.val_>>>r.bit_pos_&31,r.bit_pos_+=a[u].bits;let l=a[u].value&255;if(l<Ii)s=0,n[i++]=l,l!==0&&(o=l,c-=32768>>l);else{let d=l-14,A=0;l===Ii&&(A=o),f!==A&&(s=0,f=A);let p=s;s>0&&(s-=2,s<<=d),s+=r.readBits(d)+3;let m=s-p;if(i+m>t)throw new Error("[ReadHuffmanCodeLengths] symbol + repeat_delta > num_symbols");for(let h=0;h<m;h++)n[i+h]=f;i+=m,f!==0&&(c-=m<<15-f)}}if(c!==0)throw new Error("[ReadHuffmanCodeLengths] space = "+c);for(;i<t;i++)n[i]=0}var Be=class{constructor(t,n){this.alphabet_size=t,this.num_htrees=n,this.codes=new Array(n+n*wf[t+31>>>5]),this.htrees=new Uint32Array(n)}decode(t){let n=0;for(let r=0;r<this.num_htrees;r++)this.htrees[r]=n,n+=et(this.alphabet_size,this.codes,n,t)}};function Gn([e,t]){return{offset:e,nbits:t}}var bi=[[1,2],[5,2],[9,2],[13,2],[17,3],[25,3],[33,3],[41,3],[49,4],[65,4],[81,4],[97,4],[113,5],[145,5],[177,5],[209,5],[241,6],[305,6],[369,7],[497,8],[753,9],[1265,10],[2289,11],[4337,12],[8433,13],[16625,24]].map(Gn),Li=[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,1],[8,1],[10,2],[14,2],[18,3],[26,3],[34,4],[50,4],[66,5],[98,5],[130,6],[194,7],[322,8],[578,9],[1090,10],[2114,12],[6210,14],[22594,24]].map(Gn),Ti=[[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,1],[12,1],[14,2],[18,2],[22,3],[30,3],[38,4],[54,4],[70,5],[102,5],[134,6],[198,7],[326,8],[582,9],[1094,10],[2118,24]].map(Gn),Ui=[0,0,8,8,0,16,8,16,16],Ci=[0,8,0,8,16,0,16,8,16];var zn=new Uint8Array([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),Hn=new Uint8Array([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]);function Si(e,t){let n=new Uint16Array(31);for(let i=0;i<31;i++)n[i]=t+=1<<e[i-1];let r=new Int32Array(n[30]);for(let i=1;i<30;i++)for(let o=n[i];o<n[i+1];++o)r[o]=o-n[i]<<5|i;return{base:n,rev:r}}var{base:Zn,rev:Bf}=Si(zn,2);Zn[28]=258;Bf[258]=28;var{base:_i}=Si(Hn,0),Wn=new Uint16Array(32768);for(let e=0;e<32768;e++){let t=(e&43690)>>1|(e&21845)<<1;t=(t&52428)>>2|(t&13107)<<2,t=(t&61680)>>4|(t&3855)<<4,Wn[e]=((t&65280)>>8|(t&255)<<8)>>1}function tt(e,t,n){let r=new Uint16Array(t);for(let s=0;s<e.length;s++)e[s]&&++r[e[s]-1];let i=new Uint16Array(t);for(let s=1;s<t;s++)i[s]=i[s-1]+r[s-1]<<1;let o;if(n){o=new Uint16Array(1<<t);let s=15-t;for(let f=0;f<e.length;f++)if(e[f]){let c=f<<4|e[f],a=t-e[f],u=i[e[f]-1]++<<a;for(let l=u|(1<<a)-1;u<=l;u++)o[Wn[u]>>s]=c}}else{o=new Uint16Array(e.length);for(let s=0;s<e.length;s++)e[s]&&(o[s]=Wn[i[e[s]-1]++]>>15-e[s])}return o}var gt=new Uint8Array(288);for(let e=0;e<144;e++)gt[e]=8;for(let e=144;e<256;e++)gt[e]=9;for(let e=256;e<280;e++)gt[e]=7;for(let e=280;e<288;e++)gt[e]=8;var Ri=new Uint8Array(32);for(let e=0;e<32;e++)Ri[e]=5;var Ni=tt(gt,9,1),Oi=tt(Ri,5,1);function jt(e,t,n,r,i,o,s){let f=n*2,c=n,a=xe(t,n*1080,s),u;a===0?u=i[f+(o[c]&1)]:a===1?u=i[f+(o[c]-1&1)]+1:u=a-2,u>=e&&(u-=e),r[n]=u,i[f+(o[c]&1)]=u,o[c]++}function Pi(e){let t={meta_block_length:0,input_end:0,is_uncompressed:0,is_metadata:!1};if(t.input_end=e.readBits(1),t.input_end&&e.readBits(1))return t;let n=e.readBits(2)+4;if(n===7){if(t.is_metadata=!0,e.readBits(1)!==0)throw new Error("Invalid reserved bit");let r=e.readBits(2);if(r===0)return t;for(let i=0;i<r;i++){let o=e.readBits(8);if(i+1===r&&r>1&&o===0)throw new Error("Invalid size byte");t.meta_block_length|=o<<i*8}}else for(let r=0;r<n;r++){let i=e.readBits(4);if(r+1===n&&n>4&&i===0)throw new Error("Invalid size nibble");t.meta_block_length|=i<<r*4}return t.meta_block_length++,!t.input_end&&!t.is_metadata&&(t.is_uncompressed=e.readBits(1)),t}function Fi(e,t,n,r,i,o){let s=i+1,f=n&i,c=o.pos_&Ee.IBUF_MASK;if(t<8||o.bit_pos_+(t<<3)<o.bit_end_pos_){for(;t-- >0;)o.readMoreInput(),r[f++]=o.readBits(8),f===s&&(e.write(r,s),f=0);return}if(o.bit_end_pos_<32)throw new Error("copyUncompressedBlockToOutput: br.bit_end_pos_ < 32");for(;o.bit_pos_<32;)r[f]=o.val_>>>o.bit_pos_,o.bit_pos_+=8,f++,t--;let a=o.bit_end_pos_-o.bit_pos_>>3;if(c+a>Ee.IBUF_MASK){let u=Ee.IBUF_MASK+1-c;for(let l=0;l<u;l++)r[f+l]=o.buf_[c+l];a-=u,f+=u,t-=u,c=0}for(let u=0;u<a;u++)r[f+u]=o.buf_[c+u];if(f+=a,t-=a,f>=s){e.write(r,s),f-=s;for(let u=0;u<f;u++)r[u]=r[s+u]}for(;f+t>=s;){if(a=s-f,o.input_.read(r,f,a)<a)throw new Error("copyUncompressedBlockToOutput: not enough bytes");e.write(r,s),t-=a,f=0}if(o.input_.read(r,f,t)<t)throw new Error("copyUncompressedBlockToOutput: not enough bytes");o.reset()}function Jt(e){if(e.readBits(1)){let t=e.readBits(3);return t===0?1:e.readBits(t)+(1<<t)}return 0}function Mi(e){if(e.readBits(1)===0)return 16;let t=e.readBits(3);return t>0?17+t:(t=e.readBits(3),t>0?8+t:17)}function Di(e){let t=e.bit_pos_+7&-8;return!e.readBits(t-e.bit_pos_)}function mt(e,t,n){let r=xe(e,t,n),{offset:i,nbits:o}=bi[r];return i+n.readBits(o)}var Kn=new Uint8Array([0,0,0,0,0,0,0,0,0,4,4,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,12,16,12,12,20,12,16,24,28,12,12,32,12,36,12,44,44,44,44,44,44,44,44,44,44,32,32,24,40,28,12,12,48,52,52,52,48,52,52,52,48,52,52,52,52,52,48,52,52,52,52,52,48,52,52,52,52,52,24,12,28,12,12,12,56,60,60,60,56,60,60,60,56,60,60,60,60,60,56,60,60,60,60,60,56,60,60,60,60,60,24,12,28,12,0,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,7,0,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,24,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,32,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,40,48,48,48,48,48,48,48,48,48,48,48,48,48,48,48,56,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11,11,11,11,12,12,12,12,13,13,13,13,14,14,14,14,15,15,15,15,16,16,16,16,17,17,17,17,18,18,18,18,19,19,19,19,20,20,20,20,21,21,21,21,22,22,22,22,23,23,23,23,24,24,24,24,25,25,25,25,26,26,26,26,27,27,27,27,28,28,28,28,29,29,29,29,30,30,30,30,31,31,31,31,32,32,32,32,33,33,33,33,34,34,34,34,35,35,35,35,36,36,36,36,37,37,37,37,38,38,38,38,39,39,39,39,40,40,40,40,41,41,41,41,42,42,42,42,43,43,43,43,44,44,44,44,45,45,45,45,46,46,46,46,47,47,47,47,48,48,48,48,49,49,49,49,50,50,50,50,51,51,51,51,52,52,52,52,53,53,53,53,54,54,54,54,55,55,55,55,56,56,56,56,57,57,57,57,58,58,58,58,59,59,59,59,60,60,60,60,61,61,61,61,62,62,62,62,63,63,63,63,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]),yt=new Uint16Array([1024,1536,1280,1536,0,256,768,512]);function jn(e,t){let n=0;t.readMoreInput();let r=Jt(t)+1,i=new Uint8Array(e);if(r<=1)return[r,i];t.readBits(1)&&(n=t.readBits(4)+1);let s=[];for(let f=0;f<1080;f++)s[f]=new M(0,0);et(r+n,s,0,t);for(let f=0;f<e;){t.readMoreInput();let c=xe(s,0,t);if(c===0)i[f]=0,f++;else if(c<=n){let a=1+(1<<c)+t.readBits(c);for(;--a;){if(f>=e)throw new Error("[DecodeContextMap] i >= context_map_size");i[f]=0,f++}}else i[f]=c-n,f++}return t.readBits(1)&&bf(i,e),[r,i]}function xf(e,t){let n=e[t];for(let r=t;r;r--)e[r]=e[r-1];e[0]=n}function bf(e,t){let n=new Uint8Array(256);for(let r=0;r<256;r++)n[r]=r;for(let r=0;r<t;r++){let i=e[r];e[r]=n[i],i&&xf(n,i)}}var Xt=class{constructor(t){this.buffer=t,this.pos=0}read(t,n,r){this.pos+r>this.buffer.length&&(r=this.buffer.length-this.pos);for(let i=0;i<r;i++)t[n+i]=this.buffer[this.pos+i];return this.pos+=r,r}},$t=class{constructor(t){this.buffer=t,this.pos=0}write(t,n){if(this.pos+n>this.buffer.length)throw new Error("brotli output buffer is not large enough");return this.buffer.set(t.subarray(0,n),this.pos),this.pos+=n,n}};var Lf=new Uint8Array([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]);function ce(e,t,n){let r=t/8|0;return(e[r]|e[r+1]<<8)>>(t&7)&n}function Jn(e,t){let n=t/8|0;return(e[n]|e[n+1]<<8|e[n+2]<<16)>>(t&7)}function vi(e){return(e+7)/8|0}function Yi(e,t){if(e[t]!==31||e[t+1]!==139||e[t+2]!==8)return t;let n=e[t+3];t+=10,n&4&&(t+=(e[t]|e[t+1]<<8)+2);for(let r=(n>>3&1)+(n>>4&1);r>0;r-=+!e[t++]);return t+(n&2)}function wt(e,t,n=0,r=0){let i=t??new Uint8Array(1024),o=e.length*8;function s(f){if(!t&&f>i.length){let c=i;i=new Uint8Array(Math.max(c.length*2,f)),i.set(c)}}for(s(r);n<e.length;){let f=Yi(e,n),c=f>n;if(c&&f>=e.length-8)throw new Error("unexpected EOF");let a=f*8,u=0,l=0,d=0,A,p;do{if(!A){u=ce(e,a,1);let g=ce(e,a+1,3);if(a+=3,g)if(g===1)A=Ni,p=Oi,l=9,d=5;else if(g===2){let I=ce(e,a,31)+257,x=ce(e,a+10,15)+4,B=I+ce(e,a+5,31)+1;a+=14;let w=new Uint8Array(B),b=new Uint8Array(19);for(let S=0;S<x;++S)b[Lf[S]]=ce(e,a+S*3,7);a+=x*3;let L=Math.max(...b),C=(1<<L)-1,R=tt(b,L,1);for(let S=0;S<B;){let _=R[ce(e,a,C)];a+=_&15;let U=_>>4;if(U<16)w[S++]=U;else{let F=0,Y=0;for(U===16?(Y=3+ce(e,a,3),a+=2,F=w[S-1]):U===17?(Y=3+ce(e,a,7),a+=3):U===18&&(Y=11+ce(e,a,127),a+=7);Y--;)w[S++]=F}}let O=w.subarray(0,I),P=w.subarray(I);l=Math.max(...O),d=Math.max(...P),A=tt(O,l,1),p=tt(P,d,1)}else throw new Error("invalid block type");else{let I=vi(a)+4,x=e[I-4]|e[I-3]<<8,B=I+x;if(B>e.length)throw new Error("unexpected EOF");s(r+x),i.set(e.subarray(I,B),r),r+=x,a=B*8;continue}if(a>o)throw new Error("unexpected EOF")}let h=(1<<l)-1,y=(1<<d)-1;for(;;){let g=A[Jn(e,a)&h],I=g>>4;if(a+=g&15,a>o)throw new Error("unexpected EOF");if(!g)throw new Error("invalid length/literal");if(I<256)r>=i.length&&s(r+1),i[r++]=I;else if(I===256){A=void 0;break}else{let x=I-254;if(I>264){let C=I-257,R=zn[C];x=ce(e,a,(1<<R)-1)+Zn[C],a+=R}if(!p)throw new Error("invalid distance map");let B=p[Jn(e,a)&y],w=B>>4;if(!B)throw new Error("invalid distance");a+=B&15;let b=_i[w];if(w>3){let C=Hn[w];b+=Jn(e,a)&(1<<C)-1,a+=C}if(a>o)throw new Error("unexpected EOF");let L=r+x;if(r<b)throw new Error("unexpected dictionary case");for(s(L);r<L;r++)i[r]=i[r-b]}}}while(!u);if(!c)break;let m=vi(a)+8;if(m>e.length)throw new Error("unexpected EOF");if(n=m,t&&r>=i.length||Yi(e,n)===n)break}return t?i:i.subarray(0,r)}var Tf=`
+(() => {
+  var _a2;
+  var qe = ["BOOLEAN", "INT32", "INT64", "INT96", "FLOAT", "DOUBLE", "BYTE_ARRAY", "FIXED_LEN_BYTE_ARRAY"], Z = ["PLAIN", "GROUP_VAR_INT", "PLAIN_DICTIONARY", "RLE", "BIT_PACKED", "DELTA_BINARY_PACKED", "DELTA_LENGTH_BYTE_ARRAY", "DELTA_BYTE_ARRAY", "RLE_DICTIONARY", "BYTE_STREAM_SPLIT", "ALP"], Ut = ["REQUIRED", "OPTIONAL", "REPEATED"], Ct = ["UTF8", "MAP", "MAP_KEY_VALUE", "LIST", "ENUM", "DECIMAL", "DATE", "TIME_MILLIS", "TIME_MICROS", "TIMESTAMP_MILLIS", "TIMESTAMP_MICROS", "UINT_8", "UINT_16", "UINT_32", "UINT_64", "INT_8", "INT_16", "INT_32", "INT_64", "JSON", "BSON", "INTERVAL"], St = ["UNCOMPRESSED", "SNAPPY", "GZIP", "LZO", "BROTLI", "LZ4", "ZSTD", "LZ4_RAW"], Te = ["DATA_PAGE", "INDEX_PAGE", "DICTIONARY_PAGE", "DATA_PAGE_V2"], _t = ["UNORDERED", "ASCENDING", "DESCENDING"], Rt = ["SPHERICAL", "VINCENTY", "THOMAS", "ANDOYER", "KARNEY"];
+  function Ot(e) {
+    let t = Nt(e);
+    if (t.type === 1) return { type: "Point", coordinates: hn(e, t) };
+    if (t.type === 2) return { type: "LineString", coordinates: gn(e, t) };
+    if (t.type === 3) return { type: "Polygon", coordinates: Br(e, t) };
+    if (t.type === 4) {
+      let n = [];
+      for (let r = 0; r < t.count; r++) n.push(hn(e, Nt(e)));
+      return { type: "MultiPoint", coordinates: n };
+    } else if (t.type === 5) {
+      let n = [];
+      for (let r = 0; r < t.count; r++) n.push(gn(e, Nt(e)));
+      return { type: "MultiLineString", coordinates: n };
+    } else if (t.type === 6) {
+      let n = [];
+      for (let r = 0; r < t.count; r++) n.push(Br(e, Nt(e)));
+      return { type: "MultiPolygon", coordinates: n };
+    } else if (t.type === 7) {
+      let n = [];
+      for (let r = 0; r < t.count; r++) n.push(Ot(e));
+      return { type: "GeometryCollection", geometries: n };
+    } else throw new Error(`Unsupported geometry type: ${t.type}`);
+  }
+  function Nt(e) {
+    let { view: t } = e, n = t.getUint8(e.offset++) === 1, r = t.getUint32(e.offset, n);
+    e.offset += 4;
+    let i = r % 1e3, o = Math.floor(r / 1e3), s = 0;
+    i > 1 && i <= 7 && (s = t.getUint32(e.offset, n), e.offset += 4);
+    let f = 2;
+    return o && f++, o === 3 && f++, { littleEndian: n, type: i, dim: f, count: s };
+  }
+  function hn(e, t) {
+    let n = [];
+    for (let r = 0; r < t.dim; r++) {
+      let i = e.view.getFloat64(e.offset, t.littleEndian);
+      e.offset += 8, n.push(i);
+    }
+    return n;
+  }
+  function gn(e, t) {
+    let n = [];
+    for (let r = 0; r < t.count; r++) n.push(hn(e, t));
+    return n;
+  }
+  function Br(e, t) {
+    let { view: n } = e, r = [];
+    for (let i = 0; i < t.count; i++) {
+      let o = n.getUint32(e.offset, t.littleEndian);
+      e.offset += 4, r.push(gn(e, { ...t, count: o }));
+    }
+    return r;
+  }
+  var is = new TextDecoder("utf-8", { ignoreBOM: true }), os = new TextDecoder();
+  function xr(e, t) {
+    let n = e / t;
+    return e % t < /* @__PURE__ */ BigInt("0") ? n - /* @__PURE__ */ BigInt("1") : n;
+  }
+  var ye = { timestampFromMilliseconds(e) {
+    return new Date(Number(e));
+  }, timestampFromMicroseconds(e) {
+    return new Date(Number(xr(e, /* @__PURE__ */ BigInt("1000"))));
+  }, timestampFromNanoseconds(e) {
+    return new Date(Number(xr(e, /* @__PURE__ */ BigInt("1000000"))));
+  }, dateFromDays(e) {
+    return new Date(e * 864e5);
+  }, stringFromBytes(e) {
+    return e && is.decode(e);
+  }, jsonFromBytes(e) {
+    return e && JSON.parse(os.decode(e));
+  }, geometryFromBytes(e) {
+    return e && Ot({ view: new DataView(e.buffer, e.byteOffset, e.byteLength), offset: 0 });
+  }, geographyFromBytes(e) {
+    return e && Ot({ view: new DataView(e.buffer, e.byteOffset, e.byteLength), offset: 0 });
+  }, uuidFromBytes(e) {
+    if (!e) return;
+    let t = Array.from(e, (n) => n.toString(16).padStart(2, "0")).join("");
+    return t.slice(0, 8) + "-" + t.slice(8, 12) + "-" + t.slice(12, 16) + "-" + t.slice(16, 20) + "-" + t.slice(20, 32);
+  } };
+  function mn(e, t, n, r) {
+    if (t && n.endsWith("_DICTIONARY")) {
+      let i = e;
+      e instanceof Uint8Array && !(t instanceof Uint8Array) && (i = new t.constructor(e.length));
+      for (let o = 0; o < e.length; o++) i[o] = t[e[o]];
+      return i;
+    } else return yn(e, r);
+  }
+  function yn(e, t) {
+    var _a3, _b;
+    let { element: n, parsers: r, utf8: i = true, schemaPath: o } = t, { type: s, converted_type: f, logical_type: c } = n, a = n.repetition_type !== "REQUIRED";
+    if (s === "BYTE_ARRAY" && n.name === "inline" && ((_b = (_a3 = o == null ? void 0 : o.at(-2)) == null ? void 0 : _a3.element.logical_type) == null ? void 0 : _b.type) === "FILE" || (o == null ? void 0 : o.some((l) => {
+      var _a4;
+      return ((_a4 = l.element.logical_type) == null ? void 0 : _a4.type) === "VARIANT";
+    })) && s === "BYTE_ARRAY" && f !== "UTF8" && (c == null ? void 0 : c.type) !== "STRING") return e;
+    if (f === "DECIMAL") {
+      let l = n.scale || 0, d = 10 ** l, A = new Array(e.length);
+      for (let p = 0; p < A.length; p++) e[p] instanceof Uint8Array ? A[p] = l > 308 ? rt(e[p]) * 10 ** -l : rt(e[p]) / d : A[p] = Number(e[p]) / d;
+      return A;
+    }
+    if (!f && s === "INT96") return Array.from(e).map((l) => r.timestampFromNanoseconds(ss(l)));
+    if (f === "DATE") return Array.from(e).map((l) => r.dateFromDays(l));
+    if (f === "TIMESTAMP_MILLIS") return Array.from(e).map((l) => r.timestampFromMilliseconds(l));
+    if (f === "TIMESTAMP_MICROS") return Array.from(e).map((l) => r.timestampFromMicroseconds(l));
+    if (f === "JSON") return e.map((l) => r.jsonFromBytes(l));
+    if (f === "BSON") throw new Error("parquet bson not supported");
+    if (f === "INTERVAL") throw new Error("parquet interval not supported");
+    if ((c == null ? void 0 : c.type) === "GEOMETRY") return e.map((l) => r.geometryFromBytes(l));
+    if ((c == null ? void 0 : c.type) === "GEOGRAPHY") return e.map((l) => r.geographyFromBytes(l));
+    if ((c == null ? void 0 : c.type) === "UUID") return e.map((l) => r.uuidFromBytes(l));
+    if (f === "UTF8" || (c == null ? void 0 : c.type) === "STRING" || i && s === "BYTE_ARRAY") return e.map((l) => r.stringFromBytes(l));
+    if (f === "UINT_64" || (c == null ? void 0 : c.type) === "INTEGER" && c.bitWidth === 64 && !c.isSigned) {
+      if (e instanceof BigInt64Array) return new BigUint64Array(e.buffer, e.byteOffset, e.length);
+      let l = a ? new Array(e.length) : new BigUint64Array(e.length);
+      for (let d = 0; d < l.length; d++) l[d] = e[d];
+      return l;
+    }
+    if (f === "UINT_32" || (c == null ? void 0 : c.type) === "INTEGER" && c.bitWidth === 32 && !c.isSigned) {
+      if (e instanceof Int32Array) return new Uint32Array(e.buffer, e.byteOffset, e.length);
+      let l = a ? new Array(e.length) : new Uint32Array(e.length);
+      for (let d = 0; d < l.length; d++) l[d] = e[d] < 0 ? 4294967296 + e[d] : e[d];
+      return l;
+    }
+    if ((c == null ? void 0 : c.type) === "FLOAT16") return Array.from(e).map(wn);
+    if ((c == null ? void 0 : c.type) === "TIMESTAMP") {
+      let { unit: l } = c, d = r.timestampFromMilliseconds;
+      l === "MICROS" && (d = r.timestampFromMicroseconds), l === "NANOS" && (d = r.timestampFromNanoseconds);
+      let A = new Array(e.length);
+      for (let p = 0; p < A.length; p++) A[p] = d(e[p]);
+      return A;
+    }
+    return e;
+  }
+  function rt(e) {
+    if (!e.length) return 0;
+    let t = /* @__PURE__ */ BigInt("0");
+    for (let r of e) t = t * /* @__PURE__ */ BigInt("256") + BigInt(r);
+    let n = e.length * 8;
+    return t >= /* @__PURE__ */ BigInt("2") ** BigInt(n - 1) && (t -= /* @__PURE__ */ BigInt("2") ** BigInt(n)), Number(t);
+  }
+  function ss(e) {
+    let t = (e >> /* @__PURE__ */ BigInt("64")) - /* @__PURE__ */ BigInt("2440588"), n = e & /* @__PURE__ */ BigInt("0xffffffffffffffff");
+    return t * /* @__PURE__ */ BigInt("86400000000000") + n;
+  }
+  function wn(e) {
+    if (!e) return;
+    let t = e[1] << 8 | e[0], n = t >> 15 ? -1 : 1, r = t >> 10 & 31, i = t & 1023;
+    return r === 0 ? n * 2 ** -14 * (i / 1024) : r === 31 ? i ? NaN : n * (1 / 0) : n * 2 ** (r - 15) * (1 + i / 1024);
+  }
+  function br(e, t, n) {
+    let r = e[t], i = [], o = 1;
+    if (r.num_children) for (; i.length < r.num_children; ) {
+      let s = e[t + o], f = br(e, t + o, [...n, s.name]);
+      o += f.count, i.push(f);
+    }
+    return { count: o, element: r, children: i, path: n };
+  }
+  function Lr(e, t) {
+    return In(br(e, 0, []), t);
+  }
+  function In(e, t) {
+    let n = [e];
+    for (let r of t) {
+      let i = e.children.find((o) => o.element.name === r);
+      if (!i) throw new Error(`parquet schema element not found: ${t}`);
+      n.push(i), e = i;
+    }
+    return n;
+  }
+  function Pt(e) {
+    let t = [];
+    function n(r) {
+      if (r.children.length) for (let i of r.children) n(i);
+      else t.push(r.path.join("."));
+    }
+    return n(e), t;
+  }
+  function En(e) {
+    let t = 0;
+    for (let { element: n } of e) n.repetition_type === "REPEATED" && t++;
+    return t;
+  }
+  function Ue(e) {
+    let t = 0;
+    for (let { element: n } of e.slice(1)) n.repetition_type !== "REQUIRED" && t++;
+    return t;
+  }
+  function it(e) {
+    if (!e || e.element.converted_type !== "LIST" || e.children.length > 1) return false;
+    let t = e.children[0];
+    return !(t.children.length > 1 || t.element.repetition_type !== "REPEATED");
+  }
+  function Ve(e) {
+    var _a3, _b;
+    if (!e || e.element.converted_type !== "MAP" || e.children.length > 1) return false;
+    let t = e.children[0];
+    return !(t.children.length !== 2 || t.element.repetition_type !== "REPEATED" || ((_a3 = t.children.find((i) => i.element.name === "key")) == null ? void 0 : _a3.element.repetition_type) === "REPEATED" || ((_b = t.children.find((i) => i.element.name === "value")) == null ? void 0 : _b.element.repetition_type) === "REPEATED");
+  }
+  function Ce(e) {
+    if (e.length !== 2) return false;
+    let [, t] = e;
+    return !(t.element.repetition_type === "REPEATED" || t.children.length);
+  }
+  var Tr = [];
+  for (let e = 0; e < 32; e++) Tr.push(`field_${e}`);
+  function de(e) {
+    var _a3;
+    let t = {}, n = 0;
+    for (; ; ) {
+      if (e.offset >= e.view.byteLength) throw new Error("thrift struct ended without STOP");
+      let r = e.view.getUint8(e.offset++), i = r & 15;
+      if (i === 0) break;
+      let o = r >> 4;
+      n = o ? n + o : Ur(e), t[(_a3 = Tr[n]) != null ? _a3 : `field_${n}`] = Bn(e, i);
+    }
+    return t;
+  }
+  function Bn(e, t) {
+    switch (t) {
+      case 1:
+        return true;
+      case 2:
+        return false;
+      case 3:
+        return e.view.getInt8(e.offset++);
+      case 4:
+      case 5:
+        return Ur(e);
+      case 6:
+        return Ft(e);
+      case 7: {
+        let n = e.view.getFloat64(e.offset, true);
+        return e.offset += 8, n;
+      }
+      case 8: {
+        let n = ie(e);
+        if (e.offset + n > e.view.byteLength) throw new Error(`thrift binary length ${n} exceeds remaining ${e.view.byteLength - e.offset} bytes`);
+        let r = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, n);
+        return e.offset += n, r;
+      }
+      case 9: {
+        let n = e.view.getUint8(e.offset++), r = n & 15, i = n >> 4;
+        i === 15 && (i = ie(e));
+        let o = r === 1 || r === 2, s = new Array(i);
+        for (let f = 0; f < i; f++) s[f] = o ? Bn(e, 3) === 1 : Bn(e, r);
+        return s;
+      }
+      case 12:
+        return de(e);
+      default:
+        throw new Error(`thrift unhandled type: ${t}`);
+    }
+  }
+  function ie(e) {
+    let t = 0, n = 0;
+    for (; ; ) {
+      let r = e.view.getUint8(e.offset++);
+      if (t |= (r & 127) << n, !(r & 128)) return t;
+      n += 7;
+    }
+  }
+  function Ur(e) {
+    let t = ie(e);
+    return t >>> 1 ^ -(t & 1);
+  }
+  function Ft(e) {
+    let { view: t } = e, n = 0, r = 0;
+    for (; r < 28; ) {
+      let s = t.getUint8(e.offset++);
+      if (n |= (s & 127) << r, !(s & 128)) return BigInt(n >>> 1 ^ -(n & 1));
+      r += 7;
+    }
+    let i = BigInt(n), o = /* @__PURE__ */ BigInt("28");
+    for (; ; ) {
+      let s = t.getUint8(e.offset++);
+      if (i |= BigInt(s & 127) << o, !(s & 128)) break;
+      o += /* @__PURE__ */ BigInt("7");
+    }
+    return i >> /* @__PURE__ */ BigInt("1") ^ -(i & /* @__PURE__ */ BigInt("1"));
+  }
+  function Cr(e, t) {
+    var _a3, _b, _c, _d, _e2, _f2, _g;
+    let n = /* @__PURE__ */ new Map(), r = (_a3 = t == null ? void 0 : t.find(({ key: o }) => o === "geo")) == null ? void 0 : _a3.value, i = (_c = r && ((_b = JSON.parse(r)) == null ? void 0 : _b.columns)) != null ? _c : {};
+    for (let [o, s] of Object.entries(i)) {
+      if (s.encoding !== "WKB") continue;
+      let f = s.edges === "spherical" ? "GEOGRAPHY" : "GEOMETRY", c = (_g = (_d = s.crs) == null ? void 0 : _d.id) != null ? _g : (_f2 = (_e2 = s.crs) == null ? void 0 : _e2.ids) == null ? void 0 : _f2[0], a = c ? `${c.authority}:${c.code.toString()}` : void 0;
+      n.set(o, { type: f, crs: a });
+    }
+    for (let o = 1; o < e.length; o++) {
+      let { logical_type: s, name: f, num_children: c, type: a } = e[o];
+      if (c) {
+        o += c;
+        continue;
+      }
+      a === "BYTE_ARRAY" && !s && (e[o].logical_type = n.get(f));
+    }
+  }
+  var fs = 1 << 19, as = new TextDecoder("utf-8", { ignoreBOM: true });
+  function pe(e) {
+    return e && as.decode(e);
+  }
+  async function st(e, { parsers: t, initialFetchSize: n = fs, geoparquet: r = true } = {}) {
+    if (!e || !(e.byteLength >= 0)) throw new Error("parquet expected AsyncBuffer");
+    let i = Math.max(0, e.byteLength - n), o = await e.slice(i, e.byteLength), s = new DataView(o);
+    if (s.getUint32(o.byteLength - 4, true) !== 827474256) throw new Error("parquet file invalid (footer != PAR1)");
+    let f = s.getUint32(o.byteLength - 8, true);
+    if (f > e.byteLength - 8) throw new Error(`parquet metadata length ${f} exceeds available buffer ${e.byteLength - 8}`);
+    if (f + 8 > n) {
+      let c = e.byteLength - f - 8, a = await e.slice(c, i), u = new ArrayBuffer(f + 8), l = new Uint8Array(u);
+      return l.set(new Uint8Array(a)), l.set(new Uint8Array(o), i - c), ot(u, { parsers: t, geoparquet: r });
+    } else return ot(o, { parsers: t, geoparquet: r });
+  }
+  function ot(e, { parsers: t, geoparquet: n = true } = {}) {
+    var _a3;
+    let r;
+    if (e instanceof ArrayBuffer) r = new DataView(e);
+    else if (e instanceof Uint8Array) r = new DataView(e.buffer, e.byteOffset, e.byteLength);
+    else throw new Error("parquet expected ArrayBuffer or Uint8Array");
+    let i = { ...ye, ...t };
+    if (r.byteLength < 8) throw new Error("parquet file is too short");
+    if (r.getUint32(r.byteLength - 4, true) !== 827474256) throw new Error("parquet file invalid (footer != PAR1)");
+    let o = r.byteLength - 8, s = r.getUint32(o, true);
+    if (s > r.byteLength - 8) throw new Error(`parquet metadata length ${s} exceeds available buffer ${r.byteLength - 8}`);
+    let f = o - s, a = de({ view: r, offset: f }), u = a.field_1, l = a.field_2.map((y) => ({ type: qe[y.field_1], type_length: y.field_2, repetition_type: Ut[y.field_3], name: pe(y.field_4), num_children: y.field_5, converted_type: Ct[y.field_6], scale: y.field_7, precision: y.field_8, field_id: y.field_9, logical_type: cs(y.field_10) })), d = l.filter((y) => y.type), A = a.field_3, p = a.field_4.map((y) => {
+      var _a4;
+      return { columns: y.field_1.map((g, I) => {
+        var _a5, _b, _c;
+        return { file_path: pe(g.field_1), file_offset: g.field_2, meta_data: g.field_3 && { type: qe[g.field_3.field_1], encodings: (_a5 = g.field_3.field_2) == null ? void 0 : _a5.map((x) => Z[x]), path_in_schema: g.field_3.field_3.map(pe), codec: St[g.field_3.field_4], num_values: g.field_3.field_5, total_uncompressed_size: g.field_3.field_6, total_compressed_size: g.field_3.field_7, key_value_metadata: (_b = g.field_3.field_8) == null ? void 0 : _b.map((x) => ({ key: pe(x.field_1), value: pe(x.field_2) })), data_page_offset: g.field_3.field_9, index_page_offset: g.field_3.field_10, dictionary_page_offset: g.field_3.field_11, statistics: ls(g.field_3.field_12, d[I], i), encoding_stats: (_c = g.field_3.field_13) == null ? void 0 : _c.map((x) => ({ page_type: Te[x.field_1], encoding: Z[x.field_2], count: x.field_3 })), bloom_filter_offset: g.field_3.field_14, bloom_filter_length: g.field_3.field_15, size_statistics: g.field_3.field_16 && { unencoded_byte_array_data_bytes: g.field_3.field_16.field_1, repetition_level_histogram: g.field_3.field_16.field_2, definition_level_histogram: g.field_3.field_16.field_3 }, geospatial_statistics: g.field_3.field_17 && { bbox: g.field_3.field_17.field_1 && { xmin: g.field_3.field_17.field_1.field_1, xmax: g.field_3.field_17.field_1.field_2, ymin: g.field_3.field_17.field_1.field_3, ymax: g.field_3.field_17.field_1.field_4, zmin: g.field_3.field_17.field_1.field_5, zmax: g.field_3.field_17.field_1.field_6, mmin: g.field_3.field_17.field_1.field_7, mmax: g.field_3.field_17.field_1.field_8 }, geospatial_types: g.field_3.field_17.field_2 } }, offset_index_offset: g.field_4, offset_index_length: g.field_5, column_index_offset: g.field_6, column_index_length: g.field_7, crypto_metadata: g.field_8, encrypted_column_metadata: g.field_9 };
+      }), total_byte_size: y.field_2, num_rows: y.field_3, sorting_columns: (_a4 = y.field_4) == null ? void 0 : _a4.map((g) => ({ column_idx: g.field_1, descending: g.field_2, nulls_first: g.field_3 })), file_offset: y.field_5, total_compressed_size: y.field_6, ordinal: y.field_7 };
+    }), m = (_a3 = a.field_5) == null ? void 0 : _a3.map((y) => ({ key: pe(y.field_1), value: pe(y.field_2) })), h = pe(a.field_6);
+    return n && Cr(l, m), { version: u, schema: l, num_rows: A, row_groups: p, key_value_metadata: m, created_by: h, metadata_length: s };
+  }
+  function oe({ schema: e }) {
+    return Lr(e, [])[0];
+  }
+  function cs(e) {
+    return (e == null ? void 0 : e.field_1) ? { type: "STRING" } : (e == null ? void 0 : e.field_2) ? { type: "MAP" } : (e == null ? void 0 : e.field_3) ? { type: "LIST" } : (e == null ? void 0 : e.field_4) ? { type: "ENUM" } : (e == null ? void 0 : e.field_5) ? { type: "DECIMAL", scale: e.field_5.field_1, precision: e.field_5.field_2 } : (e == null ? void 0 : e.field_6) ? { type: "DATE" } : (e == null ? void 0 : e.field_7) ? { type: "TIME", isAdjustedToUTC: e.field_7.field_1, unit: Sr(e.field_7.field_2) } : (e == null ? void 0 : e.field_8) ? { type: "TIMESTAMP", isAdjustedToUTC: e.field_8.field_1, unit: Sr(e.field_8.field_2) } : (e == null ? void 0 : e.field_10) ? { type: "INTEGER", bitWidth: e.field_10.field_1, isSigned: e.field_10.field_2 } : (e == null ? void 0 : e.field_11) ? { type: "NULL" } : (e == null ? void 0 : e.field_12) ? { type: "JSON" } : (e == null ? void 0 : e.field_13) ? { type: "BSON" } : (e == null ? void 0 : e.field_14) ? { type: "UUID" } : (e == null ? void 0 : e.field_15) ? { type: "FLOAT16" } : (e == null ? void 0 : e.field_16) ? { type: "VARIANT", specification_version: e.field_16.field_1 } : (e == null ? void 0 : e.field_17) ? { type: "GEOMETRY", crs: pe(e.field_17.field_1) } : (e == null ? void 0 : e.field_18) ? { type: "GEOGRAPHY", crs: pe(e.field_18.field_1), algorithm: Rt[e.field_18.field_2] } : (e == null ? void 0 : e.field_19) ? { type: "FILE" } : e;
+  }
+  function Sr(e) {
+    if (e.field_1) return "MILLIS";
+    if (e.field_2) return "MICROS";
+    if (e.field_3) return "NANOS";
+    throw new Error("parquet time unit required");
+  }
+  function ls(e, t, n) {
+    return e && { max: Fe(e.field_1, t, n), min: Fe(e.field_2, t, n), null_count: e.field_3, distinct_count: e.field_4, max_value: Fe(e.field_5, t, n), min_value: Fe(e.field_6, t, n), is_max_value_exact: e.field_7, is_min_value_exact: e.field_8 };
+  }
+  function Fe(e, t, n) {
+    let { type: r, converted_type: i, logical_type: o } = t;
+    if (e === void 0) return e;
+    if (r === "BOOLEAN") return e[0] === 1;
+    if (r === "BYTE_ARRAY") return n.stringFromBytes(e);
+    let s = new DataView(e.buffer, e.byteOffset, e.byteLength);
+    if (r === "FLOAT" && s.byteLength === 4) return s.getFloat32(0, true);
+    if (r === "DOUBLE" && s.byteLength === 8) return s.getFloat64(0, true);
+    if (r === "INT32" && i === "DECIMAL" && s.byteLength === 4) return s.getInt32(0, true) / 10 ** (t.scale || 0);
+    if (r === "INT64" && i === "DECIMAL" && s.byteLength === 8) return Number(s.getBigInt64(0, true)) / 10 ** (t.scale || 0);
+    if (r === "INT32" && i === "DATE") return n.dateFromDays(s.getInt32(0, true));
+    if (r === "INT64" && i === "TIMESTAMP_MILLIS") return n.timestampFromMilliseconds(s.getBigInt64(0, true));
+    if (r === "INT64" && i === "TIMESTAMP_MICROS") return n.timestampFromMicroseconds(s.getBigInt64(0, true));
+    if (r === "INT64" && (o == null ? void 0 : o.type) === "TIMESTAMP" && (o == null ? void 0 : o.unit) === "NANOS") return n.timestampFromNanoseconds(s.getBigInt64(0, true));
+    if (r === "INT64" && (o == null ? void 0 : o.type) === "TIMESTAMP" && (o == null ? void 0 : o.unit) === "MICROS") return n.timestampFromMicroseconds(s.getBigInt64(0, true));
+    if (r === "INT64" && (o == null ? void 0 : o.type) === "TIMESTAMP") return n.timestampFromMilliseconds(s.getBigInt64(0, true));
+    let f = (i == null ? void 0 : i.startsWith("UINT_")) || (o == null ? void 0 : o.type) === "INTEGER" && !o.isSigned;
+    if (r === "INT32" && f && s.byteLength === 4) return s.getUint32(0, true);
+    if (r === "INT64" && f && s.byteLength === 8) return s.getBigUint64(0, true);
+    if (r === "INT32" && s.byteLength === 4) return s.getInt32(0, true);
+    if (r === "INT64" && s.byteLength === 8) return s.getBigInt64(0, true);
+    if (i === "DECIMAL") {
+      let c = t.scale || 0;
+      return c > 308 ? rt(e) * 10 ** -c : rt(e) / 10 ** c;
+    }
+    return (o == null ? void 0 : o.type) === "FLOAT16" ? wn(e) : (o == null ? void 0 : o.type) === "UUID" ? n.uuidFromBytes(e) : e;
+  }
+  function _r(e, t, n = void 0) {
+    let r = { ...ye, ...n }, i = de(e);
+    return { null_pages: i.field_1, min_values: i.field_2.map((o) => Fe(o, t, r)), max_values: i.field_3.map((o) => Fe(o, t, r)), boundary_order: _t[i.field_4], null_counts: i.field_5, repetition_level_histograms: i.field_6, definition_level_histograms: i.field_7 };
+  }
+  function ft(e) {
+    let t = de(e);
+    return { page_locations: t.field_1.map((n) => ({ offset: n.field_1, compressed_page_size: n.field_2, first_row_index: n.field_3 })), unencoded_byte_array_data_bytes: t.field_2 };
+  }
+  var j = /* @__PURE__ */ BigInt("0xffffffffffffffff"), Me = /* @__PURE__ */ BigInt("0x9e3779b185ebca87"), at = /* @__PURE__ */ BigInt("0xc2b2ae3d27d4eb4f"), Rr = /* @__PURE__ */ BigInt("0x165667b19e3779f9"), Or = /* @__PURE__ */ BigInt("0x85ebca77c2b2ae63"), Nr = /* @__PURE__ */ BigInt("0x27d4eb2f165667c5");
+  function Se(e, t) {
+    return (e << t | e >> /* @__PURE__ */ BigInt("64") - t) & j;
+  }
+  function Ge(e, t) {
+    return e = e + t * at & j, e = Se(e, /* @__PURE__ */ BigInt("31")), e * Me & j;
+  }
+  function Mt(e, t) {
+    return e ^= Ge(/* @__PURE__ */ BigInt("0"), t), e * Me + Or & j;
+  }
+  function we(e, t = /* @__PURE__ */ BigInt("0")) {
+    let n = new DataView(e.buffer, e.byteOffset, e.byteLength), r = e.byteLength, i = 0, o;
+    if (r >= 32) {
+      let s = t + Me + at & j, f = t + at & j, c = t, a = t - Me & j;
+      for (; i + 32 <= r; ) s = Ge(s, n.getBigUint64(i, true)), i += 8, f = Ge(f, n.getBigUint64(i, true)), i += 8, c = Ge(c, n.getBigUint64(i, true)), i += 8, a = Ge(a, n.getBigUint64(i, true)), i += 8;
+      o = Se(s, /* @__PURE__ */ BigInt("1")) + Se(f, /* @__PURE__ */ BigInt("7")) + Se(c, /* @__PURE__ */ BigInt("12")) + Se(a, /* @__PURE__ */ BigInt("18")) & j, o = Mt(o, s), o = Mt(o, f), o = Mt(o, c), o = Mt(o, a);
+    } else o = t + Nr & j;
+    for (o = o + BigInt(r) & j; i + 8 <= r; ) o ^= Ge(/* @__PURE__ */ BigInt("0"), n.getBigUint64(i, true)), o = Se(o, /* @__PURE__ */ BigInt("27")) * Me + Or & j, i += 8;
+    for (i + 4 <= r && (o ^= BigInt(n.getUint32(i, true)) * Me & j, o = Se(o, /* @__PURE__ */ BigInt("23")) * at + Rr & j, i += 4); i < r; ) o ^= BigInt(n.getUint8(i)) * Nr & j, o = Se(o, /* @__PURE__ */ BigInt("11")) * Me & j, i += 1;
+    return o ^= o >> /* @__PURE__ */ BigInt("33"), o = o * at & j, o ^= o >> /* @__PURE__ */ BigInt("29"), o = o * Rr & j, o ^= o >> /* @__PURE__ */ BigInt("32"), o;
+  }
+  var us = new TextEncoder(), ds = new Uint32Array([1203114875, 1150766481, 2284105051, 2729912477, 1884591559, 770785867, 2667333959, 1550580529]);
+  function ps(e, t) {
+    return Number((e >> /* @__PURE__ */ BigInt("32")) * BigInt(t) >> /* @__PURE__ */ BigInt("32"));
+  }
+  function As(e) {
+    let t = new Uint32Array(8), n = Number(e & /* @__PURE__ */ BigInt("0xffffffff")) | 0;
+    for (let r = 0; r < 8; r++) t[r] = 1 << (Math.imul(n, ds[r]) >>> 27);
+    return t;
+  }
+  function bn(e, t) {
+    let n = ps(t, e.length >> 3) << 3, r = As(t);
+    for (let i = 0; i < 8; i++) if ((e[n + i] & r[i]) === 0) return false;
+    return true;
+  }
+  function Pr(e) {
+    var _a3, _b, _c;
+    let t = de(e), n = t.field_1;
+    if (typeof n != "number" || n <= 0 || n % 32 !== 0 || !((_a3 = t.field_2) == null ? void 0 : _a3.field_1) || !((_b = t.field_3) == null ? void 0 : _b.field_1) || !((_c = t.field_4) == null ? void 0 : _c.field_1)) return;
+    let { view: r, offset: i } = e;
+    if (i + n > r.byteLength) throw new Error(`parquet bloom filter truncated: need ${n} bytes, have ${r.byteLength - i}`);
+    let o = new Uint32Array(n >> 2);
+    for (let s = 0; s < o.length; s++) o[s] = r.getUint32(i + s * 4, true);
+    return e.offset = i + n, { numBytes: n, blocks: o };
+  }
+  function ct(e, t) {
+    if (e == null) return;
+    let { type: n, converted_type: r, logical_type: i } = t;
+    if (n === "BOOLEAN") return typeof e != "boolean" ? void 0 : we(new Uint8Array([e ? 1 : 0]));
+    if (n === "FLOAT") {
+      if (typeof e != "number") return;
+      let o = new ArrayBuffer(4);
+      return new DataView(o).setFloat32(0, e, true), we(new Uint8Array(o));
+    }
+    if (n === "DOUBLE") {
+      if (typeof e != "number") return;
+      let o = new ArrayBuffer(8);
+      return new DataView(o).setFloat64(0, e, true), we(new Uint8Array(o));
+    }
+    if (n === "INT32") {
+      if (r === "DATE" || r === "DECIMAL" || r === "TIME_MILLIS" || (i == null ? void 0 : i.type) === "DATE" || (i == null ? void 0 : i.type) === "TIME" || (i == null ? void 0 : i.type) === "DECIMAL" || typeof e != "number" || !Number.isInteger(e)) return;
+      let o = new ArrayBuffer(4);
+      return new DataView(o).setInt32(0, e | 0, true), we(new Uint8Array(o));
+    }
+    if (n === "INT64") {
+      if (r === "TIMESTAMP_MILLIS" || r === "TIMESTAMP_MICROS" || r === "TIME_MICROS" || r === "DECIMAL" || (i == null ? void 0 : i.type) === "TIMESTAMP" || (i == null ? void 0 : i.type) === "TIME" || (i == null ? void 0 : i.type) === "DECIMAL") return;
+      let o;
+      if (typeof e == "bigint") o = e;
+      else if (typeof e == "number" && Number.isSafeInteger(e)) o = BigInt(e);
+      else return;
+      let s = new ArrayBuffer(8);
+      return new DataView(s).setBigUint64(0, BigInt.asUintN(64, o), true), we(new Uint8Array(s));
+    }
+    if (n === "BYTE_ARRAY") return r === "JSON" || r === "BSON" || r === "DECIMAL" || (i == null ? void 0 : i.type) === "JSON" || (i == null ? void 0 : i.type) === "BSON" || (i == null ? void 0 : i.type) === "VARIANT" || (i == null ? void 0 : i.type) === "GEOMETRY" || (i == null ? void 0 : i.type) === "GEOGRAPHY" ? void 0 : typeof e == "string" ? we(us.encode(e)) : e instanceof Uint8Array ? we(e) : void 0;
+    if (n === "FIXED_LEN_BYTE_ARRAY") return r === "DECIMAL" || r === "INTERVAL" || (i == null ? void 0 : i.type) === "DECIMAL" || (i == null ? void 0 : i.type) === "UUID" || (i == null ? void 0 : i.type) === "FLOAT16" || (i == null ? void 0 : i.type) === "GEOMETRY" || (i == null ? void 0 : i.type) === "GEOGRAPHY" ? void 0 : e instanceof Uint8Array ? we(e) : void 0;
+  }
+  function Fr(e) {
+    let t = /* @__PURE__ */ new Set();
+    return xn(e, t), t;
+  }
+  function xn(e, t) {
+    if (e) {
+      if ("$and" in e && Array.isArray(e.$and)) {
+        for (let n of e.$and) xn(n, t);
+        return;
+      }
+      if ("$or" in e && Array.isArray(e.$or)) {
+        for (let n of e.$or) xn(n, t);
+        return;
+      }
+      if (!("$nor" in e)) for (let [n, r] of Object.entries(e)) n.startsWith("$") || (typeof r == "object" && r !== null && !Array.isArray(r) ? ("$eq" in r || "$in" in r) && t.add(n) : t.add(n));
+    }
+  }
+  function lt(e) {
+    if (e === void 0) return null;
+    if (typeof e == "bigint") return Number(e);
+    if (Object.is(e, -0)) return 0;
+    if (Array.isArray(e)) return e.map(lt);
+    if (e instanceof Uint8Array) return Array.from(e);
+    if (e instanceof Date) return e.toISOString();
+    if (e instanceof Object) {
+      let t = {};
+      for (let n of Object.keys(e)) e[n] !== void 0 && (t[n] = lt(e[n]));
+      return t;
+    }
+    return e;
+  }
+  function Ln(e, t) {
+    for (let r = 0; r < t.length; r += 1e4) e.push(...t.slice(r, r + 1e4));
+  }
+  function se(e, t, n = true) {
+    if (n ? e === t : e == t) return true;
+    if (!e || !t || typeof e != "object" || typeof t != "object") return false;
+    if (e instanceof Uint8Array && t instanceof Uint8Array) {
+      if (e.length !== t.length) return false;
+      for (let i = 0; i < e.length; i++) if (e[i] !== t[i]) return false;
+      return true;
+    }
+    if (e instanceof Date || t instanceof Date) return e instanceof Date && t instanceof Date && e.getTime() === t.getTime();
+    if (Array.isArray(e) && Array.isArray(t)) {
+      if (e.length !== t.length) return false;
+      for (let i = 0; i < e.length; i++) if (!se(e[i], t[i], n)) return false;
+      return true;
+    }
+    let r = Object.keys(e);
+    if (r.length !== Object.keys(t).length) return false;
+    for (let i of r) if (!se(e[i], t[i], n)) return false;
+    return true;
+  }
+  function Tn(e) {
+    if (!e) return [];
+    if (e.length === 1) return e[0];
+    let t = [];
+    for (let n of e) Ln(t, n);
+    return t;
+  }
+  var Mr = new TextEncoder();
+  function ze(e) {
+    if (!e) return [];
+    let t = [];
+    return "$and" in e && Array.isArray(e.$and) ? t.push(...e.$and.flatMap(ze)) : "$or" in e && Array.isArray(e.$or) ? t.push(...e.$or.flatMap(ze)) : "$nor" in e && Array.isArray(e.$nor) ? t.push(...e.$nor.flatMap(ze)) : t.push(...Object.keys(e)), [...new Set(t)];
+  }
+  function vt(e) {
+    return [...new Set(ze(e).map((t) => t.split(".")[0]))];
+  }
+  function _e(e, t, n = true) {
+    return "$and" in t && Array.isArray(t.$and) ? t.$and.every((r) => _e(e, r, n)) : "$or" in t && Array.isArray(t.$or) ? t.$or.some((r) => _e(e, r, n)) : "$nor" in t && Array.isArray(t.$nor) ? !t.$nor.some((r) => _e(e, r, n)) : Object.entries(t).every(([r, i]) => {
+      let o = ms(e, r);
+      return typeof i != "object" || i === null || Array.isArray(i) ? se(o, i, n) : Object.entries(i || {}).every(([s, f]) => s === "$gt" ? o != null && o > f : s === "$gte" ? o != null && o >= f : s === "$lt" ? o != null && o < f : s === "$lte" ? o != null && o <= f : s === "$eq" ? se(o, f, n) : s === "$ne" ? !se(o, f, n) : s === "$in" ? Array.isArray(f) && Dr(o, f, n) : s === "$nin" ? Array.isArray(f) && !Dr(o, f, n) : s === "$not" ? !_e({ value: o }, { value: f }, n) : true);
+    });
+  }
+  function Dr(e, t, n) {
+    return t.some((r) => se(e, r, n) || Array.isArray(e) && e.some((i) => se(i, r, n)));
+  }
+  function He({ rowGroup: e, physicalColumns: t, filter: n, strict: r = true, bloomFilters: i, schemaElements: o }) {
+    var _a3;
+    if (!n) return false;
+    if ("$and" in n && Array.isArray(n.$and)) return n.$and.some((s) => He({ rowGroup: e, physicalColumns: t, filter: s, strict: r, bloomFilters: i, schemaElements: o }));
+    if ("$or" in n && Array.isArray(n.$or)) return n.$or.every((s) => He({ rowGroup: e, physicalColumns: t, filter: s, strict: r, bloomFilters: i, schemaElements: o }));
+    if ("$nor" in n && Array.isArray(n.$nor)) return false;
+    for (let [s, f] of Object.entries(n)) {
+      let c = t.indexOf(s);
+      if (c === -1) continue;
+      let a = (_a3 = e.columns[c].meta_data) == null ? void 0 : _a3.statistics, { min: u, max: l, min_value: d, max_value: A, null_count: p } = a || {}, m = d !== void 0 ? d : u, h = A !== void 0 ? A : l, y = m !== void 0 && h !== void 0, g = i == null ? void 0 : i[s], I = o == null ? void 0 : o[s], x = _e({ value: null }, { value: f }, r) && (p === void 0 || p > 0);
+      if (y && !x && kr(f, m, h, r, I)) return true;
+      for (let [B, w] of Object.entries(f || {})) if (g && I && (B === "$eq" && vr(g, I, w) || B === "$in" && Array.isArray(w) && w.length > 0 && w.every((b) => vr(g, I, b)))) return true;
+    }
+    return false;
+  }
+  function vr(e, t, n) {
+    let r = ct(n, t);
+    if (r === void 0 || bn(e.blocks, r)) return false;
+    if (n === 0 && (t.type === "FLOAT" || t.type === "DOUBLE")) {
+      let i = ct(Object.is(n, -0) ? 0 : -0, t);
+      return i !== void 0 && !bn(e.blocks, i);
+    }
+    return true;
+  }
+  function kr(e, t, n, r, i) {
+    var _a3;
+    if (t === void 0 || n === void 0) return false;
+    let o = (i == null ? void 0 : i.type) === "FLOAT" || (i == null ? void 0 : i.type) === "DOUBLE" || ((_a3 = i == null ? void 0 : i.logical_type) == null ? void 0 : _a3.type) === "FLOAT16";
+    for (let [s, f] of Object.entries(e || {})) {
+      let c = We(t, f, r, i), a = We(n, f, r, i), l = !(t instanceof Uint8Array || n instanceof Uint8Array) && ((i == null ? void 0 : i.type) !== "BYTE_ARRAY" || typeof f == "string" && [...f].every((d) => d.charCodeAt(0) <= 127));
+      if (s === "$gt" && l && a !== void 0 && a <= 0 || s === "$gte" && l && a !== void 0 && a < 0 || s === "$lt" && l && c !== void 0 && c >= 0 || s === "$lte" && l && c !== void 0 && c > 0) return true;
+      if (s === "$eq") {
+        let d = We(f, t, r, i), A = We(f, n, r, i);
+        if (d !== void 0 && d < 0 || A !== void 0 && A > 0) return true;
+      }
+      if (s === "$ne" && !o && se(t, n, r) && se(t, f, r) || s === "$in" && Array.isArray(f) && f.every((d) => {
+        let A = We(d, t, r, i), p = We(d, n, r, i);
+        return A !== void 0 && A < 0 || p !== void 0 && p > 0;
+      }) || s === "$nin" && !o && Array.isArray(f) && se(t, n, r) && f.some((d) => se(t, d, r))) return true;
+    }
+    return false;
+  }
+  function We(e, t, n, r) {
+    if ((r == null ? void 0 : r.type) === "BYTE_ARRAY") return typeof e != "string" || typeof t != "string" ? void 0 : Yr(Mr.encode(e), Mr.encode(t));
+    if (e instanceof Uint8Array || t instanceof Uint8Array) return !(e instanceof Uint8Array) || !(t instanceof Uint8Array) ? void 0 : Yr(e, t);
+    if (e < t) return -1;
+    if (e > t) return 1;
+    if (se(e, t, n)) return 0;
+  }
+  function Yr(e, t) {
+    let n = Math.min(e.length, t.length);
+    for (let r = 0; r < n; r++) {
+      if (e[r] < t[r]) return -1;
+      if (e[r] > t[r]) return 1;
+    }
+    return e.length < t.length ? -1 : e.length > t.length ? 1 : 0;
+  }
+  function hs(e, t) {
+    return _e({ value: null }, { value: e }, t);
+  }
+  function Dt(e, t, n, r = true) {
+    var _a3;
+    if (!e) return;
+    if ("$and" in e && Array.isArray(e.$and)) {
+      let o;
+      for (let s of e.$and) o = Qr(o, Dt(s, t, n, r));
+      return o;
+    }
+    if ("$or" in e && Array.isArray(e.$or)) {
+      let o = [];
+      for (let s of e.$or) {
+        let f = Dt(s, t, n, r);
+        if (!f) return;
+        o = gs(o, f);
+      }
+      return o;
+    }
+    if ("$nor" in e && Array.isArray(e.$nor)) return;
+    let i;
+    for (let [o, s] of Object.entries(e)) {
+      let f = t[o];
+      if (!f) continue;
+      let c = hs(s, r), a = [];
+      for (let u = 0; u < f.pageStarts.length; u++) {
+        let l = f.pageStarts[u], d = u + 1 < f.pageStarts.length ? f.pageStarts[u + 1] : n, A = (_a3 = f.nullCounts) == null ? void 0 : _a3[u], p = c && (A === void 0 || A > 0);
+        if (!(!f.nullPages[u] && !p && kr(s, f.minValues[u], f.maxValues[u], r, f.element))) {
+          let h = a[a.length - 1];
+          h && h[1] === l ? h[1] = d : a.push([l, d]);
+        }
+      }
+      i = Qr(i, a);
+    }
+    return i;
+  }
+  function Qr(e, t) {
+    if (!e) return t;
+    if (!t) return e;
+    let n = [], r = 0, i = 0;
+    for (; r < e.length && i < t.length; ) {
+      let o = Math.max(e[r][0], t[i][0]), s = Math.min(e[r][1], t[i][1]);
+      o < s && n.push([o, s]), e[r][1] < t[i][1] ? r++ : i++;
+    }
+    return n;
+  }
+  function gs(e, t) {
+    let n = [], r = 0, i = 0;
+    for (; r < e.length || i < t.length; ) {
+      let o = i >= t.length || r < e.length && e[r][0] <= t[i][0] ? e[r++] : t[i++], s = n[n.length - 1];
+      s && o[0] <= s[1] ? s[1] = Math.max(s[1], o[1]) : n.push([o[0], o[1]]);
+    }
+    return n;
+  }
+  function ms(e, t) {
+    let n = e;
+    for (let r of t.split(".")) n = n == null ? void 0 : n[r];
+    return n;
+  }
+  var Ze = 1 << 21, ys = 8192;
+  function Vr(e) {
+    let { metadata: t, rowStart: n = 0, columns: r, useOffsetIndex: i = false } = e;
+    if (!t) throw new Error("parquetPlan requires metadata");
+    let o = [], s = [], f = [], c = oe(t), a = Gr(e);
+    for (let u of a.groups) {
+      let l = Wr({ ...u, schemaTree: c, columns: r, useOffsetIndex: i });
+      o.push(...l.groups), s.push(...l.fetches), f.push(...l.indexes);
+    }
+    return s.push(...Ke(f, 0, Ze)), { metadata: t, rowStart: n, rowEnd: a.rowEnd, columns: r, fetches: s, groups: o };
+  }
+  function Gr({ metadata: e, rowStart: t = 0, rowEnd: n = 1 / 0, columns: r, filter: i, filterStrict: o = true, bloomFiltersByGroup: s, schemaElements: f, pageRangesByGroup: c, pageLocationsByGroup: a }) {
+    if (!e) throw new Error("parquetPlan requires metadata");
+    let u = oe(e), l = Pt(u), d = i ? { ...Zr(u), ...f } : f, A = [], p = 0;
+    for (let m = 0; m < e.row_groups.length; m++) {
+      let h = e.row_groups[m], y = Number(h.num_rows), g = p + y;
+      if (y > 0 && g > t && p < n && !He({ rowGroup: h, physicalColumns: l, filter: i, strict: o, bloomFilters: s == null ? void 0 : s[m], schemaElements: d })) {
+        let I = Math.max(t - p, 0), x = Math.min(n - p, y), B = c == null ? void 0 : c[m], w = a == null ? void 0 : a[m], b = B ? B.map(([L, C]) => [Math.max(L, I), Math.min(C, x)]).filter(([L, C]) => L < C) : [[I, x]];
+        b.length > 1 && (b = h.columns.every((C) => {
+          var _a3, _b;
+          let R = (_a3 = C.meta_data) == null ? void 0 : _a3.path_in_schema[0], O = (_b = C.meta_data) == null ? void 0 : _b.path_in_schema.join(".");
+          return r && R && !r.includes(R) ? true : !!(C.offset_index_offset && C.offset_index_length) || !!(O && (w == null ? void 0 : w[O]));
+        }) ? ws(b, h, r, w) : [[b[0][0], b[b.length - 1][1]]]), b.length && A.push({ rowGroup: h, groupIndex: m, groupStart: p, groupRows: y, ranges: b, pageRanges: B, pageLocations: w });
+      }
+      p = g;
+    }
+    return { groups: A, rowEnd: isFinite(n) ? n : p };
+  }
+  function Wr({ rowGroup: e, schemaTree: t, groupStart: n, groupRows: r, ranges: i, columns: o, useOffsetIndex: s = false, pageRanges: f, pageLocations: c }) {
+    let a = [], u = [], l = [], d = i.length > 1 || i[0][0] > 0 || i[0][1] < r;
+    for (let h of e.columns) {
+      let y = h.meta_data;
+      if (h.file_path) throw new Error("parquet file_path not supported");
+      if (!y) throw new Error("parquet column metadata is undefined");
+      if (o && !o.includes(y.path_in_schema[0])) continue;
+      let g = In(t, y.path_in_schema), I = y.dictionary_page_offset || y.data_page_offset, x = Number(I), B = Number(I + y.total_compressed_size), w = c == null ? void 0 : c[y.path_in_schema.join(".")];
+      if (w && d) a.push({ columnMetadata: y, schemaPath: g, pageLocations: w, range: { startByte: x, endByte: B } });
+      else if ((s || f) && h.offset_index_offset && h.offset_index_length && d) {
+        let b = Number(h.offset_index_offset);
+        a.push({ columnMetadata: y, schemaPath: g, offsetIndex: { startByte: b, endByte: b + h.offset_index_length }, range: { startByte: Number(I), endByte: B } });
+      } else a.push({ columnMetadata: y, schemaPath: g, range: { startByte: x, endByte: B } });
+    }
+    let A = [], p;
+    for (let h of a) "pageLocations" in h || ("offsetIndex" in h ? l.push(h.offsetIndex) : o ? A.push(h.range) : p && h.range.endByte - p.startByte <= Ze ? p.endByte = h.range.endByte : (p && u.push(p), p = { ...h.range }));
+    return p && u.push(p), u.push(...Ke(A, ys, Ze)), { groups: i.map(([h, y]) => ({ chunks: a, rowGroup: e, groupStart: n, groupRows: r, selectStart: h, selectEnd: y })), fetches: u, indexes: l };
+  }
+  function ws(e, t, n, r) {
+    let i = t.columns.filter((s) => {
+      var _a3;
+      return !n || n.includes(((_a3 = s.meta_data) == null ? void 0 : _a3.path_in_schema[0]) || "");
+    }).map((s) => {
+      var _a3;
+      return r == null ? void 0 : r[((_a3 = s.meta_data) == null ? void 0 : _a3.path_in_schema.join(".")) || ""];
+    }), o = [];
+    for (let s of e) {
+      let f = o[o.length - 1], c = f && i.some((a) => {
+        if (!a) return true;
+        let u = qr(f, a, Number(t.num_rows)), l = qr(s, a, Number(t.num_rows));
+        return u[0] <= l[1] && l[0] <= u[1];
+      });
+      f && c ? f[1] = s[1] : o.push([...s]);
+    }
+    return o;
+  }
+  function qr([e, t], n, r) {
+    let i = 1 / 0, o = -1 / 0;
+    for (let s = 0; s < n.length; s++) {
+      let f = Number(n[s].first_row_index);
+      (s + 1 < n.length ? Number(n[s + 1].first_row_index) : r) > e && f < t && (i = Math.min(i, s), o = s);
+    }
+    return [i, o];
+  }
+  async function zr({ file: e, metadata: t, filter: n, filterStrict: r = true, rowStart: i = 0, rowEnd: o = 1 / 0 }) {
+    let s = t.row_groups.map(() => ({})), f = Fr(n);
+    if (f.size === 0) return s;
+    let c = Pt(oe(t)), a = [], u = 0;
+    if (t.row_groups.forEach((l, d) => {
+      var _a3;
+      let A = Number(l.num_rows), p = u + A, m = A > 0 && p > i && u < o;
+      if (u = p, !!m && !He({ rowGroup: l, physicalColumns: c, filter: n, strict: r })) for (let h of f) {
+        let y = c.indexOf(h);
+        if (y === -1) continue;
+        let g = (_a3 = l.columns[y]) == null ? void 0 : _a3.meta_data;
+        if (!(g == null ? void 0 : g.bloom_filter_offset) || !g.bloom_filter_length) continue;
+        let I = Number(g.bloom_filter_offset), x = I + g.bloom_filter_length;
+        a.push({ rgIdx: d, colName: h, startByte: I, endByte: x });
+      }
+    }), a.length) {
+      let l = je(e, { fetches: Ke(a, 0, Ze) });
+      await Promise.all(a.map(async ({ rgIdx: d, colName: A, startByte: p, endByte: m }) => {
+        let h = await l.slice(p, m), y = Pr({ view: new DataView(h), offset: 0 });
+        y && (s[d][A] = y);
+      }));
+    }
+    return s;
+  }
+  async function Hr({ file: e, metadata: t, filter: n, filterStrict: r = true, rowStart: i = 0, rowEnd: o = 1 / 0, columns: s, bloomFiltersByGroup: f, schemaElements: c, parsers: a }) {
+    let u = t.row_groups.map(() => {
+    }), l = t.row_groups.map(() => ({}));
+    if (n && "$nor" in n && Array.isArray(n.$nor)) return { pageRangesByGroup: u, pageLocationsByGroup: l };
+    let d = ze(n);
+    if (!d.length) return { pageRangesByGroup: u, pageLocationsByGroup: l };
+    let A = oe(t), p = Pt(A), m = { ...Zr(A), ...c }, h = [], y = [], g = [], I = 0;
+    if (t.row_groups.forEach((x, B) => {
+      let w = Number(x.num_rows), b = I + w, L = w > 0 && b > i && I < o;
+      if (I = b, !L || He({ rowGroup: x, physicalColumns: p, filter: n, strict: r, bloomFilters: f == null ? void 0 : f[B], schemaElements: m })) return;
+      let C = {}, R = 0, O = /* @__PURE__ */ new Set(), P = false;
+      for (let S of d) {
+        let _ = p.indexOf(S);
+        if (_ === -1) continue;
+        let U = x.columns[_];
+        if (!(U == null ? void 0 : U.meta_data) || !U.column_index_offset || !U.column_index_length || !U.offset_index_offset || !U.offset_index_length) continue;
+        let Y = m[S];
+        if (!Y) continue;
+        P = true, O.add(S);
+        let H = Number(U.column_index_offset), D = Number(U.offset_index_offset), k = H + U.column_index_length, fe = D + U.offset_index_length;
+        h.push({ startByte: H, endByte: k }, { startByte: D, endByte: fe }), R++, y.push(async (te) => {
+          let [le, N] = await Promise.all([te.slice(H, k), te.slice(D, fe)]), J = _r({ view: new DataView(le), offset: 0 }, Y, a), ee = ft({ view: new DataView(N), offset: 0 });
+          l[B][S] = ee.page_locations, C[S] = { minValues: J.min_values, maxValues: J.max_values, nullPages: J.null_pages, nullCounts: J.null_counts, pageStarts: ee.page_locations.map((X) => Number(X.first_row_index)), element: Y };
+        });
+      }
+      if (P) for (let S of x.columns) {
+        let _ = S.meta_data;
+        if (!_) continue;
+        let U = _.path_in_schema[0], F = _.path_in_schema.join(".");
+        if (s && !s.includes(U) || O.has(F) || !S.offset_index_offset || !S.offset_index_length) continue;
+        O.add(F);
+        let Y = Number(S.offset_index_offset), H = Y + S.offset_index_length;
+        h.push({ startByte: Y, endByte: H }), R++, y.push(async (D) => {
+          let k = await D.slice(Y, H), fe = ft({ view: new DataView(k), offset: 0 });
+          l[B][F] = fe.page_locations;
+        });
+      }
+      R && g.push({ rgIdx: B, groupRows: w, columnPages: C });
+    }), y.length) {
+      let x = je(e, { fetches: Ke(h) });
+      await Promise.all(y.map((B) => B(x)));
+      for (let { rgIdx: B, groupRows: w, columnPages: b } of g) u[B] = Dt(n, b, w, r);
+    }
+    return { pageRangesByGroup: u, pageLocationsByGroup: l };
+  }
+  function Ke(e, t = 0, n = 1 / 0) {
+    let r = e.map((o) => ({ ...o })).sort((o, s) => o.startByte - s.startByte || o.endByte - s.endByte), i = [];
+    for (let o of r) {
+      let s = i[i.length - 1];
+      s && o.startByte <= s.endByte + t && Math.max(s.endByte, o.endByte) - s.startByte <= n ? s.endByte = Math.max(s.endByte, o.endByte) : i.push(o);
+    }
+    return i;
+  }
+  function Zr(e) {
+    let t = {};
+    function n(r) {
+      if (r.children.length) for (let i of r.children) n(i);
+      else t[r.path.join(".")] = r.element;
+    }
+    return n(e), t;
+  }
+  function je(e, { fetches: t }) {
+    let n = t.map(({ startByte: r, endByte: i }) => {
+      try {
+        return e.slice(r, i);
+      } catch (o) {
+        return Promise.reject(o);
+      }
+    });
+    return { byteLength: e.byteLength, slice(r, i = e.byteLength) {
+      let o = t.findIndex(({ startByte: s, endByte: f }) => s <= r && i <= f);
+      if (o < 0) return e.slice(r, i);
+      if (t[o].startByte !== r || t[o].endByte !== i) {
+        let s = r - t[o].startByte, f = i - t[o].startByte;
+        return n[o] instanceof Promise ? n[o].then((c) => c.slice(s, f)) : n[o].slice(s, f);
+      } else return n[o];
+    } };
+  }
+  var Cn = new TextDecoder("utf-8", { ignoreBOM: true }), Kr = /* @__PURE__ */ new WeakMap();
+  function Sn(e, t = ye) {
+    if (Array.isArray(e)) return e.map((n) => Sn(n, t));
+    if (typeof e != "object") return e;
+    if ("metadata" in e) {
+      let n = Is(e.metadata), r = e.typed_value && Yt(e.typed_value, n, t), i = e.value && ut(Qt(e.value), n, t);
+      return r && i ? { ...i, ...r } : r != null ? r : i;
+    }
+    return e;
+  }
+  function Yt(e, t, n) {
+    if (e instanceof Date) return e;
+    if (e && typeof e == "object" && !Array.isArray(e) && !(e instanceof Uint8Array)) {
+      if ("typed_value" in e && e.typed_value !== null && e.typed_value !== void 0) return Yt(e.typed_value, t, n);
+      if ("value" in e && e.value instanceof Uint8Array) return ut(Qt(e.value), t, n);
+      if ("typed_value" in e || "value" in e) return null;
+      let r = {};
+      for (let [i, o] of Object.entries(e)) t.dictionary.includes(i) && (r[i] = Yt(o, t, n));
+      return r;
+    }
+    return e instanceof Uint8Array ? ut(Qt(e), t, n) : Array.isArray(e) ? e.map((r) => Yt(r, t, n)) : e;
+  }
+  function Qt(e) {
+    return { view: new DataView(e.buffer, e.byteOffset, e.byteLength), offset: 0 };
+  }
+  function Is(e) {
+    let t = Kr.get(e);
+    if (t) return t;
+    let n = Qt(e), r = n.view.getUint8(n.offset++), i = r & 15;
+    if (i !== 1) throw new Error(`parquet unsupported variant metadata version: ${i}`);
+    let o = (r >> 4 & 1) === 1, s = (r >> 6 & 3) + 1, f = De(n, s), c = new Array(f + 1);
+    for (let d = 0; d < c.length; d++) c[d] = De(n, s);
+    let a = n.offset, u = new Array(f);
+    for (let d = 0; d < f; d++) {
+      let A = c[d], p = c[d + 1], m = new Uint8Array(e.buffer, e.byteOffset + a + A, p - A);
+      u[d] = Cn.decode(m);
+    }
+    let l = { dictionary: u, sorted: o };
+    return Kr.set(e, l), l;
+  }
+  function De(e, t) {
+    let n = 0;
+    for (let r = 0; r < t; r++) n |= e.view.getUint8(e.offset + r) << r * 8;
+    return e.offset += t, n;
+  }
+  function ut(e, t, n) {
+    let r = e.view.getUint8(e.offset++), i = r & 3, o = r >> 2;
+    if (i === 0) return Es(e, o, n);
+    if (i === 2) return Bs(e, o, t, n);
+    if (i === 3) return xs(e, o, t, n);
+    let s = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, o);
+    return e.offset += o, Cn.decode(s);
+  }
+  function Es(e, t, n) {
+    switch (t) {
+      case 0:
+        return null;
+      case 1:
+        return true;
+      case 2:
+        return false;
+      case 3: {
+        let r = e.view.getInt8(e.offset);
+        return e.offset += 1, r;
+      }
+      case 4: {
+        let r = e.view.getInt16(e.offset, true);
+        return e.offset += 2, r;
+      }
+      case 5: {
+        let r = e.view.getInt32(e.offset, true);
+        return e.offset += 4, r;
+      }
+      case 6: {
+        let r = e.view.getBigInt64(e.offset, true);
+        return e.offset += 8, r;
+      }
+      case 7: {
+        let r = e.view.getFloat64(e.offset, true);
+        return e.offset += 8, r;
+      }
+      case 8:
+        return Un(e, 4);
+      case 9:
+        return Un(e, 8);
+      case 10:
+        return Un(e, 16);
+      case 11: {
+        let r = e.view.getInt32(e.offset, true);
+        return e.offset += 4, n.dateFromDays(r);
+      }
+      case 12:
+      case 13: {
+        let r = e.view.getBigInt64(e.offset, true);
+        return e.offset += 8, n.timestampFromMicroseconds(r);
+      }
+      case 14: {
+        let r = e.view.getFloat32(e.offset, true);
+        return e.offset += 4, r;
+      }
+      case 15:
+        return jr(e);
+      case 16: {
+        let r = jr(e);
+        return Cn.decode(r);
+      }
+      case 17: {
+        let r = e.view.getBigInt64(e.offset, true);
+        return e.offset += 8, r;
+      }
+      case 18:
+      case 19: {
+        let r = e.view.getBigInt64(e.offset, true);
+        return e.offset += 8, n.timestampFromNanoseconds(r);
+      }
+      case 20: {
+        let r = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, 16);
+        e.offset += 16;
+        let i = Array.from(r, (o) => o.toString(16).padStart(2, "0")).join("");
+        return `${i.slice(0, 8)}-${i.slice(8, 12)}-${i.slice(12, 16)}-${i.slice(16, 20)}-${i.slice(20)}`;
+      }
+      default:
+        throw new Error(`parquet unsupported variant primitive type: ${t}`);
+    }
+  }
+  function Bs(e, t, n, r) {
+    let i = (t & 3) + 1, o = (t >> 2 & 3) + 1, f = t >> 4 & 1 ? De(e, 4) : e.view.getUint8(e.offset++), c = new Array(f);
+    for (let l = 0; l < f; l++) c[l] = De(e, o);
+    let a = new Array(f + 1);
+    for (let l = 0; l < a.length; l++) a[l] = De(e, i);
+    let u = {};
+    for (let l = 0; l < f; l++) {
+      let d = n.dictionary[c[l]], A = { view: e.view, offset: e.offset + a[l] };
+      u[d] = ut(A, n, r);
+    }
+    return e.offset += a[a.length - 1], u;
+  }
+  function xs(e, t, n, r) {
+    let i = t & 3, o = t >> 2 & 1, s = i + 1, f = De(e, o ? 4 : 1), c = new Array(f + 1);
+    for (let l = 0; l < c.length; l++) c[l] = De(e, s);
+    let a = e.offset, u = new Array(f);
+    for (let l = 0; l < f; l++) {
+      let d = { view: e.view, offset: a + c[l] };
+      u[l] = ut(d, n, r);
+    }
+    return e.offset = a + c[c.length - 1], u;
+  }
+  function Un(e, t) {
+    let n = e.view.getUint8(e.offset);
+    e.offset += 1;
+    let r;
+    if (t === 4) r = BigInt(e.view.getInt32(e.offset, true)), e.offset += 4;
+    else if (t === 8) r = e.view.getBigInt64(e.offset, true), e.offset += 8;
+    else {
+      let i = e.view.getBigUint64(e.offset, true);
+      r = e.view.getBigInt64(e.offset + 8, true) << /* @__PURE__ */ BigInt("64") | i, e.offset += 16;
+    }
+    return Number(r) / 10 ** n;
+  }
+  function jr(e) {
+    let t = e.view.getUint32(e.offset, true);
+    e.offset += 4;
+    let n = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, t);
+    return e.offset += t, n;
+  }
+  function kt(e, t, n, r, i, o) {
+    let s = [], f = Je(e, 0, 0, { columns: t, parsers: n, leaves: s, schemaPath: o });
+    for (let a of s) Ls(a, r - a.skipped);
+    let c = new Array(Math.max(i - r, 0));
+    for (let a = 0; a < c.length; a++) c[a] = f();
+    return c;
+  }
+  function Je(e, t, n, r, i) {
+    let { repetition_type: o } = e.element;
+    o !== "REQUIRED" && t++, o === "REPEATED" && n++;
+    let s = r.leaves.length, f = bs(e, t, n, r, i), c = r.leaves.slice(s), [a] = c;
+    if (o === "REPEATED") return () => {
+      if (a.definitionLevels[a.i] < t) return _n(c, []);
+      let { repetitionLevels: u } = a, l = 1;
+      for (let A = a.i + 1; u[A] >= n; A++) u[A] === n && l++;
+      let d = new Array(l);
+      for (let A = 0; A < l; A++) d[A] = f();
+      return d;
+    };
+    if (o === "OPTIONAL") {
+      if (!e.children.length) {
+        let { definitionLevels: u } = a;
+        return () => u[a.i++] === t ? Jr(a) : null;
+      }
+      return () => a.definitionLevels[a.i] < t ? _n(c, null) : f();
+    }
+    return f;
+  }
+  function bs(e, t, n, r, i) {
+    var _a3, _b;
+    let { children: o } = e;
+    if (!o.length) {
+      let a = r.columns.get(e.path.join("."));
+      if (!(a == null ? void 0 : a.definitionLevels) || !a.repetitionLevels) throw new Error(`parquet column missing levels: ${e.path.join(".")}`);
+      let { skipped: u, data: l, definitionLevels: d, repetitionLevels: A } = a, p = { skipped: u, definitionLevels: d, repetitionLevels: A, data: l, values: (_a3 = l[0]) != null ? _a3 : [], maxDefinitionLevel: t, i: 0, v: 0, page: 0 };
+      return r.leaves.push(p), () => (p.i++, Jr(p));
+    }
+    if (r.schemaPath) return Je(r.schemaPath[e.path.length + 1], t, n, r);
+    if (i && o.length === 1) return Je(o[0], t, n, r);
+    if (it(e)) return Je(o[0], t, n, r, true);
+    if (Ve(e)) {
+      let a = r.leaves.length;
+      t++, n++;
+      let [u, l] = o[0].children.map((p) => Je(p, t, n, r)), d = r.leaves.slice(a), [A] = d;
+      return () => {
+        let p = {};
+        if (A.definitionLevels[A.i] < t) return _n(d, p);
+        do {
+          let m = u();
+          p[m] = l();
+        } while (A.repetitionLevels[A.i] === n);
+        return p;
+      };
+    }
+    let s = o.map((a) => a.element.name), f = o.map((a) => Je(a, t, n, r)), c = ((_b = e.element.logical_type) == null ? void 0 : _b.type) === "VARIANT";
+    return () => {
+      let a = {};
+      for (let u = 0; u < f.length; u++) a[s[u]] = f[u]();
+      return c ? Sn(a, r.parsers) : a;
+    };
+  }
+  function Jr(e) {
+    for (; e.v >= e.values.length; ) e.v -= e.values.length, e.values = e.data[++e.page];
+    return e.values[e.v++];
+  }
+  function _n(e, t) {
+    for (let n = 0; n < e.length; n++) e[n].i++;
+    return t;
+  }
+  function Ls(e, t) {
+    let { definitionLevels: n, repetitionLevels: r, maxDefinitionLevel: i } = e, { i: o, v: s } = e;
+    for (; t > 0; t--) do
+      n[o] < i || s++, o++;
+    while (r[o]);
+    e.i = o, e.v = s;
+  }
+  var Xr = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18], $r = [1, 0.1, 0.01, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12, 1e-13, 1e-14, 1e-15, 1e-16, 1e-17, 1e-18], Ts = Xr.slice(0, 11).map(Math.fround), Us = $r.slice(0, 11).map(Math.fround);
+  function Rn(e, t, n) {
+    if (n === "FLOAT") return Cs(e, t);
+    if (n === "DOUBLE") return Ss(e, t);
+    throw new Error(`ALP encoding unsupported type: ${n}`);
+  }
+  function ei(e) {
+    let { view: t } = e, n = t.getUint8(e.offset++);
+    if (n !== 0) throw new Error(`ALP unsupported compression mode: ${n}`);
+    let r = t.getUint8(e.offset++);
+    if (r !== 0) throw new Error(`ALP unsupported integer encoding: ${r}`);
+    let i = t.getUint8(e.offset++);
+    if (i < 3 || i > 15) throw new Error(`ALP invalid log_vector_size: ${i}`);
+    let o = 1 << i, s = t.getInt32(e.offset, true);
+    e.offset += 4;
+    let f = Math.ceil(s / o), c = e.offset;
+    return e.offset += f * 4, { vectorSize: o, numElements: s, numVectors: f, offsetArrayStart: c };
+  }
+  function Cs(e, t) {
+    let { view: n } = e, { vectorSize: r, numElements: i, numVectors: o, offsetArrayStart: s } = ei(e);
+    if (i !== t) throw new Error(`ALP num_elements ${i} does not match expected ${t}`);
+    let f = new Float32Array(t), c = new Uint8Array(f.buffer);
+    for (let a = 0; a < o; a++) {
+      e.offset = s + n.getUint32(s + a * 4, true);
+      let u = a * r, l = Math.min(r, i - u), d = n.getUint8(e.offset++), A = n.getUint8(e.offset++), p = n.getUint16(e.offset, true);
+      e.offset += 2;
+      let m = n.getInt32(e.offset, true);
+      e.offset += 4;
+      let h = n.getUint8(e.offset++), y = ni(e, l, h), g = Ts[A], I = Us[d];
+      for (let x = 0; x < l; x++) {
+        let B = y[x] + m | 0;
+        f[u + x] = Math.fround(Math.fround(B) * g) * I;
+      }
+      ti(e, p, 4, c, u);
+    }
+    return f;
+  }
+  function Ss(e, t) {
+    let { view: n } = e, { vectorSize: r, numElements: i, numVectors: o, offsetArrayStart: s } = ei(e);
+    if (i !== t) throw new Error(`ALP num_elements ${i} does not match expected ${t}`);
+    let f = new Float64Array(t), c = new Uint8Array(f.buffer);
+    for (let a = 0; a < o; a++) {
+      e.offset = s + n.getUint32(s + a * 4, true);
+      let u = a * r, l = Math.min(r, i - u), d = n.getUint8(e.offset++), A = n.getUint8(e.offset++), p = n.getUint16(e.offset, true);
+      e.offset += 2;
+      let m = n.getBigInt64(e.offset, true);
+      e.offset += 8;
+      let h = n.getUint8(e.offset++), y = Xr[A], g = $r[d], I = Number(m);
+      if (h <= 32 && Number.isSafeInteger(I)) {
+        let x = ni(e, l, h);
+        for (let B = 0; B < l; B++) f[u + B] = (x[B] + I) * y * g;
+      } else {
+        let x = _s(e, l, h);
+        for (let B = 0; B < l; B++) {
+          let w = BigInt.asIntN(64, x[B] + m);
+          f[u + B] = Number(w) * y * g;
+        }
+      }
+      ti(e, p, 8, c, u);
+    }
+    return f;
+  }
+  function ti(e, t, n, r, i) {
+    if (!t) return;
+    let { view: o } = e, s = e.offset, f = s + t * 2, c = new Uint8Array(o.buffer, o.byteOffset + f, t * n);
+    for (let a = 0; a < t; a++) {
+      let u = o.getUint16(s + a * 2, true), l = (i + u) * n;
+      r.set(c.subarray(a * n, (a + 1) * n), l);
+    }
+    e.offset = f + t * n;
+  }
+  function ni(e, t, n) {
+    let r = new Uint32Array(t);
+    if (!n) return r;
+    let { view: i } = e, o = e.offset, s = 2 ** n, f = 0;
+    for (let c = 0; c < t; c++) {
+      let a = o + (f >>> 3), u = f & 7, l = i.getUint8(a++) >>> u, d = 8 - u;
+      for (; d < n; ) l += i.getUint8(a++) * 2 ** d, d += 8;
+      r[c] = l % s, f += n;
+    }
+    return e.offset = o + Math.ceil(t * n / 8), r;
+  }
+  function _s(e, t, n) {
+    let r = new BigUint64Array(t);
+    if (!n) return r;
+    let { view: i } = e, o = e.offset, s = (/* @__PURE__ */ BigInt("1") << BigInt(n)) - /* @__PURE__ */ BigInt("1"), f = /* @__PURE__ */ BigInt("0"), c = 0, a = o;
+    for (let u = 0; u < t; u++) {
+      for (; c < n; ) f |= BigInt(i.getUint8(a++)) << BigInt(c), c += 8;
+      r[u] = f & s, f >>= BigInt(n), c -= n;
+    }
+    return e.offset = o + Math.ceil(t * n / 8), r;
+  }
+  function Xe(e, t, n) {
+    if (n instanceof Int32Array) {
+      Rs(e, t, n);
+      return;
+    }
+    let r = ie(e), i = ie(e);
+    ie(e);
+    let o = Ft(e), s = 0;
+    n[s++] = o;
+    let f = r / i;
+    for (; s < t; ) {
+      let c = Ft(e), a = new Uint8Array(i);
+      for (let u = 0; u < i; u++) a[u] = e.view.getUint8(e.offset++);
+      for (let u = 0; u < i && s < t; u++) {
+        let l = a[u];
+        if (l) {
+          let d = 0, A = f, p = (/* @__PURE__ */ BigInt("1") << BigInt(l)) - /* @__PURE__ */ BigInt("1");
+          for (; A && s < t; ) {
+            let m = BigInt(e.view.getUint32(e.offset, true) >>> d) & p;
+            for (d += l; d >= 32; ) d -= 32, e.offset += 4, d && (m |= BigInt(e.view.getUint32(e.offset, true)) << BigInt(l - d) & p);
+            let h = c + m;
+            o += h, n[s++] = o, A--;
+          }
+          A && (e.offset += Math.ceil((A * l + d) / 8));
+        } else for (let d = 0; d < f && s < t; d++) o += c, n[s++] = o;
+      }
+    }
+  }
+  function Rs(e, t, n) {
+    let r = ie(e), i = ie(e);
+    ie(e);
+    let o = ri(e), s = 0;
+    n[s++] = o;
+    let f = r / i, { view: c } = e;
+    for (; s < t; ) {
+      let a = ri(e), u = e.offset, l = u + i;
+      for (let d = 0; d < i && s < t; d++) {
+        let A = c.getUint8(u + d), p = l + f * A / 8, m = 0;
+        for (let h = 0; h < f && s < t; h++) {
+          let y = 0, g = 0;
+          for (; g < A; ) {
+            let I = Math.min(8 - m, A - g);
+            g < 32 && (y |= (c.getUint8(l) >>> m & (1 << I) - 1) << g), g += I, m += I, m === 8 && (m = 0, l++);
+          }
+          o = o + a + y | 0, n[s++] = o;
+        }
+        l = p;
+      }
+      e.offset = l;
+    }
+  }
+  function ri(e) {
+    let t = e.offset, n = ie(e), r = e.offset - t === 5 ? e.view.getUint8(t + 4) >>> 4 & 1 : 0;
+    return (n >>> 1 | r << 31) ^ -(n & 1);
+  }
+  function Nn(e, t, n) {
+    let r = new Int32Array(t);
+    Xe(e, t, r);
+    for (let i = 0; i < t; i++) n[i] = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, r[i]), e.offset += r[i];
+  }
+  var ii = 32;
+  function On(e, t, n) {
+    let r = new Int32Array(t);
+    Xe(e, t, r);
+    let i = new Int32Array(t);
+    Xe(e, t, i);
+    let o = 0;
+    for (let u = 0; u < t; u++) {
+      let l = r[u];
+      l && (o += l + i[u]);
+    }
+    let s = new Uint8Array(o), f = new Uint8Array(e.view.buffer, e.view.byteOffset, e.view.byteLength), c = 0, { offset: a } = e;
+    for (let u = 0; u < t; u++) {
+      let l = r[u], d = i[u];
+      if (l) {
+        let A = n[u - 1], p = s.subarray(c, c + l + d);
+        if (l < ii) for (let m = 0; m < l; m++) p[m] = A[m];
+        else p.set(A.subarray(0, l));
+        if (d < ii) for (let m = 0; m < d; m++) p[l + m] = f[a + m];
+        else p.set(f.subarray(a, a + d), l);
+        n[u] = p, c += l + d;
+      } else n[u] = f.subarray(a, a + d);
+      a += d;
+    }
+    e.offset = a;
+  }
+  function Ie(e, t, n, r) {
+    r === void 0 && (r = e.view.getUint32(e.offset, true), e.offset += 4);
+    let i = e.offset, o = 0;
+    for (; o < n.length; ) {
+      let s = ie(e);
+      if (s & 1) o = Os(e, s, t, n, o);
+      else {
+        let f = s >>> 1;
+        Ns(e, f, t, n, o), o += f;
+      }
+    }
+    e.offset = i + r;
+  }
+  function Ns(e, t, n, r, i) {
+    let o = n + 7 >> 3, s = 0;
+    for (let f = 0; f < o; f++) s |= e.view.getUint8(e.offset++) << (f << 3);
+    for (let f = 0; f < t; f++) r[i + f] = s;
+  }
+  function Os(e, t, n, r, i) {
+    let o = t >> 1 << 3, s = (1 << n) - 1, f = 0;
+    if (e.offset < e.view.byteLength) f = e.view.getUint8(e.offset++);
+    else if (s) throw new Error(`parquet bitpack offset ${e.offset} out of range`);
+    let c = 8, a = 0;
+    for (; o; ) a > 8 ? (a -= 8, c -= 8, f >>>= 8) : c - a < n ? (f |= e.view.getUint8(e.offset) << c, e.offset++, c += 8) : (i < r.length && (r[i++] = f >> a & s), o--, a += n);
+    return i;
+  }
+  function Pn(e, t, n, r) {
+    let i = Ps(n, r), o = new Uint8Array(t * i);
+    for (let s = 0; s < i; s++) for (let f = 0; f < t; f++) o[f * i + s] = e.view.getUint8(e.offset++);
+    if (n === "FLOAT") return new Float32Array(o.buffer);
+    if (n === "DOUBLE") return new Float64Array(o.buffer);
+    if (n === "INT32") return new Int32Array(o.buffer);
+    if (n === "INT64") return new BigInt64Array(o.buffer);
+    if (n === "FIXED_LEN_BYTE_ARRAY") {
+      let s = new Array(t);
+      for (let f = 0; f < t; f++) s[f] = o.subarray(f * i, (f + 1) * i);
+      return s;
+    }
+    throw new Error(`parquet byte_stream_split unsupported type: ${n}`);
+  }
+  function Ps(e, t) {
+    switch (e) {
+      case "INT32":
+      case "FLOAT":
+        return 4;
+      case "INT64":
+      case "DOUBLE":
+        return 8;
+      case "FIXED_LEN_BYTE_ARRAY":
+        if (!t) throw new Error("parquet byteWidth missing type_length");
+        return t;
+      default:
+        throw new Error(`parquet unsupported type: ${e}`);
+    }
+  }
+  function dt(e, t, n, r) {
+    if (n === 0) return [];
+    if (t === "BOOLEAN") return Fs(e, n);
+    if (t === "INT32") return Ms(e, n);
+    if (t === "INT64") return Ds(e, n);
+    if (t === "INT96") return vs(e, n);
+    if (t === "FLOAT") return Ys(e, n);
+    if (t === "DOUBLE") return Qs(e, n);
+    if (t === "BYTE_ARRAY") return ks(e, n);
+    if (t === "FIXED_LEN_BYTE_ARRAY") {
+      if (!r) throw new Error("parquet missing fixed length");
+      return qs(e, n, r);
+    } else throw new Error(`parquet unhandled type: ${t}`);
+  }
+  function Fs(e, t) {
+    let n = new Array(t);
+    for (let r = 0; r < t; r++) {
+      let i = e.offset + (r / 8 | 0), o = r % 8, s = e.view.getUint8(i);
+      n[r] = (s & 1 << o) !== 0;
+    }
+    return e.offset += Math.ceil(t / 8), n;
+  }
+  function Ms(e, t) {
+    let n = (e.view.byteOffset + e.offset) % 4 ? new Int32Array(qt(e.view.buffer, e.view.byteOffset + e.offset, t * 4)) : new Int32Array(e.view.buffer, e.view.byteOffset + e.offset, t);
+    return e.offset += t * 4, n;
+  }
+  function Ds(e, t) {
+    let n = (e.view.byteOffset + e.offset) % 8 ? new BigInt64Array(qt(e.view.buffer, e.view.byteOffset + e.offset, t * 8)) : new BigInt64Array(e.view.buffer, e.view.byteOffset + e.offset, t);
+    return e.offset += t * 8, n;
+  }
+  function vs(e, t) {
+    let n = new Array(t);
+    for (let r = 0; r < t; r++) {
+      let i = e.view.getBigInt64(e.offset + r * 12, true), o = e.view.getInt32(e.offset + r * 12 + 8, true);
+      n[r] = BigInt(o) << /* @__PURE__ */ BigInt("64") | i;
+    }
+    return e.offset += t * 12, n;
+  }
+  function Ys(e, t) {
+    let n = (e.view.byteOffset + e.offset) % 4 ? new Float32Array(qt(e.view.buffer, e.view.byteOffset + e.offset, t * 4)) : new Float32Array(e.view.buffer, e.view.byteOffset + e.offset, t);
+    return e.offset += t * 4, n;
+  }
+  function Qs(e, t) {
+    let n = (e.view.byteOffset + e.offset) % 8 ? new Float64Array(qt(e.view.buffer, e.view.byteOffset + e.offset, t * 8)) : new Float64Array(e.view.buffer, e.view.byteOffset + e.offset, t);
+    return e.offset += t * 8, n;
+  }
+  function ks(e, t) {
+    let n = new Array(t);
+    for (let r = 0; r < t; r++) {
+      let i = e.view.getUint32(e.offset, true);
+      e.offset += 4, n[r] = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, i), e.offset += i;
+    }
+    return n;
+  }
+  function qs(e, t, n) {
+    let r = new Array(t);
+    for (let i = 0; i < t; i++) r[i] = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, n), e.offset += n;
+    return r;
+  }
+  function qt(e, t, n) {
+    let r = new ArrayBuffer(n);
+    return new Uint8Array(r).set(new Uint8Array(e, t, n)), r;
+  }
+  var Vs = [0, 255, 65535, 16777215, 4294967295];
+  function oi(e, t, n, r, i) {
+    for (let o = 0; o < i; o++) n[r + o] = e[t + o];
+  }
+  function si(e, t) {
+    let n = e.byteLength, r = t.byteLength, i = 0, o = 0;
+    for (; i < n; ) {
+      let s = e[i];
+      if (i++, s < 128) break;
+    }
+    if (r && i >= n) throw new Error("invalid snappy length header");
+    for (; i < n; ) {
+      let s = e[i], f = 0;
+      if (i++, i >= n) throw new Error("missing eof marker");
+      if ((s & 3) === 0) {
+        let c = (s >>> 2) + 1;
+        if (c > 60) {
+          if (i + 3 >= n) throw new Error("snappy error literal pos + 3 >= inputLength");
+          let a = c - 60;
+          c = e[i] + (e[i + 1] << 8) + (e[i + 2] << 16) + (e[i + 3] << 24), c = (c & Vs[a]) + 1, i += a;
+        }
+        if (i + c > n) throw new Error("snappy error literal exceeds input length");
+        oi(e, i, t, o, c), i += c, o += c;
+      } else {
+        let c = 0;
+        switch (s & 3) {
+          case 1:
+            f = (s >>> 2 & 7) + 4, c = e[i] + (s >>> 5 << 8), i++;
+            break;
+          case 2:
+            if (n <= i + 1) throw new Error("snappy error end of input");
+            f = (s >>> 2) + 1, c = e[i] + (e[i + 1] << 8), i += 2;
+            break;
+          case 3:
+            if (n <= i + 3) throw new Error("snappy error end of input");
+            f = (s >>> 2) + 1, c = e[i] + (e[i + 1] << 8) + (e[i + 2] << 16) + (e[i + 3] << 24), i += 4;
+            break;
+          default:
+            break;
+        }
+        if (c === 0 || isNaN(c)) throw new Error(`invalid offset ${c} pos ${i} inputLength ${n}`);
+        if (c > o) throw new Error("cannot copy from before start of buffer");
+        oi(t, o - c, t, o, f), o += f;
+      }
+    }
+    if (o !== r) throw new Error("premature end of input");
+  }
+  function fi(e, t, { type: n, element: r, schemaPath: i }) {
+    let o = new DataView(e.buffer, e.byteOffset, e.byteLength), s = { view: o, offset: 0 }, f, c = Gs(s, t, i), { definitionLevels: a, numNulls: u } = Ws(s, t, i), l = t.num_values - u;
+    if (t.encoding === "PLAIN") f = dt(s, n, l, r.type_length);
+    else if (t.encoding === "PLAIN_DICTIONARY" || t.encoding === "RLE_DICTIONARY" || t.encoding === "RLE") {
+      let d = n === "BOOLEAN" ? 1 : o.getUint8(s.offset++);
+      d ? (f = new Array(l), n === "BOOLEAN" ? (Ie(s, d, f), f = f.map((A) => !!A)) : Ie(s, d, f, o.byteLength - s.offset)) : f = new Uint8Array(l);
+    } else if (t.encoding === "BYTE_STREAM_SPLIT") f = Pn(s, l, n, r.type_length);
+    else if (t.encoding === "ALP") f = Rn(s, l, n);
+    else if (t.encoding === "DELTA_BINARY_PACKED") f = n === "INT32" ? new Int32Array(l) : new BigInt64Array(l), Xe(s, l, f);
+    else if (t.encoding === "DELTA_LENGTH_BYTE_ARRAY") f = new Array(l), Nn(s, l, f);
+    else if (t.encoding === "DELTA_BYTE_ARRAY") f = new Array(l), On(s, l, f);
+    else throw new Error(`parquet unsupported encoding: ${t.encoding}`);
+    return { definitionLevels: a, repetitionLevels: c, dataPage: f };
+  }
+  function Gs(e, t, n) {
+    let r = En(n), i = Wt(r, t.num_values);
+    return r && Ie(e, Gt(r), i), i;
+  }
+  function Ws(e, t, n) {
+    let r = Ue(n);
+    if (!r) return { definitionLevels: new Uint8Array(0), numNulls: 0 };
+    let i = Wt(r, t.num_values);
+    Ie(e, Gt(r), i);
+    let o = t.num_values;
+    for (let s = 0; s < i.length; s++) i[s] === r && o--;
+    return { definitionLevels: i, numNulls: o };
+  }
+  function Vt(e, t, n, r) {
+    let i, o = r == null ? void 0 : r[n];
+    if (n === "UNCOMPRESSED") i = e;
+    else if (o) i = o(e, t);
+    else if (n === "SNAPPY") i = new Uint8Array(t), si(e, i);
+    else throw new Error(`parquet unsupported compression codec: ${n}`);
+    if ((i == null ? void 0 : i.length) !== t) throw new Error(`parquet decompressed page length ${i == null ? void 0 : i.length} does not match header ${t}`);
+    return i;
+  }
+  function ai(e, t, n) {
+    let i = { view: new DataView(e.buffer, e.byteOffset, e.byteLength), offset: 0 }, { type: o, element: s, schemaPath: f, codec: c, compressors: a } = n, u = t.data_page_header_v2;
+    if (!u) throw new Error("parquet data page header v2 is undefined");
+    let l = zs(i, u, f);
+    i.offset = u.repetition_levels_byte_length;
+    let d = Hs(i, u, f), A = t.uncompressed_page_size - u.definition_levels_byte_length - u.repetition_levels_byte_length, p = e.subarray(i.offset);
+    u.is_compressed !== false && A && (p = Vt(p, A, c, a));
+    let m = new DataView(p.buffer, p.byteOffset, p.byteLength), h = { view: m, offset: 0 }, y, g = u.num_values - u.num_nulls;
+    if (d.length && !Ce(f)) {
+      let I = Ue(f);
+      g = 0;
+      for (let x = 0; x < d.length; x++) d[x] === I && g++;
+    }
+    if (u.encoding === "PLAIN") y = dt(h, o, g, s.type_length);
+    else if (u.encoding === "RLE") y = new Array(g), Ie(h, 1, y), y = y.map((I) => !!I);
+    else if (u.encoding === "PLAIN_DICTIONARY" || u.encoding === "RLE_DICTIONARY") {
+      let I = m.getUint8(h.offset++);
+      y = new Array(g), Ie(h, I, y, A - 1);
+    } else if (u.encoding === "DELTA_BINARY_PACKED") y = o === "INT32" ? new Int32Array(g) : new BigInt64Array(g), Xe(h, g, y);
+    else if (u.encoding === "DELTA_LENGTH_BYTE_ARRAY") y = new Array(g), Nn(h, g, y);
+    else if (u.encoding === "DELTA_BYTE_ARRAY") y = new Array(g), On(h, g, y);
+    else if (u.encoding === "BYTE_STREAM_SPLIT") y = Pn(h, g, o, s.type_length);
+    else if (u.encoding === "ALP") y = Rn(h, g, o);
+    else throw new Error(`parquet unsupported encoding: ${u.encoding}`);
+    return { definitionLevels: d, repetitionLevels: l, dataPage: y };
+  }
+  function zs(e, t, n) {
+    let r = En(n), i = Wt(r, t.num_values);
+    return r && Ie(e, Gt(r), i, t.repetition_levels_byte_length), i;
+  }
+  function Hs(e, t, n) {
+    let r = Ue(n), i = Wt(r, t.num_values);
+    return r && Ie(e, Gt(r), i, t.definition_levels_byte_length), i;
+  }
+  function Gt(e) {
+    return 32 - Math.clz32(e);
+  }
+  function Wt(e, t) {
+    return e > 255 ? new Uint32Array(t) : new Uint8Array(e ? t : 0);
+  }
+  function Fn(e, { groupStart: t, selectStart: n, selectEnd: r }, i, o) {
+    var _a3;
+    let { pathInSchema: s, schemaPath: f } = i, c = Ce(f), a = [], u = [], l = [], d = o && Ue(f), A = [], p = [], m = [], h = 0;
+    function y(B) {
+      if (!o || B === h) return;
+      let w = { data: A, skipped: h, definitionLevels: zt(p), repetitionLevels: zt(m) }, b = /* @__PURE__ */ new Map([[s.join("."), w]]), L = kt(f[1], b, i.parsers, h, B, f);
+      o({ pathInSchema: s, columnData: L, rowStart: t + h, rowEnd: t + B }), h = B, A = [], p = [], m = [];
+    }
+    let g, I = 0, x = 0;
+    for (; (c ? I < r : e.offset < e.view.byteLength - 1) && !(e.offset >= e.view.byteLength - 1); ) {
+      let B = Zs(e);
+      if (B.type === "DICTIONARY_PAGE") {
+        let { data: b } = ci(e, B, i, g, 0);
+        b && (g = yn(b, i));
+        continue;
+      }
+      let w = ci(e, B, i, g, n - I);
+      if (w.skipped) a.length || (x += w.skipped, h = x), I += w.skipped;
+      else if (c && ((_a3 = w.data) == null ? void 0 : _a3.length)) a.push(w.data), I += w.data.length, o == null ? void 0 : o({ pathInSchema: s, columnData: w.data, rowStart: t + I - w.data.length, rowEnd: t + I });
+      else if (w.data && w.definitionLevels && w.repetitionLevels) {
+        a.push(w.data), u.push(w.definitionLevels), l.push(w.repetitionLevels);
+        let b = w.repetitionLevels.length ? 0 : w.definitionLevels.length || w.data.length;
+        for (let L = 0; L < w.repetitionLevels.length; L++) w.repetitionLevels[L] || b++;
+        if (I += b, o) {
+          let { data: L, definitionLevels: C, repetitionLevels: R } = w, O = B.type === "DATA_PAGE" && e.offset < e.view.byteLength - 1 ? R.lastIndexOf(0) : -1;
+          if (O >= 0) {
+            let P = L.length;
+            for (let S = O; S < C.length; S++) C[S] === d && P--;
+            A.push(L.slice(0, P)), p.push(C.subarray(0, O)), m.push(R.subarray(0, O)), y(I - 1), A.push(L.slice(P)), p.push(C.subarray(O)), m.push(R.subarray(O));
+          } else A.push(L), p.push(C), m.push(R), (!R.length || B.type === "DATA_PAGE_V2") && y(I);
+        }
+      }
+    }
+    return c ? { data: a, skipped: x } : (y(I), { data: a, skipped: x, numRows: I - x, definitionLevels: zt(u), repetitionLevels: zt(l) });
+  }
+  function zt(e) {
+    if (e.length === 1) return e[0];
+    let t = 0;
+    for (let i of e) t += i.length;
+    let n = e[0] instanceof Uint32Array ? new Uint32Array(t) : new Uint8Array(t), r = 0;
+    for (let i of e) n.set(i, r), r += i.length;
+    return n;
+  }
+  function ci(e, t, n, r, i) {
+    let { type: o, element: s, schemaPath: f, codec: c, compressors: a } = n, u = new Uint8Array(e.view.buffer, e.view.byteOffset + e.offset, t.compressed_page_size);
+    if (e.offset += t.compressed_page_size, t.type === "DATA_PAGE") {
+      let l = t.data_page_header;
+      if (!l) throw new Error("parquet data page header is undefined");
+      if (i > l.num_values && Ce(f)) return { skipped: l.num_values };
+      let d = Vt(u, Number(t.uncompressed_page_size), c, a), { definitionLevels: A, repetitionLevels: p, dataPage: m } = fi(d, l, n), h = mn(m, r, l.encoding, n);
+      return li(h, A, p, f);
+    } else if (t.type === "DATA_PAGE_V2") {
+      let l = t.data_page_header_v2;
+      if (!l) throw new Error("parquet data page header v2 is undefined");
+      if (i > l.num_rows) return { skipped: l.num_rows };
+      let { definitionLevels: d, repetitionLevels: A, dataPage: p } = ai(u, t, n), m = mn(p, r, l.encoding, n);
+      return li(m, d, A, f);
+    } else if (t.type === "DICTIONARY_PAGE") {
+      let l = t.dictionary_page_header;
+      if (!l) throw new Error("parquet dictionary page header is undefined");
+      let d = Vt(u, Number(t.uncompressed_page_size), c, a), A = { view: new DataView(d.buffer, d.byteOffset, d.byteLength), offset: 0 };
+      return { skipped: 0, data: dt(A, o, l.num_values, s.type_length) };
+    } else throw new Error(`parquet unsupported page type: ${t.type}`);
+  }
+  function li(e, t, n, r) {
+    if (!Ce(r)) return { skipped: 0, data: e, definitionLevels: t, repetitionLevels: n };
+    if (e.length === t.length || !t.length) return { skipped: 0, data: e };
+    let i = new Array(t.length), o = 0;
+    for (let s = 0; s < i.length; s++) i[s] = t[s] ? e[o++] : null;
+    return { skipped: 0, data: i };
+  }
+  function Zs(e) {
+    let t = de(e), n = Te[t.field_1], r = t.field_2, i = t.field_3, o = t.field_4, s = t.field_5 && { num_values: t.field_5.field_1, encoding: Z[t.field_5.field_2], definition_level_encoding: Z[t.field_5.field_3], repetition_level_encoding: Z[t.field_5.field_4], statistics: ui(t.field_5.field_5) }, f = t.field_6, c = t.field_7 && { num_values: t.field_7.field_1, encoding: Z[t.field_7.field_2], is_sorted: t.field_7.field_3 }, a = t.field_8 && { num_values: t.field_8.field_1, num_nulls: t.field_8.field_2, num_rows: t.field_8.field_3, encoding: Z[t.field_8.field_4], definition_levels_byte_length: t.field_8.field_5, repetition_levels_byte_length: t.field_8.field_6, is_compressed: t.field_8.field_7 === void 0 ? true : t.field_8.field_7, statistics: ui(t.field_8.field_8) };
+    return { type: n, uncompressed_page_size: r, compressed_page_size: i, crc: o, data_page_header: s, index_page_header: f, dictionary_page_header: c, data_page_header_v2: a };
+  }
+  function ui(e) {
+    return e && { max: e.field_1, min: e.field_2, null_count: e.field_3, distinct_count: e.field_4, max_value: e.field_5, min_value: e.field_6, is_max_value_exact: e.field_7, is_min_value_exact: e.field_8 };
+  }
+  function pi(e, t) {
+    let n = [], r = t.chunks.filter((s) => "pageLocations" in s || "offsetIndex" in s), i = Promise.all(r.map(async (s) => {
+      if ("pageLocations" in s) return di(t, s, s.pageLocations);
+      if (!("offsetIndex" in s)) throw new Error("parquet expected offset index");
+      let f = await e.file.slice(s.offsetIndex.startByte, s.offsetIndex.endByte), c = ft({ view: new DataView(f), offset: 0 }).page_locations;
+      return di(t, s, c);
+    })).then((s) => {
+      let f = s.flatMap((a) => a.fetches);
+      return { file: je(e.file, { fetches: Ke(f, 0, Ze) }), selections: s };
+    }), o = 0;
+    for (let s of t.chunks) {
+      let { path_in_schema: f } = s.columnMetadata, { schemaPath: c } = s, a = { pathInSchema: f, element: c[c.length - 1].element, schemaPath: c, ...e, ...s.columnMetadata, parsers: { ...ye, ...e.parsers } }, { startByte: u, endByte: l } = s.range;
+      if ("pageLocations" in s || "offsetIndex" in s) {
+        let d = o++;
+        n.push({ pathInSchema: f, data: i.then(({ file: A, selections: p }) => Ks({ ...e, file: A }, t, p[d], a)) });
+      } else n.push({ pathInSchema: f, data: Promise.resolve(e.file.slice(u, l)).then((d) => {
+        let A = { view: new DataView(d), offset: 0 };
+        return Fn(A, t, a, e.onPage);
+      }) });
+    }
+    return { groupStart: t.groupStart, groupRows: t.groupRows, selectStart: t.selectStart, selectEnd: t.selectEnd, asyncColumns: n };
+  }
+  function di(e, t, n) {
+    let { data_page_offset: r, dictionary_page_offset: i } = t.columnMetadata, { selectStart: o, selectEnd: s } = e, { startByte: f, endByte: c } = t.range, a = -1, u = i || r < n[0].offset;
+    for (let d = 0; d < n.length; d++) {
+      let A = n[d], p = Number(A.first_row_index), m = d + 1 < n.length ? Number(n[d + 1].first_row_index) : e.groupRows;
+      a < 0 && m > o && (f = Number(A.offset), a = p), p < s && (c = Number(A.offset) + A.compressed_page_size);
+    }
+    if (a < 0 && (a = 0), !u) return { skipped: a, fetches: [{ startByte: f, endByte: c }] };
+    if (!a) return { skipped: a, fetches: [{ startByte: t.range.startByte, endByte: c }] };
+    let l = { startByte: t.range.startByte, endByte: Number(n[0].offset) };
+    return { skipped: a, fetches: [l, { startByte: f, endByte: c }] };
+  }
+  async function Ks(e, t, { skipped: n, fetches: r }, i) {
+    let o;
+    if (r.length > 1) {
+      let [a, u] = r, l = a.endByte - a.startByte, [d, A] = await Promise.all([e.file.slice(a.startByte, a.endByte), e.file.slice(u.startByte, u.endByte)]), p = new Uint8Array(l + A.byteLength);
+      p.set(new Uint8Array(d, 0, l)), p.set(new Uint8Array(A), l), o = new DataView(p.buffer);
+    } else o = new DataView(await e.file.slice(r[0].startByte, r[0].endByte));
+    let s = { view: o, offset: 0 }, f = n ? { ...t, groupStart: t.groupStart + n, selectStart: t.selectStart - n, selectEnd: t.selectEnd - n } : t, c = Fn(s, f, i, e.onPage);
+    return { ...c, skipped: n + c.skipped };
+  }
+  async function Mn({ asyncColumns: e }, t, n, r, i) {
+    let o = await Promise.all(e.map((l) => l.data.then(({ skipped: d, data: A }) => ({ skipped: d, data: Tn(A) })))), s = n - t;
+    if (i === "object") {
+      let l = Array(s);
+      for (let d = 0; d < s; d++) {
+        let A = {};
+        for (let p = 0; p < e.length; p++) {
+          let { data: m, skipped: h } = o[p];
+          A[e[p].pathInSchema[0]] = m[t + d - h];
+        }
+        l[d] = A;
+      }
+      return l;
+    }
+    let f = e.map((l) => l.pathInSchema[0]).filter((l) => !r || r.includes(l)), c = r != null ? r : f, a = c.map((l) => e.findIndex((d) => d.pathInSchema[0] === l)), u = Array(s);
+    for (let l = 0; l < s; l++) {
+      let d = Array(e.length);
+      for (let A = 0; A < c.length; A++) {
+        let p = a[A];
+        if (p < 0) throw new Error(`parquet column not found: ${c[A]}`);
+        let { data: m, skipped: h } = o[p];
+        d[A] = m[t + l - h];
+      }
+      u[l] = d;
+    }
+    return u;
+  }
+  function Dn(e, t, n) {
+    let { asyncColumns: r } = e, i = { ...ye, ...n }, o = [];
+    for (let s of t.children) {
+      let f = r.filter((c) => c.pathInSchema[0] === s.element.name);
+      if (f.length) {
+        if (Ce([t, s])) {
+          o.push(f[0]);
+          continue;
+        }
+        o.push({ pathInSchema: s.path, data: Promise.all(f.map((c) => c.data)).then((c) => {
+          var _a3, _b, _c;
+          let a = /* @__PURE__ */ new Map(), u = (_a3 = e.selectStart) != null ? _a3 : 0, l = (_b = e.selectEnd) != null ? _b : 1 / 0;
+          for (let d = 0; d < f.length; d++) {
+            let A = c[d];
+            a.set(f[d].pathInSchema.join("."), A), u = Math.max(u, A.skipped), l = Math.min(l, A.skipped + ((_c = A.numRows) != null ? _c : 0));
+          }
+          return { data: [kt(s, a, i, u, l)], skipped: u };
+        }) });
+      }
+    }
+    return { ...e, asyncColumns: o };
+  }
+  async function Ai(e) {
+    let t = await js(e);
+    return { options: t, plan: Vr(t) };
+  }
+  async function js(e) {
+    var _a3;
+    let t = (_a3 = e.metadata) != null ? _a3 : await st(e.file, e), n = oe(t).children.map((s) => s.element.name), i = vt(e.filter).filter((s) => !n.includes(s));
+    if (i.length) throw new Error(`parquet filter columns not found: ${i.join(", ")}`);
+    if (e.columns) {
+      let s = e.columns.filter((f) => !n.includes(f));
+      if (s.length) throw new Error(`parquet column not found: ${s[0]}`);
+    }
+    let o = { ...e, metadata: t };
+    return o = await Js(o), o = await Xs(o), o;
+  }
+  function hi(e, t) {
+    let n = { ...e, file: je(e.file, t) };
+    return t.groups.map((r) => pi(n, r));
+  }
+  async function Js(e) {
+    if (!e.useBloomFilters || !e.filter || !e.metadata) return e;
+    let t = oe(e.metadata), n = {};
+    for (let i of t.children) n[i.element.name] = i.element;
+    let r = await zr({ file: e.file, metadata: e.metadata, filter: e.filter, filterStrict: e.filterStrict, rowStart: e.rowStart, rowEnd: e.rowEnd });
+    return { ...e, bloomFiltersByGroup: r, schemaElements: n };
+  }
+  async function Xs(e) {
+    if (!e.usePageIndex || !e.filter || !e.metadata) return e;
+    let { pageRangesByGroup: t, pageLocationsByGroup: n } = await Hr({ file: e.file, metadata: e.metadata, filter: e.filter, filterStrict: e.filterStrict, rowStart: e.rowStart, rowEnd: e.rowEnd, columns: e.columns, bloomFiltersByGroup: e.bloomFiltersByGroup, schemaElements: e.schemaElements, parsers: e.parsers });
+    return { ...e, pageRangesByGroup: t, pageLocationsByGroup: n };
+  }
+  var gi = /* @__PURE__ */ Symbol("rowIndex");
+  async function Ht(e) {
+    var _a3, _b, _c;
+    (_a3 = e.metadata) != null ? _a3 : e.metadata = await st(e.file, e);
+    let { rowStart: t = 0, rowEnd: n, columns: r, onChunk: i, onComplete: o, rowFormat: s, filter: f, filterStrict: c = true } = e;
+    if (f && s !== "object") throw new Error('parquet filter requires rowFormat: "object"');
+    if (e.includeRowIndex && s !== "object") throw new Error('parquet includeRowIndex requires rowFormat: "object"');
+    let a = vt(f), u = r;
+    if (r && a.length) {
+      let g = new Set(r), I = a.filter((x) => !g.has(x));
+      I.length && (u = [...r, ...I]);
+    }
+    let l = u === r ? e : { ...e, columns: u }, d = await Ai(l), A = d.options, p = u !== r, m = hi(A, d.plan);
+    if (!o && !i) {
+      await vn(m);
+      return;
+    }
+    if (!A.metadata) throw new Error("parquet requires metadata");
+    let h = oe(A.metadata), y = m.map((g) => Dn(g, h, e.parsers));
+    if (i) for (let g of y) for (let I of g.asyncColumns) I.data.then(({ data: x, skipped: B }) => {
+      let w = g.groupStart + B;
+      for (let b of x) i({ columnName: I.pathInSchema[0], columnData: b, rowStart: w, rowEnd: w + b.length }), w += b.length;
+    }, () => {
+    });
+    if (o) {
+      await vn(y);
+      let g = [];
+      for (let I of y) {
+        let x = (_b = I.selectStart) != null ? _b : Math.max(t - I.groupStart, 0), B = (_c = I.selectEnd) != null ? _c : Math.min((n != null ? n : 1 / 0) - I.groupStart, I.groupRows), w = s === "object" ? await Mn(I, x, B, u, "object") : await Mn(I, x, B, r, "array");
+        if (e.includeRowIndex) for (let b = 0; b < w.length; b++) Object.defineProperty(w[b], gi, { value: I.groupStart + x + b });
+        if (f) {
+          for (let b of w) if (_e(b, f, c)) {
+            if (p && r) for (let L of a) r.includes(L) || delete b[L];
+            g.push(b);
+          }
+        } else Ln(g, w);
+      }
+      o(g);
+    } else await vn(y);
+  }
+  async function vn(e) {
+    let t = e.flatMap((i) => i.asyncColumns.map((o) => o.data)), r = (await Promise.allSettled(t)).find((i) => i.status === "rejected");
+    if (r) throw r.reason;
+  }
+  function Yn(e) {
+    return new Promise((t, n) => {
+      Ht({ ...e, rowFormat: "object", onComplete: t }).catch(n);
+    });
+  }
+  var $s = ArrayBuffer, q = Uint8Array, Zt = Uint16Array, ef = Int16Array;
+  var Kt = Int32Array, Qn = function(e, t, n) {
+    if (q.prototype.slice) return q.prototype.slice.call(e, t, n);
+    (t == null || t < 0) && (t = 0), (n == null || n > e.length) && (n = e.length);
+    var r = new q(n - t);
+    return r.set(e.subarray(t, n)), r;
+  }, At = function(e, t, n, r) {
+    if (q.prototype.fill) return q.prototype.fill.call(e, t, n, r);
+    for ((n == null || n < 0) && (n = 0), (r == null || r > e.length) && (r = e.length); n < r; ++n) e[n] = t;
+    return e;
+  }, tf = function(e, t, n, r) {
+    if (q.prototype.copyWithin) return q.prototype.copyWithin.call(e, t, n, r);
+    for ((n == null || n < 0) && (n = 0), (r == null || r > e.length) && (r = e.length); n < r; ) e[t++] = e[n++];
+  };
+  var nf = ["invalid zstd data", "window size too large (>2046MB)", "invalid block type", "FSE accuracy too high", "match distance too far back", "unexpected EOF"], G = function(e, t, n) {
+    var r = new Error(t || nf[e]);
+    if (r.code = e, Error.captureStackTrace && Error.captureStackTrace(r, G), !n) throw r;
+    return r;
+  }, mi = function(e, t, n) {
+    for (var r = 0, i = 0; r < n; ++r) i |= e[t++] << (r << 3);
+    return i;
+  }, rf = function(e, t) {
+    return (e[t] | e[t + 1] << 8 | e[t + 2] << 16 | e[t + 3] << 24) >>> 0;
+  }, of = function(e, t) {
+    var n = e[0] | e[1] << 8 | e[2] << 16;
+    if (n == 3126568 && e[3] == 253) {
+      var r = e[4], i = r >> 5 & 1, o = r >> 2 & 1, s = r & 3, f = r >> 6;
+      r & 8 && G(0);
+      var c = 6 - i, a = s == 3 ? 4 : s, u = mi(e, c, a);
+      c += a;
+      var l = f ? 1 << f : i, d = mi(e, c, l) + (f == 1 && 256), A = d;
+      if (!i) {
+        var p = 1 << 10 + (e[5] >> 3);
+        A = p + (p >> 3) * (e[5] & 7);
+      }
+      A > 2145386496 && G(1);
+      var m = new q((t == 1 ? d || A : t ? 0 : A) + 12);
+      return m[0] = 1, m[4] = 4, m[8] = 8, { b: c + l, y: 0, l: 0, d: u, w: t && t != 1 ? t : m.subarray(12), e: A, o: new Kt(m.buffer, 0, 3), u: d, c: o, m: Math.min(131072, A) };
+    } else if ((n >> 4 | e[3] << 20) == 25481893) return rf(e, 4) + 8;
+    G(0);
+  }, ve = function(e) {
+    for (var t = 0; 1 << t <= e; ++t) ;
+    return t - 1;
+  }, ht = function(e, t, n) {
+    var r = (t << 3) + 4, i = (e[t] & 15) + 5;
+    i > n && G(3);
+    for (var o = 1 << i, s = o, f = -1, c = -1, a = -1, u = o, l = new $s(512 + (o << 2)), d = new ef(l, 0, 256), A = new Zt(l, 0, 256), p = new Zt(l, 512, o), m = 512 + (o << 1), h = new q(l, m, o), y = new q(l, m + o); f < 255 && s > 0; ) {
+      var g = ve(s + 1), I = r >> 3, x = (1 << g + 1) - 1, B = (e[I] | e[I + 1] << 8 | e[I + 2] << 16) >> (r & 7) & x, w = (1 << g) - 1, b = x - s - 1, L = B & w;
+      if (L < b ? (r += g, B = L) : (r += g + 1, B > w && (B -= b)), d[++f] = --B, B == -1 ? (s += B, h[--u] = f) : s -= B, !B) do {
+        var C = r >> 3;
+        c = (e[C] | e[C + 1] << 8) >> (r & 7) & 3, r += 2, f += c;
+      } while (c == 3);
+    }
+    (f > 255 || s) && G(0);
+    for (var R = 0, O = (o >> 1) + (o >> 3) + 3, P = o - 1, S = 0; S <= f; ++S) {
+      var _ = d[S];
+      if (_ < 1) {
+        A[S] = -_;
+        continue;
+      }
+      for (a = 0; a < _; ++a) {
+        h[R] = S;
+        do
+          R = R + O & P;
+        while (R >= u);
+      }
+    }
+    for (R && G(0), a = 0; a < o; ++a) {
+      var U = A[h[a]]++, F = y[a] = i - ve(U);
+      p[a] = (U << F) - o;
+    }
+    return [r + 7 >> 3, { b: i, s: h, n: y, t: p }];
+  }, sf = function(e, t) {
+    var n = 0, r = -1, i = new q(292), o = e[t], s = i.subarray(0, 256), f = i.subarray(256, 268), c = new Zt(i.buffer, 268);
+    if (o < 128) {
+      var a = ht(e, t + 1, 6), u = a[0], l = a[1];
+      t += o;
+      var d = u << 3, A = e[t];
+      A || G(0);
+      for (var p = 0, m = 0, h = l.b, y = h, g = (++t << 3) - 8 + ve(A); g -= h, !(g < d); ) {
+        var I = g >> 3;
+        if (p += (e[I] | e[I + 1] << 8) >> (g & 7) & (1 << h) - 1, s[++r] = l.s[p], g -= y, g < d) break;
+        I = g >> 3, m += (e[I] | e[I + 1] << 8) >> (g & 7) & (1 << y) - 1, s[++r] = l.s[m], h = l.n[p], p = l.t[p], y = l.n[m], m = l.t[m];
+      }
+      ++r > 255 && G(0);
+    } else {
+      for (r = o - 127; n < r; n += 2) {
+        var x = e[++t];
+        s[n] = x >> 4, s[n + 1] = x & 15;
+      }
+      ++t;
+    }
+    var B = 0;
+    for (n = 0; n < r; ++n) {
+      var w = s[n];
+      w > 11 && G(0), B += w && 1 << w - 1;
+    }
+    var b = ve(B) + 1, L = 1 << b, C = L - B;
+    for (C & C - 1 && G(0), s[r++] = ve(C) + 1, n = 0; n < r; ++n) {
+      var w = s[n];
+      ++f[s[n] = w && b + 1 - w];
+    }
+    var R = new q(L << 1), O = R.subarray(0, L), P = R.subarray(L);
+    for (c[b] = 0, n = b; n > 0; --n) {
+      var S = c[n];
+      At(P, n, S, c[n - 1] = S + f[n] * (1 << b - n));
+    }
+    for (c[0] != L && G(0), n = 0; n < r; ++n) {
+      var _ = s[n];
+      if (_) {
+        var U = c[_];
+        At(O, n, U, c[_] = U + (1 << b - _));
+      }
+    }
+    return [t, { n: P, b, s: O }];
+  }, ff = ht(new q([81, 16, 99, 140, 49, 198, 24, 99, 12, 33, 196, 24, 99, 102, 102, 134, 70, 146, 4]), 0, 6)[1], af = ht(new q([33, 20, 196, 24, 99, 140, 33, 132, 16, 66, 8, 33, 132, 16, 66, 8, 33, 68, 68, 68, 68, 68, 68, 68, 68, 36, 9]), 0, 6)[1], cf = ht(new q([32, 132, 16, 66, 102, 70, 68, 68, 68, 68, 36, 73, 2]), 0, 5)[1], yi = function(e, t) {
+    for (var n = e.length, r = new Kt(n), i = 0; i < n; ++i) r[i] = t, t += 1 << e[i];
+    return r;
+  }, kn = new q(new Kt([0, 0, 0, 0, 16843009, 50528770, 134678020, 202050057, 269422093]).buffer, 0, 36), lf = yi(kn, 0), qn = new q(new Kt([0, 0, 0, 0, 0, 0, 0, 0, 16843009, 50528770, 117769220, 185207048, 252579084, 16]).buffer, 0, 53), uf = yi(qn, 3), pt = function(e, t, n) {
+    var r = e.length, i = t.length, o = e[r - 1], s = (1 << n.b) - 1, f = -n.b;
+    o || G(0);
+    for (var c = 0, a = n.b, u = (r << 3) - 8 + ve(o) - a, l = -1; u > f && l < i; ) {
+      var d = u >> 3, A = (e[d] | e[d + 1] << 8 | e[d + 2] << 16) >> (u & 7);
+      c = (c << a | A) & s, t[++l] = n.s[c], u -= a = n.n[c];
+    }
+    (u != f || l + 1 != i) && G(0);
+  }, df = function(e, t, n) {
+    var r = 6, i = t.length, o = i + 3 >> 2, s = o << 1, f = o + s;
+    pt(e.subarray(r, r += e[0] | e[1] << 8), t.subarray(0, o), n), pt(e.subarray(r, r += e[2] | e[3] << 8), t.subarray(o, s), n), pt(e.subarray(r, r += e[4] | e[5] << 8), t.subarray(s, f), n), pt(e.subarray(r), t.subarray(f), n);
+  }, pf = function(e, t, n) {
+    var r, i = t.b, o = e[i], s = o >> 1 & 3;
+    t.l = o & 1;
+    var f = o >> 3 | e[i + 1] << 5 | e[i + 2] << 13, c = (i += 3) + f;
+    if (s == 1) return i >= e.length ? void 0 : (t.b = i + 1, n ? (At(n, e[i], t.y, t.y += f), n) : At(new q(f), e[i]));
+    if (!(c > e.length)) {
+      if (s == 0) return t.b = c, n ? (n.set(e.subarray(i, c), t.y), t.y += f, n) : Qn(e, i, c);
+      if (s == 2) {
+        var a = e[i], u = a & 3, l = a >> 2 & 3, d = a >> 4, A = 0, p = 0;
+        u < 2 ? l & 1 ? d |= e[++i] << 4 | (l & 2 && e[++i] << 12) : d = a >> 3 : (p = l, l < 2 ? (d |= (e[++i] & 63) << 4, A = e[i] >> 6 | e[++i] << 2) : l == 2 ? (d |= e[++i] << 4 | (e[++i] & 3) << 12, A = e[i] >> 2 | e[++i] << 6) : (d |= e[++i] << 4 | (e[++i] & 63) << 12, A = e[i] >> 6 | e[++i] << 2 | e[++i] << 10)), ++i;
+        var m = n ? n.subarray(t.y, t.y + t.m) : new q(t.m), h = m.length - d;
+        if (u == 0) m.set(e.subarray(i, i += d), h);
+        else if (u == 1) At(m, e[i++], h);
+        else {
+          var y = t.h;
+          if (u == 2) {
+            var g = sf(e, i);
+            A += i - (i = g[0]), t.h = y = g[1];
+          } else y || G(0);
+          (p ? df : pt)(e.subarray(i, i += A), m.subarray(h), y);
+        }
+        var I = e[i++];
+        if (I) {
+          I == 255 ? I = (e[i++] | e[i++] << 8) + 32512 : I > 127 && (I = I - 128 << 8 | e[i++]);
+          var x = e[i++];
+          x & 3 && G(0);
+          for (var B = [af, cf, ff], w = 2; w > -1; --w) {
+            var b = x >> (w << 1) + 2 & 3;
+            if (b == 1) {
+              var L = new q([0, 0, e[i++]]);
+              B[w] = { s: L.subarray(2, 3), n: L.subarray(0, 1), t: new Zt(L.buffer, 0, 1), b: 0 };
+            } else b == 2 ? (r = ht(e, i, 9 - (w & 1)), i = r[0], B[w] = r[1]) : b == 3 && (t.t || G(0), B[w] = t.t[w]);
+          }
+          var C = t.t = B, R = C[0], O = C[1], P = C[2], S = e[c - 1];
+          S || G(0);
+          var _ = (c << 3) - 8 + ve(S) - P.b, U = _ >> 3, F = 0, Y = (e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << P.b) - 1;
+          U = (_ -= O.b) >> 3;
+          var H = (e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << O.b) - 1;
+          U = (_ -= R.b) >> 3;
+          var D = (e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << R.b) - 1;
+          for (++I; --I; ) {
+            var k = P.s[Y], fe = P.n[Y], te = R.s[D], le = R.n[D], N = O.s[H], J = O.n[H];
+            U = (_ -= N) >> 3;
+            var ee = 1 << N, X = ee + ((e[U] | e[U + 1] << 8 | e[U + 2] << 16 | e[U + 3] << 24) >>> (_ & 7) & ee - 1);
+            U = (_ -= qn[te]) >> 3;
+            var ne = uf[te] + ((e[U] | e[U + 1] << 8 | e[U + 2] << 16) >> (_ & 7) & (1 << qn[te]) - 1);
+            U = (_ -= kn[k]) >> 3;
+            var v = lf[k] + ((e[U] | e[U + 1] << 8 | e[U + 2] << 16) >> (_ & 7) & (1 << kn[k]) - 1);
+            if (U = (_ -= fe) >> 3, Y = P.t[Y] + ((e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << fe) - 1), U = (_ -= le) >> 3, D = R.t[D] + ((e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << le) - 1), U = (_ -= J) >> 3, H = O.t[H] + ((e[U] | e[U + 1] << 8) >> (_ & 7) & (1 << J) - 1), X > 3) t.o[2] = t.o[1], t.o[1] = t.o[0], t.o[0] = X -= 3;
+            else {
+              var K = X - (v != 0);
+              K ? (X = K == 3 ? t.o[0] - 1 : t.o[K], K > 1 && (t.o[2] = t.o[1]), t.o[1] = t.o[0], t.o[0] = X) : X = t.o[0];
+            }
+            for (var w = 0; w < v; ++w) m[F + w] = m[h + w];
+            F += v, h += v;
+            var $ = F - X;
+            if ($ < 0) {
+              var Q = -$, ae = t.e + $;
+              Q > ne && (Q = ne);
+              for (var w = 0; w < Q; ++w) m[F + w] = t.w[ae + w];
+              F += Q, ne -= Q, $ = 0;
+            }
+            for (var w = 0; w < ne; ++w) m[F + w] = m[$ + w];
+            F += ne;
+          }
+          if (F != h) for (; h < m.length; ) m[F++] = m[h++];
+          else F = m.length;
+          n ? t.y += F : m = Qn(m, 0, F);
+        } else if (n) {
+          if (t.y += d, h) for (var w = 0; w < d; ++w) m[w] = m[h + w];
+        } else h && (m = Qn(m, h));
+        return t.b = c, m;
+      }
+      G(2);
+    }
+  }, Af = function(e, t) {
+    if (e.length == 1) return e[0];
+    for (var n = new q(t), r = 0, i = 0; r < e.length; ++r) {
+      var o = e[r];
+      n.set(o, i), i += o.length;
+    }
+    return n;
+  };
+  function wi(e, t) {
+    for (var n = [], r = +!t, i = 0, o = 0; e.length; ) {
+      var s = of(e, r || t);
+      if (typeof s == "object") {
+        for (r ? (t = null, s.w.length == s.u && (n.push(t = s.w), o += s.u)) : (n.push(t), s.e = 0); !s.l; ) {
+          var f = pf(e, s, t);
+          f || G(5), t ? s.e = s.y : (n.push(f), o += f.length, tf(s.w, 0, f.length), s.w.set(f, s.w.length - f.length));
+        }
+        i = s.b + s.c * 4;
+      } else i = s;
+      e = e.subarray(i);
+    }
+    return Af(n, o);
+  }
+  function Vn() {
+    let e = hf();
+    return (t, n) => {
+      let { memory: r, uncompress: i } = e.exports, o = 68e3, s = o + t.byteLength, f = o + t.byteLength + n;
+      if (r.buffer.byteLength < f) {
+        let l = r.buffer.byteLength / 65536, A = Math.ceil(f / 65536) - l;
+        r.grow(A);
+      }
+      let c = new Uint8Array(r.buffer);
+      c.set(t, o);
+      let a = i(o, t.byteLength, s);
+      if (a === -1) throw new Error("invalid snappy length header");
+      if (a === -2) throw new Error("missing eof marker");
+      if (a === -3) throw new Error("premature end of input");
+      if (a) throw new Error(`failed to uncompress data ${a}`);
+      return c.slice(s, s + n);
+    };
+  }
+  function hf() {
+    let e = atob(gf), t = new Uint8Array(e.length);
+    for (let r = 0; r < e.length; r += 1) t[r] = e.charCodeAt(r);
+    let n = new WebAssembly.Module(t);
+    return new WebAssembly.Instance(n);
+  }
+  var gf = "AGFzbQEAAAABEANgAABgA39/fwF/YAF/AX8DBgUAAQEBAgUDAQACBj8KfwFBoIwEC38AQYAIC38AQaAMC38AQaAMC38AQaCMBAt/AEGACAt/AEGgjAQLfwBBgIAIC38AQQALfwBBAQsHwQEOBm1lbW9yeQIAEV9fd2FzbV9jYWxsX2N0b3JzAAAGbWVtY3B5AAEHbWVtbW92ZQACCnVuY29tcHJlc3MAAwxfX2Rzb19oYW5kbGUDAQpfX2RhdGFfZW5kAwILX19zdGFja19sb3cDAwxfX3N0YWNrX2hpZ2gDBA1fX2dsb2JhbF9iYXNlAwULX19oZWFwX2Jhc2UDBgpfX2hlYXBfZW5kAwcNX19tZW1vcnlfYmFzZQMIDF9fdGFibGVfYmFzZQMJCuASBQIAC8sBAQN/AkAgAkUNAAJAAkAgAkEHcSIDDQAgACEEIAIhBQwBCyAAIQQgAiEFA0AgBCABLQAAOgAAIARBAWohBCABQQFqIQEgBUF/aiEFIANBf2oiAw0ACwsgAkEISQ0AA0AgBCABLQAAOgAAIAQgAS0AAToAASAEIAEtAAI6AAIgBCABLQADOgADIAQgAS0ABDoABCAEIAEtAAU6AAUgBCABLQAGOgAGIAQgAS0ABzoAByAEQQhqIQQgAUEIaiEBIAVBeGoiBQ0ACwsgAAugAwEEfwJAIAAgAUYNAAJAAkAgACABSQ0AIAEgAmoiAyAASw0BCyACRQ0BAkACQCACQQdxIgMNACAAIQQgAiEFDAELIAAhBCACIQUDQCAEIAEtAAA6AAAgBEEBaiEEIAFBAWohASAFQX9qIQUgA0F/aiIDDQALCyACQQhJDQEDQCAEIAEtAAA6AAAgBCABLQABOgABIAQgAS0AAjoAAiAEIAEtAAM6AAMgBCABLQAEOgAEIAQgAS0ABToABSAEIAEtAAY6AAYgBCABLQAHOgAHIARBCGohBCABQQhqIQEgBUF4aiIFDQAMAgsLIAJFDQACQAJAIAJBA3EiBA0AIAAgAmohBiACIQUMAQsgAiEFA0AgBUF/aiIFIABqIgYgBSABaiIDLQAAOgAAIARBf2oiBA0ACwsgAkEESQ0AIAZBfGohASADQXxqIQQDQCABQQNqIARBA2otAAA6AAAgAUECaiAEQQJqLQAAOgAAIAFBAWogBEEBai0AADoAACABIAQtAAA6AAAgAUF8aiEBIARBfGohBCAFQXxqIgUNAAsLIAALswoBCX8jgICAgABBIGsiAySAgICAACADQQlqQgA3AAAgA0IANwIEIAMgA0EYajYCAEF/IQQCQCABRQ0AIAMgAUF/aiIFNgIcIAMgAEEBajYCGCAALAAAIgZB/wBxIQcCQCAGQX9KDQAgBUUNASADIAFBfmoiBTYCHCADIABBAmo2AhggACwAASIGQf8AcUEHdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBfWoiBTYCHCADIABBA2o2AhggACwAAiIGQf8AcUEOdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBfGoiBTYCHCADIABBBGo2AhggACwAAyIGQf8AcUEVdCAHciEHQX8hBCAGQX9KDQAgBUUNASADIAFBe2o2AhwgAyAAQQVqNgIYIAAsAAQiAUEASA0BIAFBHHQgB3IhBwsgAiAHaiEIAkACQCADEISAgIAADQAgAiEADAELIAMoAgQhASACIQADQAJAIAMoAgggAWtBBEoNACADIAE2AgQgAxCEgICAAEUNAiADKAIEIQELIAFBAWohBQJAAkAgAS0AACIGQQNxDQAgCCAAayEJIAMoAggiCiAFayEEIAZBAnYiC0EBaiEHAkAgBkE/Sw0AIARBEEkNACAJQRBIDQAgACABKAIBNgIAIAAgASgCBTYCBCAAIAEoAgk2AgggACABKAINNgIMIAAgB2ohACADKAIIIAUgB2oiAWtBBEoNAyADIAE2AgQgAxCEgICAAEUNBAwCCwJAAkAgBkHwAU8NACAFIQYMAQsgCiAFIAtBRWoiAWoiBmshBCABQQJ0QYCIgIAAaigCACAFKAIAcUEBaiEHCwJAIAcgBE0NAANAIAggAGsgBEkNBSAAIAYgBBCBgICAACEAIAMoAgAiASABKAIAIgkgAygCDCIFaiIGNgIAIAFBBGoiASABKAIAIgogBWsiATYCACADIAE2AgwgACAEaiEAIAFFDQUgAyAJIApqNgIIIAcgBGshByABIQQgByABSw0ACyAIIABrIQkLIAkgB0kNAyAAIAYgBxCBgICAACAHaiEAIAMoAgggBiAHaiIBa0EESg0CIAMgATYCBCADEISAgIAADQEMAwsgACACayAGQQF0QaCIgIAAai8BACIBQQt2IgpBAnRBgIiAgABqKAIAIAUoAgBxIAFBgA5xaiIHQX9qTQ0CIAggAGshBAJAAkAgAUH/AXEiCUEQSw0AIAdBCEkNACAEQRBJDQAgACAAIAdrIgEoAgA2AgAgACABKAIENgIEIAAgASgCCDYCCCAAIAFBDGooAgA2AgwMAQsCQAJAAkAgBCAJQQpqSQ0AIAAgB2shBCAAIQEgCSEGIAdBB0wNAQwCCyAEIAlJDQUgCUEBaiEEQQAgB2shByAAIQEDQCABIAEgB2otAAA6AAAgAUEBaiEBIARBf2oiBEEBSw0ADAMLCwNAIAEgBCgCADYCACABIAQoAgQ2AgQgBiAHayEGIAEgB2oiASAEayIHQQhIDQALCyAGQQFIDQAgBkEIaiEHA0AgASAEKAIANgIAIAEgBCgCBDYCBCABQQhqIQEgBEEIaiEEIAdBeGoiB0EISw0ACwsgACAJaiEAIAMoAgggBSAKaiIBa0EESg0BIAMgATYCBCADEISAgIAARQ0CCyADKAIEIQEMAAsLIAMoAgAiASABKAIEIAMoAgwiBGs2AgQgASAEIAEoAgBqNgIAAkAgAy0AEA0AQX4hBAwBC0EAQX0gCCAARhshBAsgA0EgaiSAgICAACAEC7YDAQd/AkAgACgCBCIBIAAoAggiAkcNACAAKAIAIgIgAigCACIDIAAoAgwiBGoiATYCACACQQRqIgIgAigCACICIARrIgU2AgAgACAFNgIMAkAgAiAERw0AIABBAToAEEEADwsgACADIAJqIgI2AggLAkACQAJAIAIgAWsiAiABLQAAQQF0QaCIgIAAai8BAEELdkEBaiIFTw0AIABBEWogASACEIKAgIAAIQYgACgCDCEEQQAhByAAQQA2AgwgACgCACIBIAEoAgQgBGs2AgQgASAEIAEoAgBqIgM2AgADQCABQQRqKAIAIgFFDQMgBiACaiADIAUgAmsiBCABIAQgAUkbIgQQgYCAgAAaIAAoAgAiASABKAIEIARrNgIEIAEgASgCACAEaiIDNgIAIAQgAmoiAiAFSQ0ACyAAIAY2AgQgACAGIAVqNgIIDAELAkAgAkEESw0AIAAgAEERaiABIAIQgoCAgAAiASACajYCCCAAIAE2AgQgACgCDCECIABBADYCDCAAKAIAIgEgASgCBCACazYCBCABIAIgASgCAGo2AgAMAQsgACABNgIEC0EBIQcLIAcLC6gEAQBBgAgLoAQAAAAA/wAAAP//AAD///8A/////wAAAAAAAAAAAAAAAAEABAgBEAEgAgAFCAIQAiADAAYIAxADIAQABwgEEAQgBQAICAUQBSAGAAkIBhAGIAcACggHEAcgCAALCAgQCCAJAAQJCRAJIAoABQkKEAogCwAGCQsQCyAMAAcJDBAMIA0ACAkNEA0gDgAJCQ4QDiAPAAoJDxAPIBAACwkQEBAgEQAEChEQESASAAUKEhASIBMABgoTEBMgFAAHChQQFCAVAAgKFRAVIBYACQoWEBYgFwAKChcQFyAYAAsKGBAYIBkABAsZEBkgGgAFCxoQGiAbAAYLGxAbIBwABwscEBwgHQAICx0QHSAeAAkLHhAeIB8ACgsfEB8gIAALCyAQICAhAAQMIRAhICIABQwiECIgIwAGDCMQIyAkAAcMJBAkICUACAwlECUgJgAJDCYQJiAnAAoMJxAnICgACwwoECggKQAEDSkQKSAqAAUNKhAqICsABg0rECsgLAAHDSwQLCAtAAgNLRAtIC4ACQ0uEC4gLwAKDS8QLyAwAAsNMBAwIDEABA4xEDEgMgAFDjIQMiAzAAYOMxAzIDQABw40EDQgNQAIDjUQNSA2AAkONhA2IDcACg43EDcgOAALDjgQOCA5AAQPORA5IDoABQ86EDogOwAGDzsQOyA8AAcPPBA8IAEICA89ED0gARAJDz4QPiABGAoPPxA/IAEgCw9AEEAgAGQEbmFtZQE9BQARX193YXNtX2NhbGxfY3RvcnMBBm1lbWNweQIHbWVtbW92ZQMKdW5jb21wcmVzcwQKcmVmaWxsX3RhZwcSAQAPX19zdGFja19wb2ludGVyCQoBAAcucm9kYXRhADIJcHJvZHVjZXJzAQxwcm9jZXNzZWQtYnkBDFVidW50dSBjbGFuZwsxNi4wLjYgKDE1KQAsD3RhcmdldF9mZWF0dXJlcwIrD211dGFibGUtZ2xvYmFscysIc2lnbi1leHQ=";
+  var mf = new Uint32Array([0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535, 131071, 262143, 524287, 1048575, 2097151, 4194303, 8388607, 16777215]), Ee = (_a2 = class {
+    constructor(t) {
+      this.buf_ = new Uint8Array(8224), this.input_ = t, this.buf_ptr_ = 0, this.val_ = 0, this.pos_ = 0, this.bit_pos_ = 0, this.bit_end_pos_ = 0, this.eos_ = 0, this.reset();
+    }
+    reset() {
+      this.buf_ptr_ = 0, this.val_ = 0, this.pos_ = 0, this.bit_pos_ = 0, this.bit_end_pos_ = 0, this.eos_ = 0, this.readMoreInput();
+      for (let t = 0; t < 4; t++) this.val_ |= this.buf_[this.pos_] << 8 * t, this.pos_++;
+      return this.bit_end_pos_ > 0;
+    }
+    readMoreInput() {
+      if (!(this.bit_end_pos_ > 256)) if (this.eos_) {
+        if (this.bit_pos_ > this.bit_end_pos_) throw new Error("Unexpected end of input " + this.bit_pos_ + " " + this.bit_end_pos_);
+      } else {
+        let t = this.buf_ptr_, n = this.input_.read(this.buf_, t, 4096);
+        if (n < 0) throw new Error("Unexpected end of input");
+        if (n < 4096) {
+          this.eos_ = 1;
+          for (let r = 0; r < 32; r++) this.buf_[t + n + r] = 0;
+        }
+        if (t === 0) {
+          for (let r = 0; r < 32; r++) this.buf_[8192 + r] = this.buf_[r];
+          this.buf_ptr_ = 4096;
+        } else this.buf_ptr_ = 0;
+        this.bit_end_pos_ += n << 3;
+      }
+    }
+    fillBitWindow() {
+      for (; this.bit_pos_ >= 8; ) this.val_ >>>= 8, this.val_ |= this.buf_[this.pos_ & 8191] << 24, this.pos_++, this.bit_pos_ = this.bit_pos_ - 8 >>> 0, this.bit_end_pos_ = this.bit_end_pos_ - 8 >>> 0;
+    }
+    readBits(t) {
+      32 - this.bit_pos_ < t && this.fillBitWindow();
+      let n = this.val_ >>> this.bit_pos_ & mf[t];
+      return this.bit_pos_ += t, n;
+    }
+  }, __publicField(_a2, "READ_SIZE", 4096), __publicField(_a2, "IBUF_MASK", 8191), _a2);
+  var yf = new Uint8Array([1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10, 11, 12, 13, 14, 15]), wf = new Uint16Array([256, 402, 436, 468, 500, 534, 566, 598, 630, 662, 694, 726, 758, 790, 822, 854, 886, 920, 952, 984, 1016, 1048, 1080]), M = class {
+    constructor(t, n) {
+      this.bits = t, this.value = n;
+    }
+  }, Ii = 16, $e = 15;
+  function Ei(e, t) {
+    let n = 1 << t - 1;
+    for (; e & n; ) n >>= 1;
+    return (e & n - 1) + n;
+  }
+  function Bi(e, t, n, r, i) {
+    do
+      r -= n, e[t + r] = new M(i.bits, i.value);
+    while (r > 0);
+  }
+  function If(e, t, n) {
+    let r = 1 << t - n;
+    for (; t < $e && (r -= e[t], !(r <= 0)); ) ++t, r <<= 1;
+    return t - n;
+  }
+  function xi(e, t, n, r, i) {
+    let o = t, s = new Int32Array($e + 1), f = new Int32Array($e + 1), c = new Int32Array(i);
+    for (let h = 0; h < i; h++) s[r[h]]++;
+    f[1] = 0;
+    for (let h = 1; h < $e; h++) f[h + 1] = f[h] + s[h];
+    for (let h = 0; h < i; h++) r[h] !== 0 && (c[f[r[h]]++] = h);
+    let a = n, u = 1 << a, l = u;
+    if (f[$e] === 1) {
+      for (let h = 0; h < l; ++h) e[t + h] = new M(0, c[0] & 65535);
+      return l;
+    }
+    let d = 0, A = 0;
+    for (let h = 1, y = 2; h <= n; ++h, y <<= 1) for (; s[h] > 0; --s[h]) {
+      let g = new M(h & 255, c[A++] & 65535);
+      Bi(e, t + d, y, u, g), d = Ei(d, h);
+    }
+    let p = l - 1, m = -1;
+    for (let h = n + 1, y = 2; h <= $e; ++h, y <<= 1) for (; s[h] > 0; --s[h]) {
+      (d & p) !== m && (t += u, a = If(s, h, n), u = 1 << a, l += u, m = d & p, e[o + m] = new M(a + n & 255, t - o - m & 65535));
+      let g = new M(h - n & 255, c[A++] & 65535);
+      Bi(e, t + (d >> n), y, u, g), d = Ei(d, h);
+    }
+    return l;
+  }
+  function et(e, t, n, r) {
+    let i = new Uint8Array(e);
+    r.readMoreInput();
+    let o = r.readBits(2);
+    if (o === 1) {
+      let f = e - 1, c = 0, a = new Int32Array(4), u = r.readBits(2) + 1;
+      for (; f; ) f >>= 1, c++;
+      for (let l = 0; l < u; l++) a[l] = r.readBits(c) % e, i[a[l]] = 2;
+      switch (i[a[0]] = 1, u) {
+        case 1:
+          break;
+        case 3:
+          if (a[0] === a[1] || a[0] === a[2] || a[1] === a[2]) throw new Error("[ReadHuffmanCode] invalid symbols");
+          break;
+        case 2:
+          if (a[0] === a[1]) throw new Error("[ReadHuffmanCode] invalid symbols");
+          i[a[1]] = 1;
+          break;
+        case 4:
+          if (a[0] === a[1] || a[0] === a[2] || a[0] === a[3] || a[1] === a[2] || a[1] === a[3] || a[2] === a[3]) throw new Error("[ReadHuffmanCode] invalid symbols");
+          r.readBits(1) ? (i[a[2]] = 3, i[a[3]] = 3) : i[a[0]] = 2;
+          break;
+      }
+    } else {
+      let f = new Uint8Array(18), c = 32, a = 0, u = [new M(2, 0), new M(2, 4), new M(2, 3), new M(3, 2), new M(2, 0), new M(2, 4), new M(2, 3), new M(4, 1), new M(2, 0), new M(2, 4), new M(2, 3), new M(3, 2), new M(2, 0), new M(2, 4), new M(2, 3), new M(4, 5)];
+      for (let l = o; l < 18 && c > 0; l++) {
+        let d = yf[l], A = 0;
+        r.fillBitWindow(), A += r.val_ >>> r.bit_pos_ & 15, r.bit_pos_ += u[A].bits;
+        let p = u[A].value;
+        f[d] = p, p !== 0 && (c -= 32 >> p, a++);
+      }
+      if (!(a === 1 || c === 0)) throw new Error("[ReadHuffmanCode] invalid num_codes or space");
+      Ef(f, e, i, r);
+    }
+    let s = xi(t, n, 8, i, e);
+    if (!s) throw new Error("brotli BuildHuffmanTable failed");
+    return s;
+  }
+  function xe(e, t, n) {
+    n.fillBitWindow(), t += n.val_ >>> n.bit_pos_ & 255;
+    let r = e[t].bits - 8;
+    return r > 0 && (n.bit_pos_ += 8, t += e[t].value, t += n.val_ >>> n.bit_pos_ & (1 << r) - 1), n.bit_pos_ += e[t].bits, e[t].value;
+  }
+  function Ef(e, t, n, r) {
+    let i = 0, o = 8, s = 0, f = 0, c = 32768, a = [];
+    for (let u = 0; u < 32; u++) a.push(new M(0, 0));
+    for (xi(a, 0, 5, e, 18); i < t && c > 0; ) {
+      let u = 0;
+      r.readMoreInput(), r.fillBitWindow(), u += r.val_ >>> r.bit_pos_ & 31, r.bit_pos_ += a[u].bits;
+      let l = a[u].value & 255;
+      if (l < Ii) s = 0, n[i++] = l, l !== 0 && (o = l, c -= 32768 >> l);
+      else {
+        let d = l - 14, A = 0;
+        l === Ii && (A = o), f !== A && (s = 0, f = A);
+        let p = s;
+        s > 0 && (s -= 2, s <<= d), s += r.readBits(d) + 3;
+        let m = s - p;
+        if (i + m > t) throw new Error("[ReadHuffmanCodeLengths] symbol + repeat_delta > num_symbols");
+        for (let h = 0; h < m; h++) n[i + h] = f;
+        i += m, f !== 0 && (c -= m << 15 - f);
+      }
+    }
+    if (c !== 0) throw new Error("[ReadHuffmanCodeLengths] space = " + c);
+    for (; i < t; i++) n[i] = 0;
+  }
+  var Be = class {
+    constructor(t, n) {
+      this.alphabet_size = t, this.num_htrees = n, this.codes = new Array(n + n * wf[t + 31 >>> 5]), this.htrees = new Uint32Array(n);
+    }
+    decode(t) {
+      let n = 0;
+      for (let r = 0; r < this.num_htrees; r++) this.htrees[r] = n, n += et(this.alphabet_size, this.codes, n, t);
+    }
+  };
+  function Gn([e, t]) {
+    return { offset: e, nbits: t };
+  }
+  var bi = [[1, 2], [5, 2], [9, 2], [13, 2], [17, 3], [25, 3], [33, 3], [41, 3], [49, 4], [65, 4], [81, 4], [97, 4], [113, 5], [145, 5], [177, 5], [209, 5], [241, 6], [305, 6], [369, 7], [497, 8], [753, 9], [1265, 10], [2289, 11], [4337, 12], [8433, 13], [16625, 24]].map(Gn), Li = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 1], [8, 1], [10, 2], [14, 2], [18, 3], [26, 3], [34, 4], [50, 4], [66, 5], [98, 5], [130, 6], [194, 7], [322, 8], [578, 9], [1090, 10], [2114, 12], [6210, 14], [22594, 24]].map(Gn), Ti = [[2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 1], [12, 1], [14, 2], [18, 2], [22, 3], [30, 3], [38, 4], [54, 4], [70, 5], [102, 5], [134, 6], [198, 7], [326, 8], [582, 9], [1094, 10], [2118, 24]].map(Gn), Ui = [0, 0, 8, 8, 0, 16, 8, 16, 16], Ci = [0, 8, 0, 8, 16, 0, 16, 8, 16];
+  var zn = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0]), Hn = new Uint8Array([0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0]);
+  function Si(e, t) {
+    let n = new Uint16Array(31);
+    for (let i = 0; i < 31; i++) n[i] = t += 1 << e[i - 1];
+    let r = new Int32Array(n[30]);
+    for (let i = 1; i < 30; i++) for (let o = n[i]; o < n[i + 1]; ++o) r[o] = o - n[i] << 5 | i;
+    return { base: n, rev: r };
+  }
+  var { base: Zn, rev: Bf } = Si(zn, 2);
+  Zn[28] = 258;
+  Bf[258] = 28;
+  var { base: _i } = Si(Hn, 0), Wn = new Uint16Array(32768);
+  for (let e = 0; e < 32768; e++) {
+    let t = (e & 43690) >> 1 | (e & 21845) << 1;
+    t = (t & 52428) >> 2 | (t & 13107) << 2, t = (t & 61680) >> 4 | (t & 3855) << 4, Wn[e] = ((t & 65280) >> 8 | (t & 255) << 8) >> 1;
+  }
+  function tt(e, t, n) {
+    let r = new Uint16Array(t);
+    for (let s = 0; s < e.length; s++) e[s] && ++r[e[s] - 1];
+    let i = new Uint16Array(t);
+    for (let s = 1; s < t; s++) i[s] = i[s - 1] + r[s - 1] << 1;
+    let o;
+    if (n) {
+      o = new Uint16Array(1 << t);
+      let s = 15 - t;
+      for (let f = 0; f < e.length; f++) if (e[f]) {
+        let c = f << 4 | e[f], a = t - e[f], u = i[e[f] - 1]++ << a;
+        for (let l = u | (1 << a) - 1; u <= l; u++) o[Wn[u] >> s] = c;
+      }
+    } else {
+      o = new Uint16Array(e.length);
+      for (let s = 0; s < e.length; s++) e[s] && (o[s] = Wn[i[e[s] - 1]++] >> 15 - e[s]);
+    }
+    return o;
+  }
+  var gt = new Uint8Array(288);
+  for (let e = 0; e < 144; e++) gt[e] = 8;
+  for (let e = 144; e < 256; e++) gt[e] = 9;
+  for (let e = 256; e < 280; e++) gt[e] = 7;
+  for (let e = 280; e < 288; e++) gt[e] = 8;
+  var Ri = new Uint8Array(32);
+  for (let e = 0; e < 32; e++) Ri[e] = 5;
+  var Ni = tt(gt, 9, 1), Oi = tt(Ri, 5, 1);
+  function jt(e, t, n, r, i, o, s) {
+    let f = n * 2, c = n, a = xe(t, n * 1080, s), u;
+    a === 0 ? u = i[f + (o[c] & 1)] : a === 1 ? u = i[f + (o[c] - 1 & 1)] + 1 : u = a - 2, u >= e && (u -= e), r[n] = u, i[f + (o[c] & 1)] = u, o[c]++;
+  }
+  function Pi(e) {
+    let t = { meta_block_length: 0, input_end: 0, is_uncompressed: 0, is_metadata: false };
+    if (t.input_end = e.readBits(1), t.input_end && e.readBits(1)) return t;
+    let n = e.readBits(2) + 4;
+    if (n === 7) {
+      if (t.is_metadata = true, e.readBits(1) !== 0) throw new Error("Invalid reserved bit");
+      let r = e.readBits(2);
+      if (r === 0) return t;
+      for (let i = 0; i < r; i++) {
+        let o = e.readBits(8);
+        if (i + 1 === r && r > 1 && o === 0) throw new Error("Invalid size byte");
+        t.meta_block_length |= o << i * 8;
+      }
+    } else for (let r = 0; r < n; r++) {
+      let i = e.readBits(4);
+      if (r + 1 === n && n > 4 && i === 0) throw new Error("Invalid size nibble");
+      t.meta_block_length |= i << r * 4;
+    }
+    return t.meta_block_length++, !t.input_end && !t.is_metadata && (t.is_uncompressed = e.readBits(1)), t;
+  }
+  function Fi(e, t, n, r, i, o) {
+    let s = i + 1, f = n & i, c = o.pos_ & Ee.IBUF_MASK;
+    if (t < 8 || o.bit_pos_ + (t << 3) < o.bit_end_pos_) {
+      for (; t-- > 0; ) o.readMoreInput(), r[f++] = o.readBits(8), f === s && (e.write(r, s), f = 0);
+      return;
+    }
+    if (o.bit_end_pos_ < 32) throw new Error("copyUncompressedBlockToOutput: br.bit_end_pos_ < 32");
+    for (; o.bit_pos_ < 32; ) r[f] = o.val_ >>> o.bit_pos_, o.bit_pos_ += 8, f++, t--;
+    let a = o.bit_end_pos_ - o.bit_pos_ >> 3;
+    if (c + a > Ee.IBUF_MASK) {
+      let u = Ee.IBUF_MASK + 1 - c;
+      for (let l = 0; l < u; l++) r[f + l] = o.buf_[c + l];
+      a -= u, f += u, t -= u, c = 0;
+    }
+    for (let u = 0; u < a; u++) r[f + u] = o.buf_[c + u];
+    if (f += a, t -= a, f >= s) {
+      e.write(r, s), f -= s;
+      for (let u = 0; u < f; u++) r[u] = r[s + u];
+    }
+    for (; f + t >= s; ) {
+      if (a = s - f, o.input_.read(r, f, a) < a) throw new Error("copyUncompressedBlockToOutput: not enough bytes");
+      e.write(r, s), t -= a, f = 0;
+    }
+    if (o.input_.read(r, f, t) < t) throw new Error("copyUncompressedBlockToOutput: not enough bytes");
+    o.reset();
+  }
+  function Jt(e) {
+    if (e.readBits(1)) {
+      let t = e.readBits(3);
+      return t === 0 ? 1 : e.readBits(t) + (1 << t);
+    }
+    return 0;
+  }
+  function Mi(e) {
+    if (e.readBits(1) === 0) return 16;
+    let t = e.readBits(3);
+    return t > 0 ? 17 + t : (t = e.readBits(3), t > 0 ? 8 + t : 17);
+  }
+  function Di(e) {
+    let t = e.bit_pos_ + 7 & -8;
+    return !e.readBits(t - e.bit_pos_);
+  }
+  function mt(e, t, n) {
+    let r = xe(e, t, n), { offset: i, nbits: o } = bi[r];
+    return i + n.readBits(o);
+  }
+  var Kn = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 12, 16, 12, 12, 20, 12, 16, 24, 28, 12, 12, 32, 12, 36, 12, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 32, 32, 24, 40, 28, 12, 12, 48, 52, 52, 52, 48, 52, 52, 52, 48, 52, 52, 52, 52, 52, 48, 52, 52, 52, 52, 52, 48, 52, 52, 52, 52, 52, 24, 12, 28, 12, 12, 12, 56, 60, 60, 60, 56, 60, 60, 60, 56, 60, 60, 60, 60, 60, 56, 60, 60, 60, 60, 60, 56, 60, 60, 60, 60, 60, 24, 12, 28, 12, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 56, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 26, 27, 27, 27, 27, 28, 28, 28, 28, 29, 29, 29, 29, 30, 30, 30, 30, 31, 31, 31, 31, 32, 32, 32, 32, 33, 33, 33, 33, 34, 34, 34, 34, 35, 35, 35, 35, 36, 36, 36, 36, 37, 37, 37, 37, 38, 38, 38, 38, 39, 39, 39, 39, 40, 40, 40, 40, 41, 41, 41, 41, 42, 42, 42, 42, 43, 43, 43, 43, 44, 44, 44, 44, 45, 45, 45, 45, 46, 46, 46, 46, 47, 47, 47, 47, 48, 48, 48, 48, 49, 49, 49, 49, 50, 50, 50, 50, 51, 51, 51, 51, 52, 52, 52, 52, 53, 53, 53, 53, 54, 54, 54, 54, 55, 55, 55, 55, 56, 56, 56, 56, 57, 57, 57, 57, 58, 58, 58, 58, 59, 59, 59, 59, 60, 60, 60, 60, 61, 61, 61, 61, 62, 62, 62, 62, 63, 63, 63, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), yt = new Uint16Array([1024, 1536, 1280, 1536, 0, 256, 768, 512]);
+  function jn(e, t) {
+    let n = 0;
+    t.readMoreInput();
+    let r = Jt(t) + 1, i = new Uint8Array(e);
+    if (r <= 1) return [r, i];
+    t.readBits(1) && (n = t.readBits(4) + 1);
+    let s = [];
+    for (let f = 0; f < 1080; f++) s[f] = new M(0, 0);
+    et(r + n, s, 0, t);
+    for (let f = 0; f < e; ) {
+      t.readMoreInput();
+      let c = xe(s, 0, t);
+      if (c === 0) i[f] = 0, f++;
+      else if (c <= n) {
+        let a = 1 + (1 << c) + t.readBits(c);
+        for (; --a; ) {
+          if (f >= e) throw new Error("[DecodeContextMap] i >= context_map_size");
+          i[f] = 0, f++;
+        }
+      } else i[f] = c - n, f++;
+    }
+    return t.readBits(1) && bf(i, e), [r, i];
+  }
+  function xf(e, t) {
+    let n = e[t];
+    for (let r = t; r; r--) e[r] = e[r - 1];
+    e[0] = n;
+  }
+  function bf(e, t) {
+    let n = new Uint8Array(256);
+    for (let r = 0; r < 256; r++) n[r] = r;
+    for (let r = 0; r < t; r++) {
+      let i = e[r];
+      e[r] = n[i], i && xf(n, i);
+    }
+  }
+  var Xt = class {
+    constructor(t) {
+      this.buffer = t, this.pos = 0;
+    }
+    read(t, n, r) {
+      this.pos + r > this.buffer.length && (r = this.buffer.length - this.pos);
+      for (let i = 0; i < r; i++) t[n + i] = this.buffer[this.pos + i];
+      return this.pos += r, r;
+    }
+  }, $t = class {
+    constructor(t) {
+      this.buffer = t, this.pos = 0;
+    }
+    write(t, n) {
+      if (this.pos + n > this.buffer.length) throw new Error("brotli output buffer is not large enough");
+      return this.buffer.set(t.subarray(0, n), this.pos), this.pos += n, n;
+    }
+  };
+  var Lf = new Uint8Array([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+  function ce(e, t, n) {
+    let r = t / 8 | 0;
+    return (e[r] | e[r + 1] << 8) >> (t & 7) & n;
+  }
+  function Jn(e, t) {
+    let n = t / 8 | 0;
+    return (e[n] | e[n + 1] << 8 | e[n + 2] << 16) >> (t & 7);
+  }
+  function vi(e) {
+    return (e + 7) / 8 | 0;
+  }
+  function Yi(e, t) {
+    if (e[t] !== 31 || e[t + 1] !== 139 || e[t + 2] !== 8) return t;
+    let n = e[t + 3];
+    t += 10, n & 4 && (t += (e[t] | e[t + 1] << 8) + 2);
+    for (let r = (n >> 3 & 1) + (n >> 4 & 1); r > 0; r -= +!e[t++]) ;
+    return t + (n & 2);
+  }
+  function wt(e, t, n = 0, r = 0) {
+    let i = t != null ? t : new Uint8Array(1024), o = e.length * 8;
+    function s(f) {
+      if (!t && f > i.length) {
+        let c = i;
+        i = new Uint8Array(Math.max(c.length * 2, f)), i.set(c);
+      }
+    }
+    for (s(r); n < e.length; ) {
+      let f = Yi(e, n), c = f > n;
+      if (c && f >= e.length - 8) throw new Error("unexpected EOF");
+      let a = f * 8, u = 0, l = 0, d = 0, A, p;
+      do {
+        if (!A) {
+          u = ce(e, a, 1);
+          let g = ce(e, a + 1, 3);
+          if (a += 3, g) if (g === 1) A = Ni, p = Oi, l = 9, d = 5;
+          else if (g === 2) {
+            let I = ce(e, a, 31) + 257, x = ce(e, a + 10, 15) + 4, B = I + ce(e, a + 5, 31) + 1;
+            a += 14;
+            let w = new Uint8Array(B), b = new Uint8Array(19);
+            for (let S = 0; S < x; ++S) b[Lf[S]] = ce(e, a + S * 3, 7);
+            a += x * 3;
+            let L = Math.max(...b), C = (1 << L) - 1, R = tt(b, L, 1);
+            for (let S = 0; S < B; ) {
+              let _ = R[ce(e, a, C)];
+              a += _ & 15;
+              let U = _ >> 4;
+              if (U < 16) w[S++] = U;
+              else {
+                let F = 0, Y = 0;
+                for (U === 16 ? (Y = 3 + ce(e, a, 3), a += 2, F = w[S - 1]) : U === 17 ? (Y = 3 + ce(e, a, 7), a += 3) : U === 18 && (Y = 11 + ce(e, a, 127), a += 7); Y--; ) w[S++] = F;
+              }
+            }
+            let O = w.subarray(0, I), P = w.subarray(I);
+            l = Math.max(...O), d = Math.max(...P), A = tt(O, l, 1), p = tt(P, d, 1);
+          } else throw new Error("invalid block type");
+          else {
+            let I = vi(a) + 4, x = e[I - 4] | e[I - 3] << 8, B = I + x;
+            if (B > e.length) throw new Error("unexpected EOF");
+            s(r + x), i.set(e.subarray(I, B), r), r += x, a = B * 8;
+            continue;
+          }
+          if (a > o) throw new Error("unexpected EOF");
+        }
+        let h = (1 << l) - 1, y = (1 << d) - 1;
+        for (; ; ) {
+          let g = A[Jn(e, a) & h], I = g >> 4;
+          if (a += g & 15, a > o) throw new Error("unexpected EOF");
+          if (!g) throw new Error("invalid length/literal");
+          if (I < 256) r >= i.length && s(r + 1), i[r++] = I;
+          else if (I === 256) {
+            A = void 0;
+            break;
+          } else {
+            let x = I - 254;
+            if (I > 264) {
+              let C = I - 257, R = zn[C];
+              x = ce(e, a, (1 << R) - 1) + Zn[C], a += R;
+            }
+            if (!p) throw new Error("invalid distance map");
+            let B = p[Jn(e, a) & y], w = B >> 4;
+            if (!B) throw new Error("invalid distance");
+            a += B & 15;
+            let b = _i[w];
+            if (w > 3) {
+              let C = Hn[w];
+              b += Jn(e, a) & (1 << C) - 1, a += C;
+            }
+            if (a > o) throw new Error("unexpected EOF");
+            let L = r + x;
+            if (r < b) throw new Error("unexpected dictionary case");
+            for (s(L); r < L; r++) i[r] = i[r - b];
+          }
+        }
+      } while (!u);
+      if (!c) break;
+      let m = vi(a) + 8;
+      if (m > e.length) throw new Error("unexpected EOF");
+      if (n = m, t && r >= i.length || Yi(e, n) === n) break;
+    }
+    return t ? i : i.subarray(0, r);
+  }
+  var Tf = `
 H4sIAAAAAAAAAzy96XIcx7Uu+tuI4DuU2meLxDbRAElNJgYHR0neGrgFyr7bPg5FdlV2dwHVVa3KKoBN
 SRHggIHgAFKcBc4zJQIgOGIggYjDF6D+kf8U56K6GxH3Ie73rYRsGRLQnZWVwxq+tXKtlYlf0V40GAZ+
 UQe6mBSU2+9GnvZUokw5GozCoGb8RLt+UouqOuxLTRL4/boYaz0Yxf2J3pfUtIqjAR0XIq8W4JdiFFcK
@@ -1011,352 +3424,2252 @@ CPLhefDGNiyegGM43mti1BG/TiFdxrtVu4I26ivp3SJGrfCh1B6iJfcSnACcJemVMkZHsJFrI0lnJdms
 s6lwLLwmV4gKR4seJzhMXhnZuy+b9Hd/G3B8zj0TLgY+ZDEEUnkHS7w8hj3Hkm3YGxzI0vvCc9qr2Egb
 MTkwg9sJOkT8/jQ3KmnzBOLJyS9wLo3ELR3NZZ75gRlhN8fndGHhOc1ZSa3T8F7PabYqsjMvqRWKVy/i
 YEruPHv9jvnYZxalzUMH9iWulTvIaLTXEa5ZX8xVa61fFraX9QCIAKg5bh8rVRiy7m8o4pJl5O0ogZ8d
-vmbCnCfH5TJKTBFva0O4Wl+l/Ix13xO6KCJPD5H51fete+aO/R8EyzZRoN8BAA==`,en;function Qi(){if(!en){en=new Uint8Array(122784);let e=atob(Tf),t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);wt(t,en)}return en}var T=0,ki=1,Uf=2,Cf=3,Sf=4,_f=5,Rf=6,Nf=7,Of=8,Vi=9,V=10,W=11,Xn=12,Pf=13,Ff=14,Mf=15,Df=16,vf=17,Yf=18,Qf=20,E=class{constructor(t,n,r){this.prefix=new Uint8Array(t.length),this.transform=n,this.suffix=new Uint8Array(r.length);for(let i=0;i<t.length;i++)this.prefix[i]=t.charCodeAt(i);for(let i=0;i<r.length;i++)this.suffix[i]=r.charCodeAt(i)}},tn=[new E("",T,""),new E("",T," "),new E(" ",T," "),new E("",Xn,""),new E("",V," "),new E("",T," the "),new E(" ",T,""),new E("s ",T," "),new E("",T," of "),new E("",V,""),new E("",T," and "),new E("",Pf,""),new E("",ki,""),new E(", ",T," "),new E("",T,", "),new E(" ",V," "),new E("",T," in "),new E("",T," to "),new E("e ",T," "),new E("",T,'"'),new E("",T,"."),new E("",T,'">'),new E("",T,`
-`),new E("",Cf,""),new E("",T,"]"),new E("",T," for "),new E("",Ff,""),new E("",Uf,""),new E("",T," a "),new E("",T," that "),new E(" ",V,""),new E("",T,". "),new E(".",T,""),new E(" ",T,", "),new E("",Mf,""),new E("",T," with "),new E("",T,"'"),new E("",T," from "),new E("",T," by "),new E("",Df,""),new E("",vf,""),new E(" the ",T,""),new E("",Sf,""),new E("",T,". The "),new E("",W,""),new E("",T," on "),new E("",T," as "),new E("",T," is "),new E("",Nf,""),new E("",ki,"ing "),new E("",T,`
-	`),new E("",T,":"),new E(" ",T,". "),new E("",T,"ed "),new E("",Qf,""),new E("",Yf,""),new E("",Rf,""),new E("",T,"("),new E("",V,", "),new E("",Of,""),new E("",T," at "),new E("",T,"ly "),new E(" the ",T," of "),new E("",_f,""),new E("",Vi,""),new E(" ",V,", "),new E("",V,'"'),new E(".",T,"("),new E("",W," "),new E("",V,'">'),new E("",T,'="'),new E(" ",T,"."),new E(".com/",T,""),new E(" the ",T," of the "),new E("",V,"'"),new E("",T,". This "),new E("",T,","),new E(".",T," "),new E("",V,"("),new E("",V,"."),new E("",T," not "),new E(" ",T,'="'),new E("",T,"er "),new E(" ",W," "),new E("",T,"al "),new E(" ",W,""),new E("",T,"='"),new E("",W,'"'),new E("",V,". "),new E(" ",T,"("),new E("",T,"ful "),new E(" ",V,". "),new E("",T,"ive "),new E("",T,"less "),new E("",W,"'"),new E("",T,"est "),new E(" ",V,"."),new E("",W,'">'),new E(" ",T,"='"),new E("",V,","),new E("",T,"ize "),new E("",W,"."),new E("\xC2\xA0",T,""),new E(" ",T,","),new E("",V,'="'),new E("",W,'="'),new E("",T,"ous "),new E("",W,", "),new E("",V,"='"),new E(" ",V,","),new E(" ",W,'="'),new E(" ",W,", "),new E("",W,","),new E("",W,"("),new E("",W,". "),new E(" ",W,"."),new E("",W,"='"),new E(" ",W,". "),new E(" ",V,'="'),new E(" ",W,"='"),new E(" ",V,"='")],Gi=tn.length;function qi(e,t){return e[t]<192?(e[t]>=97&&e[t]<=122&&(e[t]^=32),1):e[t]<224?(e[t+1]^=32,2):(e[t+2]^=5,3)}function Wi(e,t,n,r,i){let o=Qi(),{prefix:s}=tn[i],{suffix:f}=tn[i],c=tn[i].transform,a=c<Xn?0:c-(Xn-1),u=t;a>r&&(a=r);let l=0;for(;l<s.length;)e[t++]=s[l++];n+=a,r-=a,c<=Vi&&(r-=c);for(let p=0;p<r;p++)e[t++]=o[n+p];let d=t-r;if(c===V)qi(e,d);else if(c===W)for(;r>0;){let p=qi(e,d);d+=p,r-=p}let A=0;for(;A<f.length;)e[t++]=f[A++];return t-u}var kf=256,qf=704,Vf=26,zi=6,Hi=2,$n=16,Gf=new Uint8Array([3,2,1,0,3,3,3,3,3,3,2,2,2,2,2,2]),Wf=new Int8Array([0,0,0,0,-1,1,-2,2,-3,3,-1,1,-2,2,-3,3]),zf=new Uint32Array([0,0,0,0,0,4096,9216,21504,35840,44032,53248,63488,74752,87040,93696,100864,104704,106752,108928,113536,115968,118528,119872,121280,122016]),Hf=new Uint8Array([0,0,0,0,10,10,11,11,10,10,10,10,10,9,9,8,7,7,8,7,7,6,6,5,5]),Zf=4,Zi=24;function er(e,t){let n=new Uint8Array(t),r=new Xt(e),i=new $t(n);return Kf(r,i),n}function Kf(e,t){let n=0,r=0,i=0,o=[16,15,11,4],s=0,f=[new Be(0,0),new Be(0,0),new Be(0,0)],c=128+Ee.READ_SIZE,a=new Ee(e),u=Mi(a),l=(1<<u)-16,d=1<<u,A=d-1,p=new Uint8Array(d+c+Zi),m=d,h=[],y=[];for(let g=0;g<3*1080;g++)h[g]=new M(0,0),y[g]=new M(0,0);for(;!r;){let g=[268435456,268435456,268435456],I=[0],x=[1,1,1],B=[0,1,0,1,0,1],w=[0];for(let N=0;N<3;N++)f[N].codes=[],f[N].htrees=new Uint32Array;a.readMoreInput();let b=Pi(a),L=b.meta_block_length;if(n+L>t.buffer.length){let N=new Uint8Array(n+L);N.set(t.buffer),t.buffer=N}if(r=b.input_end,b.is_metadata){for(Di(a);L>0;--L)a.readMoreInput(),a.readBits(8);continue}if(L===0)continue;if(b.is_uncompressed){a.bit_pos_=a.bit_pos_+7&-8,Fi(t,L,n,p,A,a),n+=L;continue}for(let N=0;N<3;N++)x[N]=Jt(a)+1,x[N]>=2&&(et(x[N]+2,h,N*1080,a),et(Vf,y,N*1080,a),g[N]=mt(y,N*1080,a),w[N]=1);a.readMoreInput();let C=a.readBits(2),R=$n+(a.readBits(4)<<C),O=(1<<C)-1,P=R+(48<<C),S=new Uint8Array(x[0]);for(let N=0;N<x[0];N++)a.readMoreInput(),S[N]=a.readBits(2)<<1;let[_,U]=jn(x[0]<<zi,a),[F,Y]=jn(x[2]<<Hi,a);f[0]=new Be(kf,_),f[1]=new Be(qf,x[1]),f[2]=new Be(P,F);for(let N=0;N<3;++N)f[N].decode(a);let H=0,D=0,k=S[I[0]],fe=yt[k],te=yt[k+1],le=f[1].htrees[0];for(;L>0;){let N;a.readMoreInput(),g[1]===0&&(jt(x[1],h,1,I,B,w,a),g[1]=mt(y,1080,a),le=f[1].htrees[I[1]]),g[1]--;let J=xe(f[1].codes,le,a),ee=J>>6;ee>=2?(ee-=2,N=-1):N=0;let X=Ui[ee]+(J>>3&7),ne=Li[X],v=ne.offset+a.readBits(ne.nbits),K=Ci[ee]+(J&7),$=Ti[K],Q=$.offset+a.readBits($.nbits),ae=p[n-1&A],Oe=p[n-2&A];for(let re=0;re<v;re++){a.readMoreInput(),g[0]===0&&(jt(x[0],h,0,I,B,w,a),g[0]=mt(y,0,a),H=I[0]<<zi,k=S[I[0]],fe=yt[k],te=yt[k+1]);let he=Kn[fe+ae]|Kn[te+Oe],ge=U[H+he];g[0]--,Oe=ae,ae=xe(f[0].codes,f[0].htrees[ge],a),p[n&A]=ae,(n&A)===A&&t.write(p,d),n++}if(L-=v,L<=0)break;if(N<0){a.readMoreInput(),g[2]===0&&(jt(x[2],h,2,I,B,w,a),g[2]=mt(y,2*1080,a),D=I[2]<<Hi),g[2]--;let re=(Q>4?3:Q-2)&255,he=Y[D+re];if(N=xe(f[2].codes,f[2].htrees[he],a),N>=R){N-=R;let ge=N&O;N>>=C;let Le=(N>>1)+1,me=(2+(N&1)<<Le)-4;N=R+(me+a.readBits(Le)<<C)+ge}}let ue=jf(N,o,s);if(ue<0)throw new Error("[BrotliDecompress] invalid distance");n<l&&i!==l?i=n:i=l;let Pe=n&A;if(ue>i)if(Q>=Zf&&Q<=Zi){let re=zf[Q],he=ue-i-1,ge=Hf[Q],Le=(1<<ge)-1,me=he&Le,Er=he>>ge;if(re+=me*Q,Er<Gi){let An=Wi(p,Pe,re,Q,Er);if(Pe+=An,n+=An,L-=An,Pe>=m){t.write(p,d);for(let Tt=0;Tt<Pe-m;Tt++)p[Tt]=p[m+Tt]}}else throw new Error("Invalid backward reference")}else throw new Error("Invalid backward reference");else{if(N>0&&(o[s&3]=ue,s++),Q>L)throw new Error("Invalid backward reference");for(let re=0;re<Q;re++)p[n&A]=p[n-ue&A],(n&A)===A&&t.write(p,d),n++,L--}}n&=1073741823}t.write(p,n&A)}function jf(e,t,n){return e<$n?(n+=Gf[e],n&=3,t[n]+Wf[e]):e-$n+1}function nr(e,t){let n=new Uint8Array(t);try{let r=0,i=0;for(;r<e.length-8;){let o=e[r++]<<24|e[r++]<<16|e[r++]<<8|e[r++],s=e[r++]<<24|e[r++]<<16|e[r++]<<8|e[r++];if(e.length-r<s)throw new Error("lz4 not hadoop");if(n.length<o)throw new Error("lz4 not hadoop");if(tr(e.subarray(r,r+s),n,i)!==o)throw new Error("lz4 not hadoop");if(r+=s,i+=o,r===e.length)return n}if(r<e.length)throw new Error("lz4 not hadoop")}catch(r){if(r instanceof Error&&r.message!=="lz4 not hadoop")throw r;tr(e,n,0)}return n}function rr(e,t){let n=new Uint8Array(t);return tr(e,n,0),n}function tr(e,t,n){let r=n;for(let i=0;i<e.length;){let o=e[i++],s=o>>4;if(s){let d=s+240;for(;d===255;)s+=d=e[i++];t.set(e.subarray(i,i+s),r),r+=s,i+=s}if(i>=e.length)return r-n;let f=e[i++]|e[i++]<<8;if(!f||f>r)throw new Error(`lz4 offset out of range ${f}`);let c=o&15,a=c+240;for(;a===255;)c+=a=e[i++];c+=4;let u=r-f,l=r+c;for(;r<l;)t[r++]=t[u++]}return r-n}var ir={SNAPPY:Vn(),GZIP:(e,t)=>wt(e,new Uint8Array(t)),BROTLI:er,ZSTD:e=>wi(e),LZ4:nr,LZ4_RAW:rr};var z=class{constructor(t=1024){this.buffer=new ArrayBuffer(t),this.view=new DataView(this.buffer),this.offset=0,this.index=0}ensure(t){if(this.index+t>this.buffer.byteLength){let n=Math.max(this.buffer.byteLength*2,this.index+t),r=new ArrayBuffer(n);new Uint8Array(r).set(new Uint8Array(this.buffer)),this.buffer=r,this.view=new DataView(this.buffer)}}finish(){}getBuffer(){return this.buffer.slice(0,this.index)}getBytes(){return new Uint8Array(this.buffer,0,this.index)}appendUint8(t){this.ensure(1),this.view.setUint8(this.index,t),this.offset++,this.index++}appendUint32(t){this.ensure(4),this.view.setUint32(this.index,t,!0),this.offset+=4,this.index+=4}appendInt32(t){this.ensure(4),this.view.setInt32(this.index,t,!0),this.offset+=4,this.index+=4}appendInt64(t){this.ensure(8),this.view.setBigInt64(this.index,BigInt(t),!0),this.offset+=8,this.index+=8}appendFloat32(t){this.ensure(4),this.view.setFloat32(this.index,t,!0),this.offset+=4,this.index+=4}appendFloat64(t){this.ensure(8),this.view.setFloat64(this.index,t,!0),this.offset+=8,this.index+=8}appendBuffer(t){this.appendBytes(new Uint8Array(t))}appendBytes(t){this.ensure(t.length),new Uint8Array(this.buffer,this.index,t.length).set(t),this.offset+=t.length,this.index+=t.length}appendVarInt(t){for(;;)if((t&-128)===0){this.appendUint8(t);return}else this.appendUint8(t&127|128),t>>>=7}appendVarBigInt(t){for(;;)if((t&~0x7fn)===0n){this.appendUint8(Number(t));return}else this.appendUint8(Number(t&0x7fn|0x80n)),t>>=7n}appendZigZag(t){typeof t=="number"?this.appendVarInt(t<<1^t>>31):this.appendVarBigInt(t<<1n^t>>63n)}};var nt=class{constructor(t){this.fields=t}};function be(e,t){or(e,12,t)}function or(e,t,n){if(t!==1&&t!==2)if(t===3&&typeof n=="number")e.appendUint8(n);else if(t===5&&typeof n=="number")e.appendZigZag(n);else if(t===6&&typeof n=="bigint")e.appendZigZag(n);else if(t===7&&typeof n=="number")e.appendFloat64(n);else if(t===8&&typeof n=="string"){let r=new TextEncoder().encode(n);e.appendVarInt(r.length),e.appendBytes(r)}else if(t===8&&n instanceof Uint8Array)e.appendVarInt(n.byteLength),e.appendBytes(n);else if(t===9&&Array.isArray(n)){let r=Jf(n);if(n.length>14?(e.appendUint8(240|r),e.appendVarInt(n.length)):e.appendUint8(n.length<<4|r),r===2)for(let i of n)e.appendUint8(i?1:0);else for(let i of n)or(e,r,i)}else if(t===12&&n instanceof nt){let r=0;for(let[i,o,s]of n.fields)s!==void 0&&(r=Ki(e,r,i,o,s));e.appendUint8(0)}else if(t===12&&typeof n=="object"){let r=0;for(let[i,o]of Object.entries(n)){if(o===void 0)continue;let s=parseInt(i.replace(/^field_/,""),10);if(Number.isNaN(s))throw new Error(`thrift invalid field name: ${i}. Expected "field_###"`);let f=ji(o);r=Ki(e,r,s,f,o)}e.appendUint8(0)}else throw new Error(`thrift invalid type ${t} for value ${n}`)}function Ki(e,t,n,r,i){let o=n-t;if(o<=0)throw new Error(`thrift non-monotonic field id: fid=${n}, lastFid=${t}`);return o>15?(e.appendUint8(r),e.appendZigZag(n)):e.appendUint8(o<<4|r),or(e,r,i),n}function ji(e){if(e===!0)return 1;if(e===!1)return 2;if(Number.isInteger(e))return 5;if(typeof e=="number")return 7;if(typeof e=="bigint")return 6;if(typeof e=="string"||e instanceof Uint8Array)return 8;if(Array.isArray(e))return 9;if(e&&typeof e=="object")return 12;throw new Error(`Cannot determine thrift compact type for: ${e}`)}function Jf(e){let t=0;for(let n of e){let r=ji(n);if(r===1&&(r=2),t||(t=r),t===7&&r===5&&(r=7),t===5&&r===7&&(t=7),r!==t)throw new Error(`thrift invalid type for list element: ${n} (expected type ${t})`)}return t??3}var Xf=new Uint32Array([1203114875,1150766481,2284105051,2729912477,1884591559,770785867,2667333959,1550580529]),Xi=32,Ji=128*1024*1024;function $f(e,t){return Number((e>>32n)*BigInt(t)>>32n)}function ea(e){let t=new Uint32Array(8),n=Number(e&0xffffffffn)|0;for(let r=0;r<8;r++)t[r]=1<<(Math.imul(n,Xf[r])>>>27);return t}function ta(e,t){let n=$f(t,e.length>>3)<<3,r=ea(t);for(let i=0;i<8;i++)e[n+i]|=r[i]}function na(e){let t=1;for(;t<e;)t<<=1;return t}function ra(e,t){if(!(t>0&&t<1))throw new Error(`bloom filter fpp must be in (0, 1), got ${t}`);if(!(e>=0))throw new Error(`bloom filter ndv must be >= 0, got ${e}`);let n=-8*e/Math.log(1-t**(1/8)),r=Math.ceil(n/8);return r<=Ji?na(Math.max(r,Xi)):Ji}var nn=class{constructor(t,{fpp:n=.01,maxBytes:r=1024*1024}={}){this.element=t,this.fpp=n,this.maxBytes=r,this.hashes=new Set,this.skipped=0}insert(t){if(t==null)return;let n=ct(t,this.element);if(n===void 0){this.skipped++;return}this.hashes.add(n)}finalize(){if(this.skipped>0||this.hashes.size===0)return;let t=ra(this.hashes.size,this.fpp);for(;t>this.maxBytes&&t>Xi;)t>>=1;if(t>this.maxBytes)return;let n=new Uint32Array(t>>2);for(let r of this.hashes)ta(n,r);return n}};function ia(e,t){if(t.length%8!==0)throw new Error(`bloom filter block count must be a multiple of 8 uint32 words, got ${t.length}`);be(e,{field_1:t.byteLength,field_2:{field_1:{}},field_3:{field_1:{}},field_4:{field_1:{}}});for(let n=0;n<t.length;n++)e.appendUint32(t[n])}function $i(e,t){for(let{chunk:n,bloomFilter:r}of t){if(!r||!n.meta_data)continue;let i=e.offset;ia(e,r),n.meta_data.bloom_filter_offset=BigInt(i),n.meta_data.bloom_filter_length=e.offset-i}}var to=10,It=1<<to,oa=256,sa=32,fa=8,aa=5,sr=[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e16,1e17,1e18],fr=[1,.1,.01,.001,1e-4,1e-5,1e-6,1e-7,1e-8,1e-9,1e-10,1e-11,1e-12,1e-13,1e-14,1e-15,1e-16,1e-17,1e-18],ca=sr.slice(0,11).map(Math.fround),la=fr.slice(0,11).map(Math.fround),rn=2**32,eo=2**63;function no(e,t,n){let r;if(n==="FLOAT")r=t instanceof Float32Array?t:Float32Array.from(t);else if(n==="DOUBLE")r=t instanceof Float64Array?t:Float64Array.from(t);else throw new Error(`ALP encoding unsupported type: ${n}`);let i=Math.ceil(r.length/It),o=da(r,i),s=[];for(let c=0;c<i;c++){let a=new z;ua(a,r.subarray(c*It,(c+1)*It),o),s.push(a.getBytes())}e.appendUint8(0),e.appendUint8(0),e.appendUint8(to),e.appendInt32(r.length);let f=i*4;for(let c of s)e.appendUint32(f),f+=c.length;for(let c of s)e.appendBytes(c)}function ua(e,t,n){let r=t instanceof Float32Array,[i,o]=n.length===1?n[0]:io(t,n,oa),s=new Float64Array(t.length),f=[],c;for(let p=0;p<t.length;p++){let m=ro(t[p],i,o,r);m===void 0?f.push(p):(s[p]=m,c??=m)}for(let p of f)s[p]=c??0;let a=1/0,u=-1/0;for(let p of s)p<a&&(a=p),p>u&&(u=p);let l=Math.min(ar(u-a),64);e.appendUint8(i),e.appendUint8(o),e.appendUint8(f.length&255),e.appendUint8(f.length>>8),r?e.appendInt32(a):e.appendInt64(BigInt(a)),e.appendUint8(l),pa(e,s,a,l);for(let p of f)e.appendUint8(p&255),e.appendUint8(p>>8);let d=t.BYTES_PER_ELEMENT,A=new Uint8Array(t.buffer,t.byteOffset,t.byteLength);for(let p of f)e.appendBytes(A.subarray(p*d,(p+1)*d))}function ro(e,t,n,r){if(!Number.isFinite(e)||Object.is(e,-0))return;let i=Math.round(e*sr[t]*fr[n]);if(r){if(i<-2147483648||i>2147483647)return;if(Math.fround(Math.fround(Math.fround(i)*ca[n])*la[t])===e)return i}else{if(i<-eo||i>=eo)return;if(i*sr[n]*fr[t]===e)return i}}function da(e,t){let n=e instanceof Float32Array?10:18,r=[];for(let s=0;s<=n;s++)for(let f=0;f<=s;f++)r.push([s,f]);let i=new Map,o=Math.min(fa,t);for(let s=0;s<o;s++){let f=Math.floor(s*t/o),c=io(e.subarray(f*It,(f+1)*It),r,sa);i.set(c,(i.get(c)??0)+1)}return[...i.entries()].sort((s,f)=>f[1]-s[1]).slice(0,aa).map(([s])=>s)}function io(e,t,n){let r=e instanceof Float32Array,i=Math.min(n,e.length),o=e.length/i,s=(2+e.BYTES_PER_ELEMENT)*8,f=t[0],c=1/0;for(let a of t){let[u,l]=a,d=0,A=1/0,p=-1/0;for(let y=0;y<i;y++){let g=ro(e[Math.floor(y*o)],u,l,r);g===void 0?d++:(g<A&&(A=g),g>p&&(p=g))}let m=p>A?ar(p-A):0,h=i*m+d*s;h<c&&(c=h,f=a)}return f}function ar(e){return e<rn?32-Math.clz32(e):32+ar(Math.floor(e/rn))}function pa(e,t,n,r){if(!r)return;let i=0,o=0;function s(a,u){for(;u>0;){let l=Math.min(8-o,u);i|=(a&(1<<l)-1)<<o,a>>>=l,o+=l,u-=l,o===8&&(e.appendUint8(i),i=0,o=0)}}let f=Math.min(r,32),c=r-f;for(let a of t){let u=a-n;if(Number.isSafeInteger(u))s(u%rn,f),c&&s(Math.floor(u/rn),c);else{let l=BigInt(a)-BigInt(n);s(Number(l&0xffffffffn),f),s(Number(l>>32n),c)}}o&&e.appendUint8(i)}function Ye(e,t,n){if(t.length===0){e.appendVarInt(128),e.appendVarInt(4),e.appendVarInt(0),e.appendVarInt(0);return}if(typeof t[0]!="number"&&typeof t[0]!="bigint")throw new Error("deltaBinaryPack only supports number or bigint arrays");Aa(t)?ha(e,t,n==="INT32"):ga(e,t,n==="INT32"?32:64)}function Aa(e){if(e instanceof Int32Array)return!0;for(let t=0;t<e.length;t++){let n=e[t];if(typeof n!="number"||n!==(n|0))return!1}return!0}function ha(e,t,n){let r=t.length;e.appendVarInt(128),e.appendVarInt(4),e.appendVarInt(r),cr(e,t[0]);let i=[],o=new Float64Array(128),s=new Uint8Array(4),f=1;for(;f<r;){let c=Math.min(f+128,r),a=c-f,u=n?t[f]-t[f-1]|0:t[f]-t[f-1],l=t[f],d=f+1;for(;d<c;){let p=t[d];if((n?p-l|0:p-l)!==u)break;l=p,d++}if(d===c){cr(e,u),e.appendUint32(0),f=c;continue}let A=u;o[0]=A;for(let p=1;p<a;p++){let m=n?t[f+p]-t[f+p-1]|0:t[f+p]-t[f+p-1];o[p]=m,m<A&&(A=m)}cr(e,A);for(let p=0;p<4;p++){let m=p*32,h=Math.min(m+32,a),y=0;for(let g=m;g<h;g++){let I=o[g]-A;I>y&&(y=I)}s[p]=ma(y)}e.appendBytes(s);for(let p=0;p<4;p++){let m=s[p];if(m===0)continue;let h=p*32,y=Math.min(h+32,a),g=i[m]??=new Uint8Array(m*4),I=0,x=0,B=0;if(m<=25)for(let w=0;w<32;w++){let b=h+w<y?o[h+w]-A:0;for(x|=b<<B,B+=m;B>=8;)g[I++]=x&255,x>>>=8,B-=8}else for(let w=0;w<32;w++){let b=h+w<y?o[h+w]-A:0;for(x+=b*2**B,B+=m;B>=8;)g[I++]=x%256,x=Math.floor(x/256),B-=8}e.appendBytes(g)}f=c}}function ga(e,t,n){let r=t.length;e.appendVarInt(128),e.appendVarInt(4),e.appendVarInt(r),e.appendZigZag(BigInt.asIntN(n,BigInt(t[0])));let i=new BigInt64Array(128),o=new Uint8Array(4),s=1;for(;s<r;){let f=Math.min(s+128,r),c=f-s,a=0n;for(let u=0;u<c;u++){i[u]=BigInt(t[s+u])-BigInt(t[s+u-1]),n===32&&(i[u]=BigInt.asIntN(32,i[u]));let l=i[u];(u===0||l<a)&&(a=l)}e.appendZigZag(a);for(let u=0;u<4;u++){let l=u*32,d=Math.min(l+32,c),A=0n;for(let p=l;p<d;p++){let m=i[p]-a;m>A&&(A=m)}o[u]=ya(A)}e.appendBytes(o);for(let u=0;u<4;u++){let l=o[u];if(l===0)continue;let d=u*32,A=Math.min(d+32,c),p=0n,m=0;for(let h=0;h<32;h++){let y=d+h<A?i[d+h]-a:0n;for(p|=y<<BigInt(m),m+=l;m>=8;)e.appendUint8(Number(p&0xffn)),p>>=8n,m-=8}}s=f}}function cr(e,t){let n=t<0?-t*2-1:t*2;for(;n>=128;)e.appendUint8(n%128+128),n=Math.floor(n/128);e.appendUint8(n)}function ma(e){return e===0?0:e>4294967295?33:32-Math.clz32(e)}function oo(e,t){let n=new Int32Array(t.length);for(let r=0;r<t.length;r++){let i=t[r];if(!(i instanceof Uint8Array))throw new Error("deltaLengthByteArray expects Uint8Array values");n[r]=i.length}Ye(e,n,"INT32");for(let r of t)e.appendBytes(r)}function so(e,t){if(t.length===0){Ye(e,[],"INT32"),Ye(e,[],"INT32");return}let n=new Int32Array(t.length),r=new Int32Array(t.length),i=t[0];if(!(i instanceof Uint8Array))throw new Error("deltaByteArray expects Uint8Array values");n[0]=0,r[0]=i.length;for(let o=1;o<t.length;o++){let s=t[o-1],f=t[o],c;if(f===s)c=f.length;else{if(!(f instanceof Uint8Array))throw new Error("deltaByteArray expects Uint8Array values");c=0;let a=Math.min(s.length,f.length);for(;c<a&&s[c]===f[c];)c++}n[o]=c,r[o]=f.length-c}Ye(e,n,"INT32"),Ye(e,r,"INT32");for(let o=0;o<t.length;o++)r[o]>0&&e.appendBytes(t[o].subarray(n[o]))}function ya(e){if(e===0n)return 0;let t=0;for(;e>0n;)t++,e>>=1n;return t}function Et(e,t,n){let r=e.offset,i=0,o=0,s=0;for(;s<t.length;){let f=1,c=t[s];for(;s+f<t.length&&t[s+f]===c;)f++;f>=8?(i&&(fo(e,t,o,i,n),i=0),wa(e,c,f,n),s+=f):(i===0&&(o=s),i++,s+=8)}return i&&fo(e,t,o,i,n),e.offset-r}function wa(e,t,n,r){e.appendVarInt(n<<1);let i=r+7>>3;for(let o=0;o<i;o++)e.appendUint8(t>>(o<<3)&255)}function fo(e,t,n,r,i){if(e.appendVarInt(r<<1|1),i===0)return;let o=(1<<i)-1,s=0,f=0,c=r*8;for(let a=0;a<c;a++){let u=n+a,l=u<t.length?t[u]&o:0;for(s|=l<<f,f+=i;f>=8;)e.appendUint8(s&255),s>>>=8,f-=8}f>0&&e.appendUint8(s&255)}function on(e,t,n,r){if(n==="BOOLEAN")Ia(e,t);else if(n==="INT32")Ea(e,t);else if(n==="INT64")Ba(e,t);else if(n==="FLOAT")xa(e,t);else if(n==="DOUBLE")ba(e,t);else if(n==="BYTE_ARRAY")La(e,t);else if(n==="FIXED_LEN_BYTE_ARRAY"){if(!r)throw new Error("parquet FIXED_LEN_BYTE_ARRAY expected type_length");Ta(e,t,r)}else throw new Error(`parquet unsupported type: ${n}`)}function Ia(e,t){let n=0;for(let r=0;r<t.length;r++){let i=t[r];if(typeof i!="boolean")throw new Error("parquet expected boolean value, got "+i);let o=r%8;i&&(n|=1<<o),o===7&&(e.appendUint8(n),n=0)}t.length%8&&e.appendUint8(n)}function Ea(e,t){for(let n of t){if(!Number.isSafeInteger(n))throw new Error("parquet expected integer value, got "+n);if(n<-2147483648||n>2147483647)throw new Error("parquet expected int32 value, got "+n);e.appendInt32(n)}}function Ba(e,t){for(let n of t){if(typeof n!="bigint")throw new Error("parquet expected bigint value, got "+n);e.appendInt64(n)}}function xa(e,t){for(let n of t){if(typeof n!="number")throw new Error("parquet expected number value, got "+n);e.appendFloat32(n)}}function ba(e,t){for(let n of t){if(typeof n!="number")throw new Error("parquet expected number value, got "+n);e.appendFloat64(n)}}function La(e,t){for(let n of t){let r=n;if(typeof r=="string"&&(r=new TextEncoder().encode(n)),!(r instanceof Uint8Array))throw new Error("parquet expected Uint8Array value, got "+typeof r);e.appendUint32(r.length),e.appendBytes(r)}}function Ta(e,t,n){for(let r of t){if(!(r instanceof Uint8Array))throw new Error("parquet expected Uint8Array value, got "+typeof r);if(r.length!==n)throw new Error(`parquet expected Uint8Array of length ${n}`);e.appendBytes(r)}}var lo=new TextEncoder,uo=-(2n**63n),po=2n**63n-1n,Ua=new Uint8Array([0]),Ca=new Set(["value","typed_value"]),Sa=new Map,_a=pr([]);function Ao(e,t,n){if(n?.required){for(let c=0;c<e.length;c++)if(e[c]===void 0)throw new Error(`required variant column ${n.name} has undefined value at index ${c}`)}let r=[],i=t&&Re(t);if(i){let c=new Map;return e.map(a=>{if(a===void 0)return null;let u=new Set;sn(a,u);let{metadata:l,keyIndex:d}=Ra(u,c);return{metadata:l,...lr(a,i,d,!0,r)}})}let o=Fa(e),s=pr(o),f=new Map;for(let c=0;c<o.length;c++)f.set(o[c],c);return e.map(c=>c===void 0?null:{metadata:s,value:Qe(c,f,r)})}function lr(e,t,n,r,i){if(e==null)return{value:Ua,typed_value:null};if(Array.isArray(t)){if(!Array.isArray(e))return{value:Qe(e,n,i),typed_value:null};let o=t[0];return{value:null,typed_value:e.map(s=>lr(s,o,n,!1,i))}}if(typeof t=="object"){if(typeof e!="object"||Array.isArray(e)||e instanceof Date||e instanceof Uint8Array)return{value:Qe(e,n,i),typed_value:null};let o={},s=!1;for(let l of Object.keys(e))l in t||e[l]===void 0||(o[l]=e[l],s=!0);if(s&&!r)return{value:Qe(e,n,i),typed_value:null};let f=Object.keys(t);if(f.some(l=>(!Object.prototype.hasOwnProperty.call(e,l)||e[l]===void 0)&&n.has(l)))return{value:Qe(e,n,i),typed_value:null};let a={};for(let l of f)!Object.prototype.hasOwnProperty.call(e,l)||e[l]===void 0||(a[l]=lr(e[l],t[l],n,!1,i));return{value:s?Qe(o,n,i):null,typed_value:a}}return Na(e,t)?{value:null,typed_value:e}:{value:Qe(e,n,i),typed_value:null}}function Ra(e,t){if(e.size===0)return{metadata:_a,keyIndex:Sa};let n=[...e].sort(),r=n.join("\0"),i=t.get(r);if(i)return i;let o=pr(n),s=new Map;for(let c=0;c<n.length;c++)s.set(n[c],c);let f={metadata:o,keyIndex:s};return t.set(r,f),f}function Na(e,t){if(e==null)return!1;switch(t){case"BOOLEAN":return typeof e=="boolean";case"INT32":return typeof e=="number"&&Number.isInteger(e)&&e>=-2147483648&&e<=2147483647;case"INT64":return typeof e=="bigint"&&e>=uo&&e<=po;case"FLOAT":return typeof e=="number";case"DOUBLE":return typeof e=="number";case"STRING":return typeof e=="string";case"TIMESTAMP":return e instanceof Date;default:return!1}}var ao=3,Oa=256;function ho(e){let t=dr(e,0);if(t===void 0||typeof t!="object")return;let n=Re(t);if(!(n===void 0||ur(n)>Oa))return n}function ur(e){if(Array.isArray(e))return e.length?ur(e[0]):0;if(e&&typeof e=="object"){let t=0;for(let n of Object.keys(e))t+=ur(e[n]);return t}return 1}function dr(e,t){let n=[];for(let i of e)i!=null&&n.push(i);if(!n.length)return;if(n.some(co)){if(t>=ao)return;let i=new Map;for(let s of n)if(co(s))for(let[f,c]of Object.entries(s)){if(c===void 0)continue;let a=i.get(f);a?a.push(c):i.set(f,[c])}let o={};for(let[s,f]of i){let c=dr(f,t+1);c!==void 0&&(o[s]=c)}return Object.keys(o).length>0?o:void 0}if(n.every(Array.isArray)){if(t>=ao)return;let i=[];for(let s of n)for(let f of s)i.push(f);let o=dr(i,t+1);return o===void 0?void 0:[o]}let r;for(let i of n){if(Array.isArray(i))return;let o=i instanceof Date?"date":typeof i;if(r===void 0)r=o;else if(r!==o)return}return r?Pa(r):void 0}function co(e){return typeof e=="object"&&e!==null&&!Array.isArray(e)&&!(e instanceof Date)&&!(e instanceof Uint8Array)}function Re(e){if(Array.isArray(e)){let t=e.length?Re(e[0]):void 0;return t===void 0?void 0:[t]}if(typeof e=="object"){let t={};for(let[n,r]of Object.entries(e)){if(Ca.has(n))continue;let i=Re(r);i!==void 0&&(t[n]=i)}return Object.keys(t).length>0?t:void 0}return e}function Pa(e){switch(e){case"boolean":return"BOOLEAN";case"string":return"STRING";case"number":return"DOUBLE";case"bigint":return"INT64";case"date":return"TIMESTAMP";default:return}}function Fa(e){let t=new Set;return sn(e,t),[...t].sort()}function sn(e,t){if(e!=null){if(Array.isArray(e)){for(let n of e)sn(n,t);return}if(!(e instanceof Date||e instanceof Uint8Array)&&typeof e=="object")for(let n of Object.keys(e))t.add(n),sn(e[n],t)}}function pr(e){let t=e.length,n=new Array(t),r=0;for(let u=0;u<t;u++){let l=lo.encode(e[u]);n[u]=l,r+=l.length}let i=fn(r),o=17|i-1<<6,s=1+i+(t+1)*i+r,f=new Uint8Array(s),c=0;f[c++]=o;for(let u=0;u<i;u++)f[c++]=t>>u*8&255;let a=0;for(let u=0;u<t;u++){for(let l=0;l<i;l++)f[c++]=a>>l*8&255;a+=n[u].length}for(let u=0;u<i;u++)f[c++]=a>>u*8&255;for(let u=0;u<t;u++)f.set(n[u],c),c+=n[u].length;return f}function Qe(e,t,n){let r=new z(8);return Ar(e,r,t,n),r.getBytes()}function Ar(e,t,n,r){if(e==null){t.appendUint8(0);return}if(e===!0){t.appendUint8(4);return}if(e===!1){t.appendUint8(8);return}if(typeof e=="bigint"){if(e<uo||e>po)throw new RangeError(`variant bigint out of int64 range: ${e}`);t.appendUint8(24),t.appendInt64(e);return}if(typeof e=="number"){if(Number.isInteger(e)){if(e>=-128&&e<=127){t.appendUint8(12),t.appendUint8(e&255);return}if(e>=-32768&&e<=32767){t.appendUint8(16),an(t,e,2);return}if(e>=-2147483648&&e<=2147483647){t.appendUint8(20),t.appendInt32(e);return}}t.appendUint8(28),t.appendFloat64(e);return}if(typeof e=="string"){let i=lo.encode(e);i.length<=63?(t.appendUint8(i.length<<2|1),t.appendBytes(i)):(t.appendUint8(64),t.appendUint32(i.length),t.appendBytes(i));return}if(e instanceof Date){t.appendUint8(52),t.appendInt64(BigInt(e.getTime())*1000n);return}if(e instanceof Uint8Array){t.appendUint8(60),t.appendUint32(e.length),t.appendBytes(e);return}if(Array.isArray(e)){Da(e,t,n,r);return}if(typeof e=="object"){Ma(e,t,n,r);return}throw new Error(`variant cannot encode value: ${e}`)}function Ma(e,t,n,r){let i=Object.keys(e).filter(d=>e[d]!==void 0).map(d=>{let A=n.get(d);if(A===void 0)throw new Error(`variant key not in dictionary: ${d}`);return{id:A,key:d}});i.sort((d,A)=>d.id-A.id);let o=i.length,s=o>0?i[o-1].id:0,f=fn(s),c=r.pop()??new z(8),a=new Array(o+1);a[0]=0;for(let d=0;d<o;d++)Ar(e[i[d].key],c,n,r),a[d+1]=c.index;let u=fn(a[o]),l=o>255?1:0;t.appendUint8((u-1|f-1<<2|l<<4)<<2|2),l?t.appendUint32(o):t.appendUint8(o);for(let{id:d}of i)an(t,d,f);for(let d of a)an(t,d,u);t.appendBytes(c.getBytes()),c.index=0,c.offset=0,r.push(c)}function Da(e,t,n,r){let i=e.length,o=r.pop()??new z(8),s=new Array(i+1);s[0]=0;for(let a=0;a<i;a++)Ar(e[a],o,n,r),s[a+1]=o.index;let f=fn(s[i]),c=i>255?1:0;t.appendUint8((f-1|c<<2)<<2|3),c?t.appendUint32(i):t.appendUint8(i);for(let a of s)an(t,a,f);t.appendBytes(o.getBytes()),o.index=0,o.offset=0,r.push(o)}function fn(e){return e<=255?1:e<=65535?2:e<=16777215?3:4}function an(e,t,n){for(let r=0;r<n;r++)e.appendUint8(t>>r*8&255)}function go({columnData:e,schemaOverrides:t}){let n=[{name:"root",num_children:e.length}];for(let{name:r,data:i,type:o,nullable:s,shredding:f}of e)if(t?.[r]){let c=t[r];if(o||s!==void 0)throw new Error(`cannot provide both type and schema override for column ${r}`);if(c.name!==r)throw new Error(`schema override for column ${r} must have matching name, got ${c.name}`);if(c.type==="FIXED_LEN_BYTE_ARRAY"&&!c.type_length)throw new Error("schema override for FIXED_LEN_BYTE_ARRAY must include type_length");if(c.num_children)throw new Error("schema override does not support nested types");n.push(c)}else if(o==="VARIANT"){let c=s===!1?"REQUIRED":"OPTIONAL",a=f&&f!==!0?Re(f):void 0;a?n.push({name:r,repetition_type:c,num_children:3,logical_type:{type:"VARIANT"}},{name:"metadata",type:"BYTE_ARRAY",repetition_type:"REQUIRED"},{name:"value",type:"BYTE_ARRAY",repetition_type:"OPTIONAL"},...hr(a)):n.push({name:r,repetition_type:c,num_children:2,logical_type:{type:"VARIANT"}},{name:"metadata",type:"BYTE_ARRAY",repetition_type:"REQUIRED"},{name:"value",type:"BYTE_ARRAY",repetition_type:"OPTIONAL"})}else if(o==="FILE"){let c=s===!1?"REQUIRED":"OPTIONAL";n.push({name:r,repetition_type:c,num_children:6,logical_type:{type:"FILE"}},{name:"uri",type:"BYTE_ARRAY",converted_type:"UTF8",repetition_type:"OPTIONAL"},{name:"offset",type:"INT64",repetition_type:"OPTIONAL"},{name:"size",type:"INT64",repetition_type:"OPTIONAL"},{name:"content_type",type:"BYTE_ARRAY",converted_type:"UTF8",repetition_type:"OPTIONAL"},{name:"checksum",type:"BYTE_ARRAY",converted_type:"UTF8",repetition_type:"OPTIONAL"},{name:"inline",type:"BYTE_ARRAY",repetition_type:"OPTIONAL"})}else o?n.push(Ya(r,o,s)):n.push(Qa(r,i.slice(0,1e3)));return n}function hr(e){if(Array.isArray(e))return[{name:"typed_value",repetition_type:"OPTIONAL",converted_type:"LIST",num_children:1},{name:"list",repetition_type:"REPEATED",num_children:1},{name:"element",repetition_type:"REQUIRED",num_children:2},{name:"value",type:"BYTE_ARRAY",repetition_type:"OPTIONAL"},...hr(e[0])];if(typeof e=="object"){let t=Object.keys(e),n=[{name:"typed_value",repetition_type:"OPTIONAL",num_children:t.length}];for(let r of t)n.push({name:r,repetition_type:"OPTIONAL",num_children:2},{name:"value",type:"BYTE_ARRAY",repetition_type:"OPTIONAL"},...hr(e[r]));return n}return[va(e)]}function va(e){switch(e){case"STRING":return{name:"typed_value",type:"BYTE_ARRAY",converted_type:"UTF8",repetition_type:"OPTIONAL"};case"INT32":return{name:"typed_value",type:"INT32",repetition_type:"OPTIONAL"};case"INT64":return{name:"typed_value",type:"INT64",repetition_type:"OPTIONAL"};case"DOUBLE":return{name:"typed_value",type:"DOUBLE",repetition_type:"OPTIONAL"};case"FLOAT":return{name:"typed_value",type:"FLOAT",repetition_type:"OPTIONAL"};case"BOOLEAN":return{name:"typed_value",type:"BOOLEAN",repetition_type:"OPTIONAL"};case"TIMESTAMP":return{name:"typed_value",type:"INT64",converted_type:"TIMESTAMP_MICROS",repetition_type:"OPTIONAL"};default:throw new Error(`unsupported shredded field type: ${e}`)}}function Ya(e,t,n){let r=n===!1?"REQUIRED":"OPTIONAL";return t==="STRING"?{name:e,type:"BYTE_ARRAY",converted_type:"UTF8",repetition_type:r}:t==="JSON"?{name:e,type:"BYTE_ARRAY",converted_type:"JSON",repetition_type:r}:t==="TIMESTAMP"?{name:e,type:"INT64",converted_type:"TIMESTAMP_MILLIS",repetition_type:r}:t==="UUID"?{name:e,type:"FIXED_LEN_BYTE_ARRAY",type_length:16,logical_type:{type:"UUID"},repetition_type:r}:t==="FLOAT16"?{name:e,type:"FIXED_LEN_BYTE_ARRAY",type_length:2,logical_type:{type:"FLOAT16"},repetition_type:r}:t==="GEOMETRY"?{name:e,type:"BYTE_ARRAY",logical_type:{type:"GEOMETRY"},repetition_type:r}:t==="GEOGRAPHY"?{name:e,type:"BYTE_ARRAY",logical_type:{type:"GEOGRAPHY"},repetition_type:r}:{name:e,type:t,repetition_type:r}}function Qa(e,t){let n,r="REQUIRED",i;if(t instanceof Int32Array)return{name:e,type:"INT32",repetition_type:r};if(t instanceof BigInt64Array)return{name:e,type:"INT64",repetition_type:r};if(t instanceof Float32Array)return{name:e,type:"FLOAT",repetition_type:r};if(t instanceof Float64Array)return{name:e,type:"DOUBLE",repetition_type:r};for(let o of t)if(o==null)r="OPTIONAL";else{let s,f;if(typeof o=="boolean")s="BOOLEAN";else if(typeof o=="bigint")s="INT64";else if(Number.isInteger(o))s="INT32";else if(typeof o=="number")s="DOUBLE";else if(o instanceof Uint8Array)s="BYTE_ARRAY";else if(typeof o=="string")s="BYTE_ARRAY",f="UTF8";else if(o instanceof Date)s="INT64",f="TIMESTAMP_MILLIS";else if(typeof o=="object")s="BYTE_ARRAY",f="JSON";else throw new Error(`cannot determine parquet type for: ${o}`);if(n===void 0)n=s,i=f;else if(n==="INT32"&&s==="DOUBLE")n="DOUBLE";else{if(n==="DOUBLE"&&s==="INT32")continue;if(n!==s||i!==f)throw new Error(`parquet cannot write mixed types: ${i??n} and ${f??s}`)}}return n||(n="BYTE_ARRAY",r="OPTIONAL"),{name:e,type:n,repetition_type:r,converted_type:i}}function mo(e){let t=0;for(let n of e)n.repetition_type==="REPEATED"&&t++;return t}function cn(e){let t=oe({schema:e}),n=new Map;return r=>{let i=t,o=[i];for(let s of r){let f=n.get(i);if(!f){f=new Map;for(let a of i.children)f.has(a.element.name)||f.set(a.element.name,a);n.set(i,f)}let c=f.get(s);if(!c)throw new Error(`parquet schema element not found: ${r}`);o.push(c),i=c}return o}}function yo(e,t,n,r){let i=t.length,o,s;if(n==="FLOAT"){let f=t instanceof Float32Array?t:new Float32Array(gr(t));o=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),s=4}else if(n==="DOUBLE"){let f=t instanceof Float64Array?t:new Float64Array(gr(t));o=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),s=8}else if(n==="INT32"){let f=t instanceof Int32Array?t:new Int32Array(gr(t));o=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),s=4}else if(n==="INT64"){let f=ka(t);o=new Uint8Array(f.buffer,f.byteOffset,f.byteLength),s=8}else if(n==="FIXED_LEN_BYTE_ARRAY"){if(!r)throw new Error("parquet byte_stream_split missing type_length");s=r,o=new Uint8Array(i*s);for(let f=0;f<i;f++)o.set(t[f],f*s)}else throw new Error(`parquet byte_stream_split unsupported type: ${n}`);for(let f=0;f<s;f++)for(let c=0;c<i;c++)e.appendUint8(o[c*s+f])}function gr(e){if(Array.isArray(e)&&e.every(t=>typeof t=="number"))return e;throw new Error("Expected number array for BYTE_STREAM_SPLIT encoding")}function ka(e){if(e instanceof BigInt64Array)return e;if(Array.isArray(e)&&e.every(t=>typeof t=="bigint"))return new BigInt64Array(e);throw new Error("Expected bigint array for BYTE_STREAM_SPLIT encoding")}function wo({writer:e,column:t,encoding:n,pageData:r}){let{columnName:i,element:o,codec:s,compressors:f}=t,{type:c,type_length:a,repetition_type:u}=o;if(!c)throw new Error(`column ${i} cannot determine type`);if(u==="REPEATED")throw new Error(`column ${i} repeated types not supported`);let l=new z,{definition_levels_byte_length:d,repetition_levels_byte_length:A,num_nulls:p,num_values:m,num_rows:h}=qa(l,t,r),y=p?r.values.filter(b=>b!=null):r.values,g=new z;if(n==="PLAIN")on(g,y,c,a);else if(n==="RLE"){if(c!=="BOOLEAN")throw new Error("RLE encoding only supported for BOOLEAN type");let b=new z;Et(b,y,1),g.appendUint32(b.offset),g.appendBytes(b.getBytes())}else if(n==="PLAIN_DICTIONARY"||n==="RLE_DICTIONARY"){let b=0;for(let C of y)C>b&&(b=C);let L=Math.ceil(Math.log2(b+1));g.appendUint8(L),Et(g,y,L)}else if(n==="DELTA_BINARY_PACKED"){if(c!=="INT32"&&c!=="INT64")throw new Error("DELTA_BINARY_PACKED encoding only supported for INT32 and INT64 types");Ye(g,y,c)}else if(n==="DELTA_LENGTH_BYTE_ARRAY"){if(c!=="BYTE_ARRAY")throw new Error("DELTA_LENGTH_BYTE_ARRAY encoding only supported for BYTE_ARRAY type");oo(g,y)}else if(n==="DELTA_BYTE_ARRAY"){if(c!=="BYTE_ARRAY")throw new Error("DELTA_BYTE_ARRAY encoding only supported for BYTE_ARRAY type");so(g,y)}else if(n==="BYTE_STREAM_SPLIT")yo(g,y,c,a);else if(n==="ALP"){if(c!=="FLOAT"&&c!=="DOUBLE")throw new Error("ALP encoding only supported for FLOAT and DOUBLE types");no(g,y,c)}else throw new Error(`parquet unsupported encoding: ${n}`);let I=g.getBytes(),x=f[s]?.(I)??I,B=e.offset;mr(e,{type:"DATA_PAGE_V2",uncompressed_page_size:l.offset+g.offset,compressed_page_size:l.offset+x.length,data_page_header_v2:{num_values:m,num_nulls:p,num_rows:h,encoding:n,definition_levels_byte_length:d,repetition_levels_byte_length:A,is_compressed:!!s}});let w=e.offset-B;return e.appendBytes(l.getBytes()),e.appendBytes(x),w+l.offset+g.offset}function mr(e,t){let n={field_1:Te.indexOf(t.type),field_2:t.uncompressed_page_size,field_3:t.compressed_page_size,field_4:t.crc,field_5:t.data_page_header&&{field_1:t.data_page_header.num_values,field_2:Z.indexOf(t.data_page_header.encoding),field_3:Z.indexOf(t.data_page_header.definition_level_encoding),field_4:Z.indexOf(t.data_page_header.repetition_level_encoding)},field_7:t.dictionary_page_header&&{field_1:t.dictionary_page_header.num_values,field_2:Z.indexOf(t.dictionary_page_header.encoding)},field_8:t.data_page_header_v2&&{field_1:t.data_page_header_v2.num_values,field_2:t.data_page_header_v2.num_nulls,field_3:t.data_page_header_v2.num_rows,field_4:Z.indexOf(t.data_page_header_v2.encoding),field_5:t.data_page_header_v2.definition_levels_byte_length,field_6:t.data_page_header_v2.repetition_levels_byte_length,field_7:t.data_page_header_v2.is_compressed?void 0:!1}};be(e,n)}function qa(e,t,n){let{schemaPath:r}=t,{values:i,definitionLevels:o,repetitionLevels:s,maxDefinitionLevel:f}=n,c=o.length||i.length,a=0,u=0;if(s.length)for(let p=0;p<s.length;p++)s[p]===0&&u++;else u=i.length;if(o.length)for(let p=0;p<o.length;p++)o[p]<f&&a++;let l=mo(r),d=0;if(l){let p=Math.ceil(Math.log2(l+1));d=Et(e,s,p)}let A=0;if(f){let p=Math.ceil(Math.log2(f+1));A=Et(e,o,p)}return{definition_levels_byte_length:A,repetition_levels_byte_length:d,num_values:c,num_nulls:a,num_rows:u}}var Va=new TextEncoder;function ln(e,t,n){if(e==null)return 0;if(t==="BOOLEAN")return .125;if(t==="INT32"||t==="FLOAT")return 4;if(t==="INT64"||t==="DOUBLE")return 8;if(t==="INT96")return 12;if(t==="FIXED_LEN_BYTE_ARRAY")return n??0;if(t==="BYTE_ARRAY"){if(e instanceof Uint8Array)return e.byteLength;if(typeof e=="string")return e.length}return 0}function Io(e){let t=2166136261;for(let n=0;n<e.length;n++)t^=e[n],t=Math.imul(t,16777619);return t>>>0}function Ga(e,t){if(e.length!==t.length)return!1;for(let n=0;n<e.length;n++)if(e[n]!==t[n])return!1;return!0}var Wa=.9;function Eo(e,t,n,r,i,o){if(r&&r!=="RLE_DICTIONARY")return{};if(t==="BOOLEAN")return{};let s=r==="RLE_DICTIONARY",f=t==="BYTE_ARRAY"?4:0;if(!s){let B=Math.min(e.length,1e3),w=new Map,b=new Map,L=0,C=0;for(let R=0;R<B;R++){let O=B===1?0:Math.floor(R*(e.length-1)/(B-1)),P=e[O],S=P;P instanceof Uint8Array&&(S=b.get(P),S===void 0&&(S=Io(P),b.set(P,S)));let _=w.get(S);_===void 0&&(_=ln(P,t,n)+(P==null?0:f),w.set(S,_),L+=_),C+=_}if(!C||L/C>Wa)return{}}let c=[],a=new Array(e.length),u=new Map,l=[],d=new Map,A=0,p=0,m=0,h=0;for(let B=0;B<e.length;B++){let w=e[B];if(w==null){if(o)throw new Error("parquet required value is undefined");continue}h++;let b;if(w instanceof Uint8Array){if(m+=w.byteLength,b=u.get(w),b!==void 0){a[B]=b;continue}let L=Io(w),C=d.get(L);if(C){for(let R of C)if(Ga(c[R],w)){b=R;break}}if(b===void 0){if(A+=w.byteLength,!s&&i&&(p+=w.byteLength,p>i))return{};b=c.length,c.push(w),C?C.push(b):d.set(L,[b])}u.set(w,b)}else{b=u.get(w);let L=b===void 0?ln(w,t,n):l[b];if(m+=L,b===void 0){if(A+=L,!s&&i&&(p+=typeof w=="string"?Va.encode(w).byteLength:L,p>i))return{};b=c.length,c.push(w),l[b]=L,u.set(w,b)}}a[B]=b}let y=Math.ceil(Math.log2(c.length)),g=Math.ceil(h*y/8),I=m+h*f,x=A+c.length*f;return!s&&2*(x+g)>I?{}:{dictionary:c,indexes:a}}function Bo(e,t,n){let{element:r,codec:i,compressors:o}=t,{type:s,type_length:f}=r;if(!s)throw new Error(`column ${t.columnName} cannot determine type`);let c=new z;on(c,n,s,f);let a=c.getBytes(),u=o[i]?.(a)??a,l=e.offset;mr(e,{type:"DICTIONARY_PAGE",uncompressed_page_size:a.byteLength,compressed_page_size:u.byteLength,dictionary_page_header:{num_values:n.length,encoding:"PLAIN"}});let d=e.offset-l;return e.appendBytes(u),d+a.byteLength}function xo(e){let t=new Set,n;for(let c of e)if(c!=null){if(typeof c!="object")throw new Error("geospatial column expects GeoJSON geometries");n=bo(n,c),t.add(za(c))}let r,{xmin:i,ymin:o,xmax:s,ymax:f}=n??{};if(i!==void 0&&o!==void 0&&s!==void 0&&f!==void 0&&(r={...n,xmin:i,ymin:o,xmax:s,ymax:f}),t.size||r)return{bbox:r,geospatial_types:t.size?Array.from(t).sort((c,a)=>c-a):[]}}function bo(e,t){if(t.type==="GeometryCollection"){for(let n of t.geometries||[])e=bo(e,n);return e}return Lo(e,t.coordinates)}function Lo(e,t){if(typeof t[0]=="number")return e=un(e,"xmin","xmax",t[0]),e=un(e,"ymin","ymax",t[1]),t.length>2&&(e=un(e,"zmin","zmax",t[2])),t.length>3&&(e=un(e,"mmin","mmax",t[3])),e;for(let n of t)e=Lo(e,n);return e}function un(e,t,n,r){if(r===void 0||!Number.isFinite(r))return e;e||(e={});let i=e[t],o=e[n];return(i===void 0||r<i)&&(e[t]=r),(o===void 0||r>o)&&(e[n]=r),e}function za(e){let t=Ha[e.type];if(t===void 0)throw new Error(`unknown geometry type: ${e.type}`);let n=To(e);if(n===2)return t;if(n===3)return t+1e3;if(n===4)return t+3e3;throw new Error(`unsupported geometry dimensions: ${n}`)}var Ha={Point:1,LineString:2,Polygon:3,MultiPoint:4,MultiLineString:5,MultiPolygon:6,GeometryCollection:7};function To(e){if(e.type==="GeometryCollection"){let t=0;for(let n of e.geometries||[])t=Math.max(t,To(n));return t||2}return Uo(e.coordinates)}function Uo(e){if(!e.length)return 2;if(typeof e[0]=="number")return e.length;let t=0;for(let n of e)t=Math.max(t,Uo(n));return t||2}function So(e){let t=new z;return Bt(t,e),t.getBytes()}function Bt(e,t){if(typeof t!="object")throw new Error("geometry values must be GeoJSON geometries");let n=Za(t.type),r=Ro(t),i=0;if(r===3)i=1;else if(r===4)i=3;else if(r>4)throw new Error(`unsupported geometry dimensions: ${r}`);if(e.appendUint8(1),e.appendUint32(n+i*1e3),t.type==="Point")_o(e,t.coordinates,r);else if(t.type==="LineString")Co(e,t.coordinates,r);else if(t.type==="Polygon"){e.appendUint32(t.coordinates.length);for(let o of t.coordinates)Co(e,o,r)}else if(t.type==="MultiPoint"){e.appendUint32(t.coordinates.length);for(let o of t.coordinates)Bt(e,{type:"Point",coordinates:o})}else if(t.type==="MultiLineString"){e.appendUint32(t.coordinates.length);for(let o of t.coordinates)Bt(e,{type:"LineString",coordinates:o})}else if(t.type==="MultiPolygon"){e.appendUint32(t.coordinates.length);for(let o of t.coordinates)Bt(e,{type:"Polygon",coordinates:o})}else if(t.type==="GeometryCollection"){e.appendUint32(t.geometries.length);for(let o of t.geometries)Bt(e,o)}else throw new Error("unsupported geometry type")}function _o(e,t,n){if(t.length<n)throw new Error("geometry position dimensions mismatch");for(let r=0;r<n;r++)e.appendFloat64(t[r])}function Co(e,t,n){e.appendUint32(t.length);for(let r of t)_o(e,r,n)}function Za(e){if(e==="Point")return 1;if(e==="LineString")return 2;if(e==="Polygon")return 3;if(e==="MultiPoint")return 4;if(e==="MultiLineString")return 5;if(e==="MultiPolygon")return 6;if(e==="GeometryCollection")return 7;throw new Error(`unknown geometry type: ${e}`)}function Ro(e){if(e.type==="GeometryCollection"){let t=0;for(let n of e.geometries)t=Math.max(t,Ro(n));return t||2}return No(e.coordinates)}function No(e){if(!Array.isArray(e)||!e.length)return 2;if(typeof e[0]=="number")return e.length;let t=0;for(let n of e)t=Math.max(t,No(n));return t||2}var Fo=864e5;function Oo(e,t){let n=new Map;return Array.from(e,r=>{if(n.has(r))return n.get(r);let i=t(r);return n.set(r,i),i})}function xt(e,t){let{type:n,converted_type:r,logical_type:i}=e;if(r==="DECIMAL"){let o=10**(e.scale||0);return Array.from(t,s=>{if(s==null)return s;if(typeof s=="bigint")return yr(e,s);if(typeof s!="number")throw new Error("DECIMAL must be a number or bigint");return yr(e,BigInt(Math.round(s*o)))})}if(r==="DATE")return Array.from(t).map(o=>o instanceof Date?Math.floor(o.getTime()/Fo):o);if(r==="TIMESTAMP_MILLIS")return Array.from(t).map(o=>o==null?o:o instanceof Date?BigInt(o.getTime()):BigInt(o));if(r==="TIMESTAMP_MICROS")return Array.from(t).map(o=>o==null?o:o instanceof Date?BigInt(o.getTime()*1e3):BigInt(o));if(r==="JSON"){if(!Array.isArray(t))throw new Error("JSON must be an array");let o=new TextEncoder;return Oo(t,s=>s==null?s:o.encode(JSON.stringify(lt(s))))}if(r==="UTF8"){if(!Array.isArray(t))throw new Error("strings must be an array");let o=new TextEncoder;return t.map(s=>typeof s=="string"?o.encode(s):s)}if(r==="UINT_32"||i?.type==="INTEGER"&&i.bitWidth===32&&!i.isSigned)return t instanceof Uint32Array?t:t instanceof Int32Array?new Uint32Array(t.buffer,t.byteOffset,t.length):Array.from(t).map(o=>{if(o==null)return o;if(!Number.isSafeInteger(o))throw new Error("expected integer value, got "+o);if(o<0||o>4294967295)throw new Error("expected uint32 value, got "+o);return o>2147483647?o-4294967296:o});if(i?.type==="FLOAT16"){if(n!=="FIXED_LEN_BYTE_ARRAY")throw new Error("FLOAT16 must be FIXED_LEN_BYTE_ARRAY type");if(e.type_length!==2)throw new Error("FLOAT16 expected type_length to be 2 bytes");return Array.from(t).map(qo)}if(i?.type==="UUID"){if(!Array.isArray(t))throw new Error("UUID must be an array");if(n!=="FIXED_LEN_BYTE_ARRAY")throw new Error("UUID must be FIXED_LEN_BYTE_ARRAY type");if(e.type_length!==16)throw new Error("UUID expected type_length to be 16 bytes");return t.map(Mo)}if(i?.type==="TIMESTAMP")return Array.from(t).map(o=>{if(o==null)return o;if(o instanceof Date){let s=BigInt(o.getTime());return i.unit==="NANOS"?s*1000000n:i.unit==="MICROS"?s*1000n:s}return BigInt(o)});if(i?.type==="GEOMETRY"||i?.type==="GEOGRAPHY"){if(!Array.isArray(t))throw new Error("geometry must be an array");return Oo(t,o=>o==null?o:So(o))}return t}function Mo(e){if(e!=null){if(e instanceof Uint8Array)return e;if(typeof e=="string"){if(!/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(e))throw new Error("UUID must be a valid UUID string");e=e.replace(/-/g,"").toLowerCase();let n=new Uint8Array(16);for(let r=0;r<16;r++)n[r]=parseInt(e.slice(r*2,r*2+2),16);return n}throw new Error("UUID must be a string or Uint8Array")}}var Do=16,Ka=new TextDecoder("utf-8",{fatal:!0,ignoreBOM:!0});function vo(e,t,n,r){return e.length<=r||!Yo(t)?e:(ja(t)?Ja(e,n,r):Qo(e,n,r))??e}function Yo({type:e,converted_type:t,logical_type:n}){return e!=="BYTE_ARRAY"||t==="DECIMAL"||t==="JSON"||t==="BSON"?!1:n?.type!=="JSON"&&n?.type!=="BSON"}function ja({converted_type:e,logical_type:t}){return e==="UTF8"||e==="ENUM"||t?.type==="STRING"||t?.type==="ENUM"}function Qo(e,t,n){let r=new Uint8Array(e.subarray(0,n));if(!t)return r;let i=r.length-1;for(;i>=0&&r[i]===255;)i--;if(i<0)return;let o=r.slice(0,i+1);return o[i]+=1,o}function Ja(e,t,n){let r=n;for(;r>0&&(e[r]&192)===128;)r--;if(!t)return new Uint8Array(e.subarray(0,r));let i;try{i=Ka.decode(e.subarray(0,r))}catch{return Qo(e,t,n)}let o=Array.from(i,f=>f.codePointAt(0)??0),s=new TextEncoder;for(let f=o.length-1;f>=0;f--){for(r--;r>0&&(e[r]&192)===128;)r--;let c=o[f];if(c===1114111)continue;let a=c===55295?57344:c+1,u=s.encode(String.fromCodePoint(a));if(r+u.length>n)continue;let l=new Uint8Array(r+u.length);return l.set(e.subarray(0,r)),l.set(u,r),l}}function Po(e,t,n,r){if(e==null||!Yo(t))return;let i=e instanceof Uint8Array?e:new TextEncoder().encode(e.toString());return vo(i,t,n,r)===i?void 0:!1}function ke(e,t,n,r=Do){if(e==null)return;let{type:i,converted_type:o}=t;if(i==="BOOLEAN")return new Uint8Array([e?1:0]);if(t.logical_type?.type==="UUID"&&(typeof e=="string"||e instanceof Uint8Array))return Mo(e);if(o==="DECIMAL"){if(typeof e!="number"&&typeof e!="bigint")throw new Error("DECIMAL must be a number or bigint");let s=10**(t.scale||0),f=typeof e=="bigint"?e:BigInt(Math.round(e*s)),c=yr(t,f);if(c instanceof Uint8Array)return c;if(typeof c=="number"){let a=new ArrayBuffer(4);return new DataView(a).setInt32(0,c,!0),new Uint8Array(a)}if(typeof c=="bigint"){let a=new ArrayBuffer(8);return new DataView(a).setBigInt64(0,c,!0),new Uint8Array(a)}}if(t.logical_type?.type==="FLOAT16"&&typeof e=="number")return qo(e);if(i==="BYTE_ARRAY"||i==="FIXED_LEN_BYTE_ARRAY"){let s=e instanceof Uint8Array?e:new TextEncoder().encode(e.toString());return vo(s,t,n,r)}if(i==="FLOAT"&&typeof e=="number"){let s=new ArrayBuffer(4);return new DataView(s).setFloat32(0,e,!0),new Uint8Array(s)}if(i==="DOUBLE"&&typeof e=="number"){let s=new ArrayBuffer(8);return new DataView(s).setFloat64(0,e,!0),new Uint8Array(s)}if(i==="INT32"&&typeof e=="number"){let s=new ArrayBuffer(4);return new DataView(s).setInt32(0,e,!0),new Uint8Array(s)}if(i==="INT64"&&(typeof e=="bigint"||typeof e=="number"&&Number.isInteger(e))){let s=new ArrayBuffer(8);return new DataView(s).setBigInt64(0,BigInt(e),!0),new Uint8Array(s)}if(i==="INT32"&&o==="DATE"&&e instanceof Date){let s=new ArrayBuffer(4);return new DataView(s).setInt32(0,Math.floor(e.getTime()/Fo),!0),new Uint8Array(s)}if(i==="INT64"&&o==="TIMESTAMP_MILLIS"&&e instanceof Date){let s=new ArrayBuffer(8);return new DataView(s).setBigInt64(0,BigInt(e.getTime()),!0),new Uint8Array(s)}if(i==="INT64"&&o==="TIMESTAMP_MICROS"&&e instanceof Date){let s=new ArrayBuffer(8);return new DataView(s).setBigInt64(0,BigInt(e.getTime()*1e3),!0),new Uint8Array(s)}if(i==="INT64"&&t.logical_type?.type==="TIMESTAMP"&&e instanceof Date){let s=BigInt(e.getTime()),{unit:f}=t.logical_type,c=s;f==="NANOS"?c=s*1000000n:f==="MICROS"&&(c=s*1000n);let a=new ArrayBuffer(8);return new DataView(a).setBigInt64(0,c,!0),new Uint8Array(a)}throw new Error(`unsupported type for statistics: ${i} with value ${e}`)}function ko(e,t,n=Do){return{field_1:ke(e.max,t,!0,n),field_2:ke(e.min,t,!1,n),field_3:e.null_count,field_4:e.distinct_count,field_5:ke(e.max_value,t,!0,n),field_6:ke(e.min_value,t,!1,n),field_7:e.is_max_value_exact??Po(e.max_value??e.max,t,!0,n),field_8:e.is_min_value_exact??Po(e.min_value??e.min,t,!1,n),field_9:e.nan_count}}function yr({type:e,type_length:t},n){if(e==="INT32")return Number(n);if(e==="INT64")return n;if(e==="FIXED_LEN_BYTE_ARRAY"&&!t)throw new Error("fixed length byte array type_length is required");if(!t&&!n)return new Uint8Array;let r=[];for(;;){let i=Number(n&0xffn);if(r.unshift(i),n>>=8n,t){if(r.length>=t)break}else{let o=i&128;if(!o&&n===0n||o&&n===-1n)break}}return new Uint8Array(r)}function qo(e){if(e==null)return;if(typeof e!="number")throw new Error("parquet float16 expected number value");if(Number.isNaN(e))return new Uint8Array([0,126]);let t=e<0||Object.is(e,-0)?1:0,n=Math.abs(e);if(!isFinite(n))return new Uint8Array([0,t<<7|124]);if(n===0)return new Uint8Array([0,t<<7]);if(n>=65520)return new Uint8Array([0,t<<7|124]);let r=-14;if(n>=2**-14){let a=new DataView(new ArrayBuffer(8));a.setFloat64(0,n),r=(a.getUint32(0)>>>20&2047)-1023}let i=n/2**(r-10),o=Math.floor(i),s=i-o;(s>.5||s===.5&&o%2)&&o++;let f=n<2**-14?o:(r+14)*1024+o,c=t<<15|f;return new Uint8Array([c&255,c>>8])}function*Wo({writer:e,column:t,pageData:n}){let{columnName:r,element:i,schemaPath:o,stats:s,pageSize:f,dictionarySize:c,encoding:a}=t,{type:u,type_length:l}=i;if(!u)throw new Error(`column ${r} cannot determine type`);let{values:d,definitionLevels:A,repetitionLevels:p,maxDefinitionLevel:m}=n,h=e.offset,y=0,g=[],I=i?.logical_type?.type==="GEOMETRY"||i?.logical_type?.type==="GEOGRAPHY",x=s&&I?xo(d):void 0,B;if(t.bloomFilter){let v=typeof t.bloomFilter=="object"?t.bloomFilter:void 0,K=new nn(i,v);for(let $ of d)K.insert($);B=K.finalize()}let w,b=i.converted_type!=="UTF8",L=b?xt(i,d):d;if(u==="INT64"){let v=i.converted_type==="UINT_64"||i.logical_type?.type==="INTEGER"&&!i.logical_type.isSigned,K=v?0n:-(2n**63n),$=v?2n**64n-1n:2n**63n-1n;for(let Q of L)if(Q!=null&&(Q<K||Q>$))throw new RangeError(`parquet INT64 value out of range: ${Q}`)}let C=i.converted_type==="JSON"?L:d,R=s?Vo(C,i):void 0,{dictionary:O,indexes:P}=Eo(L,u,l,a,c,m===0),S,_,U=u;if(O&&P){_=P,U="INT32",S="RLE_DICTIONARY",w=BigInt(e.offset);let v=b?O:xt(i,O);y+=Bo(e,t,v),g.push("PLAIN")}else _=b?L:xt(i,d),S=a&&a!=="RLE_DICTIONARY"?a:u==="BOOLEAN"&&d.length>16?"RLE":"PLAIN";g.push(S);let F=Xa(_,U,l,f,p),Y=F.length>1,H=t.columnIndex==="always",D=t.columnIndex&&(Y||H)?{null_pages:[],min_values:[],max_values:[],boundary_order:"UNORDERED",null_counts:[],nan_counts:zo(i)?[]:void 0}:void 0,k=t.offsetIndex&&(Y||t.offsetIndex==="always"||H)?{page_locations:[]}:void 0,fe=BigInt(e.offset),te=0n,le=0,N,J,ee=!0,X=!0;for(let{start:v,end:K}of F){v>0&&(yield);let $=e.offset,Q={values:_.slice(v,K),definitionLevels:A.slice(v,K),repetitionLevels:p.slice(v,K),maxDefinitionLevel:m};if(y+=wo({writer:e,column:t,encoding:S,pageData:Q}),D){let ae=C.slice(v,K),{min_value:Oe,max_value:ue,null_count:Pe=0n,nan_count:re}=Vo(ae,i),he=Pe===BigInt(K-v),ge=ke(Oe,i,!1,t.statisticsTruncateLength),Le=ke(ue,i,!0,t.statisticsTruncateLength);if(!he&&(!ge||!Le))D=void 0;else{if(D.null_pages.push(he),D.min_values.push(ge??new Uint8Array),D.max_values.push(Le??new Uint8Array),D.null_counts?.push(Pe),re!==void 0&&D.nan_counts?.push(re),N!==void 0&&Oe!==void 0){let me=dn(N,Oe);me>0&&(ee=!1),me<0&&(X=!1)}if(J!==void 0&&ue!==void 0){let me=dn(J,ue);me>0&&(ee=!1),me<0&&(X=!1)}N=Oe,J=ue}}if(k){if(p.length)for(let ae=le+1;ae<=v;ae++)p[ae]===0&&te++;else te=BigInt(v);k.page_locations.push({offset:BigInt($),compressed_page_size:e.offset-$,first_row_index:te})}le=v}D&&(ee?D.boundary_order="ASCENDING":X&&(D.boundary_order="DESCENDING"));let ne;return s&&(ne=[],w!==void 0&&ne.push({page_type:"DICTIONARY_PAGE",encoding:"PLAIN",count:1}),ne.push({page_type:"DATA_PAGE_V2",encoding:S,count:F.length})),{chunk:{meta_data:{type:u,encodings:g,path_in_schema:o.slice(1).map(v=>v.name),codec:t.codec??"UNCOMPRESSED",num_values:BigInt(d.length),total_compressed_size:BigInt(e.offset-h),total_uncompressed_size:BigInt(y),data_page_offset:fe,dictionary_page_offset:w,statistics:R,encoding_stats:ne,geospatial_statistics:x},file_offset:BigInt(h)},columnIndex:D,offsetIndex:k,bloomFilter:B}}function Xa(e,t,n,r,i=[]){if(!r||!e.length)return[{start:0,end:e.length}];let o=[],s=0,f=0;for(let c=0;c<e.length;c++){let a=ln(e[c],t,n);f+=a;let u=!i.length||i[c]===0;f>=r&&c>s&&u&&(o.push({start:s,end:c}),s=c,f=a)}return s<e.length&&o.push({start:s,end:e.length}),o}function Vo(e,t){let n,r,i=0n,o=zo(t)?0n:void 0;for(let s of e){if(s==null){i++;continue}let f=$a(s,t);if(!(typeof f=="object"&&!(f instanceof Uint8Array))){if(typeof f=="number"&&Number.isNaN(f)){o!==void 0&&o++;continue}(n===void 0||dn(f,n)<0)&&(n=f),(r===void 0||dn(f,r)>0)&&(r=f)}}return n===0&&(n=-0),r===0&&(r=0),{min_value:n,max_value:r,null_count:i,nan_count:o}}function zo({type:e,logical_type:t}){return e==="FLOAT"||e==="DOUBLE"||t?.type==="FLOAT16"}function $a(e,t){return t.converted_type==="DECIMAL"&&typeof e=="number"?BigInt(Math.round(e*10**(t.scale||0))):e instanceof Date&&(t.type==="INT32"||t.type==="INT64")?xt(t,[e])[0]:e}function dn(e,t){if(e instanceof Uint8Array&&t instanceof Uint8Array){let n=Math.min(e.length,t.length);for(let r=0;r<n;r+=1)if(e[r]!==t[r])return e[r]-t[r];return e.length-t.length}return typeof e=="string"&&typeof t=="string"?ec(e,t):e<t?-1:e>t?1:0}function ec(e,t){if(e===t)return 0;let n=Math.min(e.length,t.length),r=0;for(;r<n&&e.charCodeAt(r)===t.charCodeAt(r);)r++;if(r>0){let i=e.charCodeAt(r-1);i>=55296&&i<=56319&&r--}for(;r<e.length&&r<t.length;){let i=Go(e,r),o=Go(t,r);if(i!==o)return i-o;r+=i>65535?2:1}return e.length-t.length}function Go(e,t){let n=e.codePointAt(t)??65533;return n>=55296&&n<=57343?65533:n}function Ho(e,t){let n=e.map(l=>l.element);if(e.length<2)throw new Error("parquet schema path must include column");let r=[],i=[],o=Ue(e);if(e.length===2&&o===0)return{values:t,definitionLevels:r,repetitionLevels:i,maxDefinitionLevel:o};if(e.length===2&&o===1){let l=new Array(t.length);for(let d=0;d<t.length;d++)l[d]=t[d]===null||t[d]===void 0?0:1;return{values:t,definitionLevels:l,repetitionLevels:i,maxDefinitionLevel:o}}let s=new Array(e.length),f=0;for(let l=0;l<e.length;l++)s[l]=f,n[l].repetition_type==="REPEATED"&&f++;let c=[];for(let l of t)a(1,l,0,0,!1);return{values:c,definitionLevels:r,repetitionLevels:i,maxDefinitionLevel:o};function a(l,d,A,p,m){let h=n[l],y=h.repetition_type||"REQUIRED";if(l===e.length-1){if(d==null){if(y==="REQUIRED"&&!m)throw new Error("parquet required value is undefined");r.push(A)}else r.push(y==="REQUIRED"?A:A+1);i.push(p),c.push(d);return}if(y==="REPEATED"){if(d==null){if(!m)throw new Error("parquet required value is undefined");a(l+1,void 0,A,p,!0);return}if(!Array.isArray(d))throw new Error(`parquet repeated field ${h.name} must be an array`);if(!d.length){a(l+1,void 0,A,p,!0);return}let g=Ve(e[l-1]),I=n[l+1];for(let x=0;x<d.length;x++){let B=d[x];g&&B&&typeof B=="object"&&I&&(B=B[I.name]);let w=x===0?p:s[l]+1;a(l+1,B,A+1,w,!1)}return}if(y==="OPTIONAL"){if(d==null)a(l+1,void 0,A,p,!0);else{let g=u(l,d),I=g==null,x=it(e[l])||Ve(e[l]),w=h.num_children&&!h.type&&!x||!I?A+1:A;a(l+1,g,w,p,I)}return}if(d==null){if(!m)throw new Error("parquet required value is undefined");a(l+1,void 0,A,p,!0)}else a(l+1,u(l,d),A,p,!1)}function u(l,d){if(d==null)return;let A=n[l+1];if(A){if(it(e[l]))return d;if(Ve(e[l]))return tc(d,n[l]);if(typeof d=="object"&&!Array.isArray(d))return d[A.name];throw new Error(`parquet expected struct, got ${d}`)}}}function tc(e,t){if(e instanceof Map)return Array.from(e.entries(),([n,r])=>({key:n,value:r}));if(Array.isArray(e))return e.map(n=>{if(n&&typeof n=="object"&&"key"in n&&"value"in n)return n;if(Array.isArray(n)&&n.length===2)return{key:n[0],value:n[1]};throw new Error("parquet map entry must provide key and value")});if(typeof e=="object")return Object.entries(e).map(([n,r])=>({key:n,value:r}));throw new Error(`parquet map field ${t.name} must be Map, array, or object`)}function Zo(e,t){for(let{chunk:n,columnIndex:r}of t)nc(e,n,r);for(let{chunk:n,offsetIndex:r}of t)rc(e,n,r)}function nc(e,t,n){if(!n||n.min_values.length===0)return;let r=e.offset;be(e,{field_1:n.null_pages,field_2:n.min_values,field_3:n.max_values,field_4:_t.indexOf(n.boundary_order),field_5:n.null_counts,field_8:n.nan_counts}),t.column_index_offset=BigInt(r),t.column_index_length=e.offset-r}function rc(e,t,n){if(!n||n.page_locations.length===0)return;let r=e.offset;be(e,{field_1:n.page_locations.map(i=>({field_1:i.offset,field_2:i.compressed_page_size,field_3:i.first_row_index}))}),t.offset_index_offset=BigInt(r),t.offset_index_length=e.offset-r}function jo(e,t,n){let r=cn(t.schema),i={field_1:t.version,field_2:t.schema.map(c=>({field_1:c.type&&qe.indexOf(c.type),field_2:c.type_length,field_3:c.repetition_type&&Ut.indexOf(c.repetition_type),field_4:c.name,field_5:c.num_children,field_6:c.converted_type&&Ct.indexOf(c.converted_type),field_7:c.scale,field_8:c.precision,field_9:c.field_id,field_10:ac(c.logical_type)})),field_3:t.num_rows,field_4:t.row_groups.map(c=>({field_1:c.columns.map(a=>({field_1:a.file_path,field_2:a.file_offset,field_3:a.meta_data&&{field_1:qe.indexOf(a.meta_data.type),field_2:a.meta_data.encodings.map(u=>Z.indexOf(u)),field_3:a.meta_data.path_in_schema,field_4:St.indexOf(a.meta_data.codec),field_5:a.meta_data.num_values,field_6:a.meta_data.total_uncompressed_size,field_7:a.meta_data.total_compressed_size,field_8:a.meta_data.key_value_metadata&&a.meta_data.key_value_metadata.map(u=>({field_1:u.key,field_2:u.value})),field_9:a.meta_data.data_page_offset,field_10:a.meta_data.index_page_offset,field_11:a.meta_data.dictionary_page_offset,field_12:a.meta_data.statistics&&ko(a.meta_data.statistics,f(a.meta_data.path_in_schema),n),field_13:a.meta_data.encoding_stats&&a.meta_data.encoding_stats.map(u=>({field_1:Te.indexOf(u.page_type),field_2:Z.indexOf(u.encoding),field_3:u.count})),field_14:a.meta_data.bloom_filter_offset,field_15:a.meta_data.bloom_filter_length,field_16:a.meta_data.size_statistics&&{field_1:a.meta_data.size_statistics.unencoded_byte_array_data_bytes,field_2:a.meta_data.size_statistics.repetition_level_histogram,field_3:a.meta_data.size_statistics.definition_level_histogram},field_17:a.meta_data.geospatial_statistics&&{field_1:a.meta_data.geospatial_statistics.bbox&&fc(a.meta_data.geospatial_statistics.bbox),field_2:a.meta_data.geospatial_statistics.geospatial_types}},field_4:a.offset_index_offset,field_5:a.offset_index_length,field_6:a.column_index_offset,field_7:a.column_index_length,field_9:a.encrypted_column_metadata})),field_2:c.total_byte_size,field_3:c.num_rows,field_4:c.sorting_columns&&c.sorting_columns.map(a=>({field_1:a.column_idx,field_2:a.descending,field_3:a.nulls_first})),field_5:c.file_offset,field_6:c.total_compressed_size})),field_5:t.key_value_metadata&&t.key_value_metadata.map(c=>({field_1:c.key,field_2:c.value})),field_6:t.created_by,field_7:t.schema.filter(c=>c.type).map(()=>({field_1:{}}))},o=e.offset;be(e,i);let s=e.offset-o;e.appendUint32(s);function f(c){let a=r(c);return a[a.length-1].element}}function fc(e){return new nt([[1,7,e.xmin],[2,7,e.xmax],[3,7,e.ymin],[4,7,e.ymax],[5,7,e.zmin],[6,7,e.zmax],[7,7,e.mmin],[8,7,e.mmax]])}function ac(e){if(e){if(e.type==="STRING")return{field_1:{}};if(e.type==="MAP")return{field_2:{}};if(e.type==="LIST")return{field_3:{}};if(e.type==="ENUM")return{field_4:{}};if(e.type==="DECIMAL")return{field_5:{field_1:e.scale,field_2:e.precision}};if(e.type==="DATE")return{field_6:{}};if(e.type==="TIME")return{field_7:{field_1:e.isAdjustedToUTC,field_2:Ko(e.unit)}};if(e.type==="TIMESTAMP")return{field_8:{field_1:e.isAdjustedToUTC,field_2:Ko(e.unit)}};if(e.type==="INTEGER")return{field_10:new nt([[1,3,e.bitWidth],[2,e.isSigned?1:2,e.isSigned]])};if(e.type==="NULL")return{field_11:{}};if(e.type==="JSON")return{field_12:{}};if(e.type==="BSON")return{field_13:{}};if(e.type==="UUID")return{field_14:{}};if(e.type==="FLOAT16")return{field_15:{}};if(e.type==="VARIANT")return{field_16:{}};if(e.type==="GEOMETRY")return{field_17:{field_1:e.crs}};if(e.type==="GEOGRAPHY")return{field_18:{field_1:e.crs,field_2:e.algorithm&&Rt.indexOf(e.algorithm)}};if(e.type==="FILE")return{field_19:{}}}}function Ko(e){return e==="NANOS"?{field_3:{}}:e==="MICROS"?{field_2:{}}:{field_1:{}}}var ts=14,Jo=65535,Xo=new Array(ts+1);function ns(e){let t=new z;return t.appendVarInt(e.length),lc(t,e),t.getBytes()}function bt(e,t){return Math.imul(e,506832829)>>>t}function Lt(e,t){return e[t]+(e[t+1]<<8)+(e[t+2]<<16)+(e[t+3]<<24)}function $o(e,t,n){return e[t]===e[n]&&e[t+1]===e[n+1]&&e[t+2]===e[n+2]&&e[t+3]===e[n+3]}function es(e,t,n,r){if(r<=60)e.appendUint8(r-1<<2);else{let i=r-1,o=i<256?1:i<65536?2:i<16777216?3:4;e.appendUint8(59+o<<2);for(let s=0;s<o;s++)e.appendUint8(i>>>s*8)}e.appendBytes(t.subarray(n,n+r))}function wr(e,t,n){n<12&&t<2048?(e.appendUint8(1+(n-4<<2)+(t>>>8<<5)),e.appendUint8(t&255)):(e.appendUint8(2+(n-1<<2)),e.appendUint8(t&255),e.appendUint8(t>>>8))}function cc(e,t,n){for(;n>=68;)wr(e,t,64),n-=64;n>64&&(wr(e,t,60),n-=60),wr(e,t,n)}function lc(e,t){let n=t.length,r=1;for(;1<<r<=n&&r<=ts;)r++;r--;let i=32-r;Xo[r]??=new Uint32Array(1<<r);let o=Xo[r];o.fill(0);let s=n,f,c=0,a=0,u,l,d,A,p,m,h,y,g,I,x,B=!0,w=15;if(n>=w)for(f=s-w,c++,l=bt(Lt(t,c),i);B;){p=32,d=c;do{if(c=d,u=l,m=p>>>5,p++,d=c+m,c>f){B=!1;break}l=bt(Lt(t,d),i),A=o[u],o[u]=c}while(c-A>Jo||!$o(t,c,A));if(!B)break;es(e,t,a,c-a);do{for(h=c,y=4;c+y<s&&t[c+y]===t[A+y];)y++;if(c+=y,g=h-A,cc(e,g,y),a=c,c>=f){B=!1;break}I=bt(Lt(t,c-1),i),o[I]=c-1,x=bt(Lt(t,c),i),A=o[x],o[x]=c}while(c-A<=Jo&&$o(t,c,A));if(!B)break;c++,l=bt(Lt(t,c),i)}a<s&&es(e,t,a,s-a)}var pn=class{constructor({writer:t,schema:n,codec:r="SNAPPY",compressors:i,statistics:o=!0,statisticsTruncateLength:s,columnIndex:f=!1,offsetIndex:c=!0,kvMetadata:a,createdBy:u="hyparquet"}){if(s!==void 0&&s!==1/0&&!(Number.isInteger(s)&&s>0))throw new Error("statisticsTruncateLength must be a positive integer or Infinity");this.writer=t,this.schema=n,this.codec=r,this.compressors={SNAPPY:ns,...i},this.statistics=o,this.statisticsTruncateLength=s,this.columnIndex=f,this.offsetIndex=c,this.kvMetadata=a,this.createdBy=u,this.row_groups=[],this.num_rows=0n,this.pendingIndexes=[],this.writer.appendUint32(827474256)}write(t){let n=this.writeSteps(t);for(;!n.next().done;){let r=this.writer.flush?.();if(r)return Promise.resolve(r).then(async()=>{for(;!n.next().done;){let i=this.writer.flush?.();i&&await i}})}}*writeSteps({columnData:t,rowGroupSize:n=[1e3,1e5],pageSize:r=1048576,dictionarySize:i}){for(let{codec:f=this.codec}of t)if(f!=="UNCOMPRESSED"&&!this.compressors[f])throw new Error(`parquet no compressor for codec ${f}`);let o=t[0]?.data?.length||0,s=cn(this.schema);for(let{groupStartIndex:f,groupSize:c}of dc({columnDataRows:o,rowGroupSize:n})){let a=this.writer.offset,u=[];for(let d=0;d<t.length;d++){d>0&&(yield);let{name:A,data:p,encoding:m,codec:h=this.codec,columnIndex:y=this.columnIndex,offsetIndex:g=this.offsetIndex,shredding:I,bloomFilter:x,statistics:B=this.statistics}=t[d];if(y&&!g)throw new Error("parquet ColumnIndex cannot be present without OffsetIndex");if(p.length!==o)throw new Error("parquet columns must have the same length");let w=p.slice(f,f+c),b=s([A]),L=pc(b),C=b.at(-1)?.element,R=I&&I!==!0?I:void 0,O=C?.logical_type?.type==="VARIANT",P=C?.repetition_type==="REQUIRED",S=O?Ao(Array.from(w),R,{name:A,required:P}):w;for(let[_,U]of L.entries()){_>0&&(yield);let F=U.map(k=>k.element),Y={columnName:F.slice(1).map(k=>k.name).join("."),element:F[F.length-1],schemaPath:F,codec:h,compressors:this.compressors,stats:B,statisticsTruncateLength:this.statisticsTruncateLength,pageSize:r,dictionarySize:i,columnIndex:y,offsetIndex:g,encoding:m,bloomFilter:x},H=Ho(U,S),D=yield*Wo({writer:this.writer,column:Y,pageData:H});u.push(D.chunk),this.pendingIndexes.push(D)}}let l=0n;for(let{meta_data:d}of u)l+=d?.total_uncompressed_size??0n;this.num_rows+=BigInt(c),this.row_groups.push({columns:u,total_byte_size:l,num_rows:BigInt(c),total_compressed_size:BigInt(this.writer.offset-a)}),yield}}finish(){Zo(this.writer,this.pendingIndexes),$i(this.writer,this.pendingIndexes);let t={version:2,created_by:this.createdBy,schema:this.schema,num_rows:this.num_rows,row_groups:this.row_groups,metadata_length:0,key_value_metadata:this.kvMetadata};return delete t.metadata_length,jo(this.writer,t,this.statisticsTruncateLength),this.writer.appendUint32(827474256),this.writer.finish()}};function uc(e,t){return Array.isArray(e)?e[Math.min(t,e.length-1)]:e}function dc({columnDataRows:e,rowGroupSize:t}){if(Array.isArray(t)&&!t.length)throw new Error("rowGroupSize array cannot be empty");let n=[],r=0,i=0;for(;i<e;){let o=uc(t,r);n.push({groupStartIndex:i,groupSize:Math.min(o,e-i)}),i+=o,r++}return n}function pc(e){let t=[];return n(e),t;function n(r){let i=r[r.length-1];if(!i.children.length){t.push(r);return}for(let o of i.children)n([...r,o])}}function rs({writer:e,columnData:t,schema:n,codec:r="SNAPPY",compressors:i,statistics:o=!0,statisticsTruncateLength:s,columnIndex:f,offsetIndex:c,rowGroupSize:a=[1e3,1e5],kvMetadata:u,createdBy:l,pageSize:d=1048576,dictionarySize:A}){if(t=t.map(h=>{if(h.shredding===!0&&h.type==="VARIANT"){let y=ho(Array.from(h.data));return y?{...h,shredding:y}:{...h,shredding:void 0}}if(h.shredding!==void 0&&h.shredding!==!0&&h.type==="VARIANT"){let y=Re(h.shredding);return y?{...h,shredding:y}:{...h,shredding:void 0}}return h}),!n)n=go({columnData:t});else if(t.some(({type:h})=>h))throw new Error("cannot provide both schema and columnData type");let p=new pn({writer:e,schema:n,codec:r,compressors:i,statistics:o,statisticsTruncateLength:s,columnIndex:f,offsetIndex:c,kvMetadata:u,createdBy:l}),m=p.write({columnData:t,rowGroupSize:a,pageSize:d,dictionarySize:A});return m?m.then(()=>p.finish()):p.finish()}function Ir(e){let t=new z;return rs({...e,writer:t}),t.getBuffer()}window.HYPARQUET={parquetRead:Ht,parquetReadObjects:Yn,parquetMetadata:ot,compressors:ir,parquetWriteBuffer:Ir};})();
-
-
-/**
- * errors.js — INOUT structured error dictionary
- *
- * Every failure this library raises is an InoutError: an Error with a
- * stable `code` (INOUT_E0xx), a message that says exactly what is wrong
- * (including the offending column name, row, or value where relevant),
- * and a `remedy` that says how to fix it. Nothing is swallowed: vendor
- * (hyparquet) exceptions are wrapped, never hidden, and the original
- * message is kept in the detail.
- *
- * The full human-readable dictionary lives in ERRORS.md at the
- * repository root; this module is the machine-readable copy of the
- * same definitions, exported so callers can look codes up:
- *
- *   const { errors } = require('./lib/index.js');
- *   errors.lookup('INOUT_E006');   // { code, name, message, remedy }
- *   errors.definitions;            // the whole dictionary
- *
- * License: MIT (see ../../LICENSE)
- */
-var INOUT_ERRORS = (function () {
-  'use strict';
-
+vmbCnCfH5TJKTBFva0O4Wl+l/Ix13xO6KCJPD5H51fete+aO/R8EyzZRoN8BAA==`, en;
+  function Qi() {
+    if (!en) {
+      en = new Uint8Array(122784);
+      let e = atob(Tf), t = new Uint8Array(e.length);
+      for (let n = 0; n < e.length; n++) t[n] = e.charCodeAt(n);
+      wt(t, en);
+    }
+    return en;
+  }
+  var T = 0, ki = 1, Uf = 2, Cf = 3, Sf = 4, _f = 5, Rf = 6, Nf = 7, Of = 8, Vi = 9, V = 10, W = 11, Xn = 12, Pf = 13, Ff = 14, Mf = 15, Df = 16, vf = 17, Yf = 18, Qf = 20, E = class {
+    constructor(t, n, r) {
+      this.prefix = new Uint8Array(t.length), this.transform = n, this.suffix = new Uint8Array(r.length);
+      for (let i = 0; i < t.length; i++) this.prefix[i] = t.charCodeAt(i);
+      for (let i = 0; i < r.length; i++) this.suffix[i] = r.charCodeAt(i);
+    }
+  }, tn = [new E("", T, ""), new E("", T, " "), new E(" ", T, " "), new E("", Xn, ""), new E("", V, " "), new E("", T, " the "), new E(" ", T, ""), new E("s ", T, " "), new E("", T, " of "), new E("", V, ""), new E("", T, " and "), new E("", Pf, ""), new E("", ki, ""), new E(", ", T, " "), new E("", T, ", "), new E(" ", V, " "), new E("", T, " in "), new E("", T, " to "), new E("e ", T, " "), new E("", T, '"'), new E("", T, "."), new E("", T, '">'), new E("", T, `
+`), new E("", Cf, ""), new E("", T, "]"), new E("", T, " for "), new E("", Ff, ""), new E("", Uf, ""), new E("", T, " a "), new E("", T, " that "), new E(" ", V, ""), new E("", T, ". "), new E(".", T, ""), new E(" ", T, ", "), new E("", Mf, ""), new E("", T, " with "), new E("", T, "'"), new E("", T, " from "), new E("", T, " by "), new E("", Df, ""), new E("", vf, ""), new E(" the ", T, ""), new E("", Sf, ""), new E("", T, ". The "), new E("", W, ""), new E("", T, " on "), new E("", T, " as "), new E("", T, " is "), new E("", Nf, ""), new E("", ki, "ing "), new E("", T, `
+	`), new E("", T, ":"), new E(" ", T, ". "), new E("", T, "ed "), new E("", Qf, ""), new E("", Yf, ""), new E("", Rf, ""), new E("", T, "("), new E("", V, ", "), new E("", Of, ""), new E("", T, " at "), new E("", T, "ly "), new E(" the ", T, " of "), new E("", _f, ""), new E("", Vi, ""), new E(" ", V, ", "), new E("", V, '"'), new E(".", T, "("), new E("", W, " "), new E("", V, '">'), new E("", T, '="'), new E(" ", T, "."), new E(".com/", T, ""), new E(" the ", T, " of the "), new E("", V, "'"), new E("", T, ". This "), new E("", T, ","), new E(".", T, " "), new E("", V, "("), new E("", V, "."), new E("", T, " not "), new E(" ", T, '="'), new E("", T, "er "), new E(" ", W, " "), new E("", T, "al "), new E(" ", W, ""), new E("", T, "='"), new E("", W, '"'), new E("", V, ". "), new E(" ", T, "("), new E("", T, "ful "), new E(" ", V, ". "), new E("", T, "ive "), new E("", T, "less "), new E("", W, "'"), new E("", T, "est "), new E(" ", V, "."), new E("", W, '">'), new E(" ", T, "='"), new E("", V, ","), new E("", T, "ize "), new E("", W, "."), new E("\xC2\xA0", T, ""), new E(" ", T, ","), new E("", V, '="'), new E("", W, '="'), new E("", T, "ous "), new E("", W, ", "), new E("", V, "='"), new E(" ", V, ","), new E(" ", W, '="'), new E(" ", W, ", "), new E("", W, ","), new E("", W, "("), new E("", W, ". "), new E(" ", W, "."), new E("", W, "='"), new E(" ", W, ". "), new E(" ", V, '="'), new E(" ", W, "='"), new E(" ", V, "='")], Gi = tn.length;
+  function qi(e, t) {
+    return e[t] < 192 ? (e[t] >= 97 && e[t] <= 122 && (e[t] ^= 32), 1) : e[t] < 224 ? (e[t + 1] ^= 32, 2) : (e[t + 2] ^= 5, 3);
+  }
+  function Wi(e, t, n, r, i) {
+    let o = Qi(), { prefix: s } = tn[i], { suffix: f } = tn[i], c = tn[i].transform, a = c < Xn ? 0 : c - (Xn - 1), u = t;
+    a > r && (a = r);
+    let l = 0;
+    for (; l < s.length; ) e[t++] = s[l++];
+    n += a, r -= a, c <= Vi && (r -= c);
+    for (let p = 0; p < r; p++) e[t++] = o[n + p];
+    let d = t - r;
+    if (c === V) qi(e, d);
+    else if (c === W) for (; r > 0; ) {
+      let p = qi(e, d);
+      d += p, r -= p;
+    }
+    let A = 0;
+    for (; A < f.length; ) e[t++] = f[A++];
+    return t - u;
+  }
+  var kf = 256, qf = 704, Vf = 26, zi = 6, Hi = 2, $n = 16, Gf = new Uint8Array([3, 2, 1, 0, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2]), Wf = new Int8Array([0, 0, 0, 0, -1, 1, -2, 2, -3, 3, -1, 1, -2, 2, -3, 3]), zf = new Uint32Array([0, 0, 0, 0, 0, 4096, 9216, 21504, 35840, 44032, 53248, 63488, 74752, 87040, 93696, 100864, 104704, 106752, 108928, 113536, 115968, 118528, 119872, 121280, 122016]), Hf = new Uint8Array([0, 0, 0, 0, 10, 10, 11, 11, 10, 10, 10, 10, 10, 9, 9, 8, 7, 7, 8, 7, 7, 6, 6, 5, 5]), Zf = 4, Zi = 24;
+  function er(e, t) {
+    let n = new Uint8Array(t), r = new Xt(e), i = new $t(n);
+    return Kf(r, i), n;
+  }
+  function Kf(e, t) {
+    let n = 0, r = 0, i = 0, o = [16, 15, 11, 4], s = 0, f = [new Be(0, 0), new Be(0, 0), new Be(0, 0)], c = 128 + Ee.READ_SIZE, a = new Ee(e), u = Mi(a), l = (1 << u) - 16, d = 1 << u, A = d - 1, p = new Uint8Array(d + c + Zi), m = d, h = [], y = [];
+    for (let g = 0; g < 3 * 1080; g++) h[g] = new M(0, 0), y[g] = new M(0, 0);
+    for (; !r; ) {
+      let g = [268435456, 268435456, 268435456], I = [0], x = [1, 1, 1], B = [0, 1, 0, 1, 0, 1], w = [0];
+      for (let N = 0; N < 3; N++) f[N].codes = [], f[N].htrees = new Uint32Array();
+      a.readMoreInput();
+      let b = Pi(a), L = b.meta_block_length;
+      if (n + L > t.buffer.length) {
+        let N = new Uint8Array(n + L);
+        N.set(t.buffer), t.buffer = N;
+      }
+      if (r = b.input_end, b.is_metadata) {
+        for (Di(a); L > 0; --L) a.readMoreInput(), a.readBits(8);
+        continue;
+      }
+      if (L === 0) continue;
+      if (b.is_uncompressed) {
+        a.bit_pos_ = a.bit_pos_ + 7 & -8, Fi(t, L, n, p, A, a), n += L;
+        continue;
+      }
+      for (let N = 0; N < 3; N++) x[N] = Jt(a) + 1, x[N] >= 2 && (et(x[N] + 2, h, N * 1080, a), et(Vf, y, N * 1080, a), g[N] = mt(y, N * 1080, a), w[N] = 1);
+      a.readMoreInput();
+      let C = a.readBits(2), R = $n + (a.readBits(4) << C), O = (1 << C) - 1, P = R + (48 << C), S = new Uint8Array(x[0]);
+      for (let N = 0; N < x[0]; N++) a.readMoreInput(), S[N] = a.readBits(2) << 1;
+      let [_, U] = jn(x[0] << zi, a), [F, Y] = jn(x[2] << Hi, a);
+      f[0] = new Be(kf, _), f[1] = new Be(qf, x[1]), f[2] = new Be(P, F);
+      for (let N = 0; N < 3; ++N) f[N].decode(a);
+      let H = 0, D = 0, k = S[I[0]], fe = yt[k], te = yt[k + 1], le = f[1].htrees[0];
+      for (; L > 0; ) {
+        let N;
+        a.readMoreInput(), g[1] === 0 && (jt(x[1], h, 1, I, B, w, a), g[1] = mt(y, 1080, a), le = f[1].htrees[I[1]]), g[1]--;
+        let J = xe(f[1].codes, le, a), ee = J >> 6;
+        ee >= 2 ? (ee -= 2, N = -1) : N = 0;
+        let X = Ui[ee] + (J >> 3 & 7), ne = Li[X], v = ne.offset + a.readBits(ne.nbits), K = Ci[ee] + (J & 7), $ = Ti[K], Q = $.offset + a.readBits($.nbits), ae = p[n - 1 & A], Oe = p[n - 2 & A];
+        for (let re = 0; re < v; re++) {
+          a.readMoreInput(), g[0] === 0 && (jt(x[0], h, 0, I, B, w, a), g[0] = mt(y, 0, a), H = I[0] << zi, k = S[I[0]], fe = yt[k], te = yt[k + 1]);
+          let he = Kn[fe + ae] | Kn[te + Oe], ge = U[H + he];
+          g[0]--, Oe = ae, ae = xe(f[0].codes, f[0].htrees[ge], a), p[n & A] = ae, (n & A) === A && t.write(p, d), n++;
+        }
+        if (L -= v, L <= 0) break;
+        if (N < 0) {
+          a.readMoreInput(), g[2] === 0 && (jt(x[2], h, 2, I, B, w, a), g[2] = mt(y, 2 * 1080, a), D = I[2] << Hi), g[2]--;
+          let re = (Q > 4 ? 3 : Q - 2) & 255, he = Y[D + re];
+          if (N = xe(f[2].codes, f[2].htrees[he], a), N >= R) {
+            N -= R;
+            let ge = N & O;
+            N >>= C;
+            let Le = (N >> 1) + 1, me = (2 + (N & 1) << Le) - 4;
+            N = R + (me + a.readBits(Le) << C) + ge;
+          }
+        }
+        let ue = jf(N, o, s);
+        if (ue < 0) throw new Error("[BrotliDecompress] invalid distance");
+        n < l && i !== l ? i = n : i = l;
+        let Pe = n & A;
+        if (ue > i) if (Q >= Zf && Q <= Zi) {
+          let re = zf[Q], he = ue - i - 1, ge = Hf[Q], Le = (1 << ge) - 1, me = he & Le, Er = he >> ge;
+          if (re += me * Q, Er < Gi) {
+            let An = Wi(p, Pe, re, Q, Er);
+            if (Pe += An, n += An, L -= An, Pe >= m) {
+              t.write(p, d);
+              for (let Tt = 0; Tt < Pe - m; Tt++) p[Tt] = p[m + Tt];
+            }
+          } else throw new Error("Invalid backward reference");
+        } else throw new Error("Invalid backward reference");
+        else {
+          if (N > 0 && (o[s & 3] = ue, s++), Q > L) throw new Error("Invalid backward reference");
+          for (let re = 0; re < Q; re++) p[n & A] = p[n - ue & A], (n & A) === A && t.write(p, d), n++, L--;
+        }
+      }
+      n &= 1073741823;
+    }
+    t.write(p, n & A);
+  }
+  function jf(e, t, n) {
+    return e < $n ? (n += Gf[e], n &= 3, t[n] + Wf[e]) : e - $n + 1;
+  }
+  function nr(e, t) {
+    let n = new Uint8Array(t);
+    try {
+      let r = 0, i = 0;
+      for (; r < e.length - 8; ) {
+        let o = e[r++] << 24 | e[r++] << 16 | e[r++] << 8 | e[r++], s = e[r++] << 24 | e[r++] << 16 | e[r++] << 8 | e[r++];
+        if (e.length - r < s) throw new Error("lz4 not hadoop");
+        if (n.length < o) throw new Error("lz4 not hadoop");
+        if (tr(e.subarray(r, r + s), n, i) !== o) throw new Error("lz4 not hadoop");
+        if (r += s, i += o, r === e.length) return n;
+      }
+      if (r < e.length) throw new Error("lz4 not hadoop");
+    } catch (r) {
+      if (r instanceof Error && r.message !== "lz4 not hadoop") throw r;
+      tr(e, n, 0);
+    }
+    return n;
+  }
+  function rr(e, t) {
+    let n = new Uint8Array(t);
+    return tr(e, n, 0), n;
+  }
+  function tr(e, t, n) {
+    let r = n;
+    for (let i = 0; i < e.length; ) {
+      let o = e[i++], s = o >> 4;
+      if (s) {
+        let d = s + 240;
+        for (; d === 255; ) s += d = e[i++];
+        t.set(e.subarray(i, i + s), r), r += s, i += s;
+      }
+      if (i >= e.length) return r - n;
+      let f = e[i++] | e[i++] << 8;
+      if (!f || f > r) throw new Error(`lz4 offset out of range ${f}`);
+      let c = o & 15, a = c + 240;
+      for (; a === 255; ) c += a = e[i++];
+      c += 4;
+      let u = r - f, l = r + c;
+      for (; r < l; ) t[r++] = t[u++];
+    }
+    return r - n;
+  }
+  var ir = { SNAPPY: Vn(), GZIP: (e, t) => wt(e, new Uint8Array(t)), BROTLI: er, ZSTD: (e) => wi(e), LZ4: nr, LZ4_RAW: rr };
+  var z = class {
+    constructor(t = 1024) {
+      this.buffer = new ArrayBuffer(t), this.view = new DataView(this.buffer), this.offset = 0, this.index = 0;
+    }
+    ensure(t) {
+      if (this.index + t > this.buffer.byteLength) {
+        let n = Math.max(this.buffer.byteLength * 2, this.index + t), r = new ArrayBuffer(n);
+        new Uint8Array(r).set(new Uint8Array(this.buffer)), this.buffer = r, this.view = new DataView(this.buffer);
+      }
+    }
+    finish() {
+    }
+    getBuffer() {
+      return this.buffer.slice(0, this.index);
+    }
+    getBytes() {
+      return new Uint8Array(this.buffer, 0, this.index);
+    }
+    appendUint8(t) {
+      this.ensure(1), this.view.setUint8(this.index, t), this.offset++, this.index++;
+    }
+    appendUint32(t) {
+      this.ensure(4), this.view.setUint32(this.index, t, true), this.offset += 4, this.index += 4;
+    }
+    appendInt32(t) {
+      this.ensure(4), this.view.setInt32(this.index, t, true), this.offset += 4, this.index += 4;
+    }
+    appendInt64(t) {
+      this.ensure(8), this.view.setBigInt64(this.index, BigInt(t), true), this.offset += 8, this.index += 8;
+    }
+    appendFloat32(t) {
+      this.ensure(4), this.view.setFloat32(this.index, t, true), this.offset += 4, this.index += 4;
+    }
+    appendFloat64(t) {
+      this.ensure(8), this.view.setFloat64(this.index, t, true), this.offset += 8, this.index += 8;
+    }
+    appendBuffer(t) {
+      this.appendBytes(new Uint8Array(t));
+    }
+    appendBytes(t) {
+      this.ensure(t.length), new Uint8Array(this.buffer, this.index, t.length).set(t), this.offset += t.length, this.index += t.length;
+    }
+    appendVarInt(t) {
+      for (; ; ) if ((t & -128) === 0) {
+        this.appendUint8(t);
+        return;
+      } else this.appendUint8(t & 127 | 128), t >>>= 7;
+    }
+    appendVarBigInt(t) {
+      for (; ; ) if ((t & ~/* @__PURE__ */ BigInt("0x7f")) === /* @__PURE__ */ BigInt("0")) {
+        this.appendUint8(Number(t));
+        return;
+      } else this.appendUint8(Number(t & /* @__PURE__ */ BigInt("0x7f") | /* @__PURE__ */ BigInt("0x80"))), t >>= /* @__PURE__ */ BigInt("7");
+    }
+    appendZigZag(t) {
+      typeof t == "number" ? this.appendVarInt(t << 1 ^ t >> 31) : this.appendVarBigInt(t << /* @__PURE__ */ BigInt("1") ^ t >> /* @__PURE__ */ BigInt("63"));
+    }
+  };
+  var nt = class {
+    constructor(t) {
+      this.fields = t;
+    }
+  };
+  function be(e, t) {
+    or(e, 12, t);
+  }
+  function or(e, t, n) {
+    if (t !== 1 && t !== 2) if (t === 3 && typeof n == "number") e.appendUint8(n);
+    else if (t === 5 && typeof n == "number") e.appendZigZag(n);
+    else if (t === 6 && typeof n == "bigint") e.appendZigZag(n);
+    else if (t === 7 && typeof n == "number") e.appendFloat64(n);
+    else if (t === 8 && typeof n == "string") {
+      let r = new TextEncoder().encode(n);
+      e.appendVarInt(r.length), e.appendBytes(r);
+    } else if (t === 8 && n instanceof Uint8Array) e.appendVarInt(n.byteLength), e.appendBytes(n);
+    else if (t === 9 && Array.isArray(n)) {
+      let r = Jf(n);
+      if (n.length > 14 ? (e.appendUint8(240 | r), e.appendVarInt(n.length)) : e.appendUint8(n.length << 4 | r), r === 2) for (let i of n) e.appendUint8(i ? 1 : 0);
+      else for (let i of n) or(e, r, i);
+    } else if (t === 12 && n instanceof nt) {
+      let r = 0;
+      for (let [i, o, s] of n.fields) s !== void 0 && (r = Ki(e, r, i, o, s));
+      e.appendUint8(0);
+    } else if (t === 12 && typeof n == "object") {
+      let r = 0;
+      for (let [i, o] of Object.entries(n)) {
+        if (o === void 0) continue;
+        let s = parseInt(i.replace(/^field_/, ""), 10);
+        if (Number.isNaN(s)) throw new Error(`thrift invalid field name: ${i}. Expected "field_###"`);
+        let f = ji(o);
+        r = Ki(e, r, s, f, o);
+      }
+      e.appendUint8(0);
+    } else throw new Error(`thrift invalid type ${t} for value ${n}`);
+  }
+  function Ki(e, t, n, r, i) {
+    let o = n - t;
+    if (o <= 0) throw new Error(`thrift non-monotonic field id: fid=${n}, lastFid=${t}`);
+    return o > 15 ? (e.appendUint8(r), e.appendZigZag(n)) : e.appendUint8(o << 4 | r), or(e, r, i), n;
+  }
+  function ji(e) {
+    if (e === true) return 1;
+    if (e === false) return 2;
+    if (Number.isInteger(e)) return 5;
+    if (typeof e == "number") return 7;
+    if (typeof e == "bigint") return 6;
+    if (typeof e == "string" || e instanceof Uint8Array) return 8;
+    if (Array.isArray(e)) return 9;
+    if (e && typeof e == "object") return 12;
+    throw new Error(`Cannot determine thrift compact type for: ${e}`);
+  }
+  function Jf(e) {
+    let t = 0;
+    for (let n of e) {
+      let r = ji(n);
+      if (r === 1 && (r = 2), t || (t = r), t === 7 && r === 5 && (r = 7), t === 5 && r === 7 && (t = 7), r !== t) throw new Error(`thrift invalid type for list element: ${n} (expected type ${t})`);
+    }
+    return t != null ? t : 3;
+  }
+  var Xf = new Uint32Array([1203114875, 1150766481, 2284105051, 2729912477, 1884591559, 770785867, 2667333959, 1550580529]), Xi = 32, Ji = 128 * 1024 * 1024;
+  function $f(e, t) {
+    return Number((e >> /* @__PURE__ */ BigInt("32")) * BigInt(t) >> /* @__PURE__ */ BigInt("32"));
+  }
+  function ea(e) {
+    let t = new Uint32Array(8), n = Number(e & /* @__PURE__ */ BigInt("0xffffffff")) | 0;
+    for (let r = 0; r < 8; r++) t[r] = 1 << (Math.imul(n, Xf[r]) >>> 27);
+    return t;
+  }
+  function ta(e, t) {
+    let n = $f(t, e.length >> 3) << 3, r = ea(t);
+    for (let i = 0; i < 8; i++) e[n + i] |= r[i];
+  }
+  function na(e) {
+    let t = 1;
+    for (; t < e; ) t <<= 1;
+    return t;
+  }
+  function ra(e, t) {
+    if (!(t > 0 && t < 1)) throw new Error(`bloom filter fpp must be in (0, 1), got ${t}`);
+    if (!(e >= 0)) throw new Error(`bloom filter ndv must be >= 0, got ${e}`);
+    let n = -8 * e / Math.log(1 - t ** (1 / 8)), r = Math.ceil(n / 8);
+    return r <= Ji ? na(Math.max(r, Xi)) : Ji;
+  }
+  var nn = class {
+    constructor(t, { fpp: n = 0.01, maxBytes: r = 1024 * 1024 } = {}) {
+      this.element = t, this.fpp = n, this.maxBytes = r, this.hashes = /* @__PURE__ */ new Set(), this.skipped = 0;
+    }
+    insert(t) {
+      if (t == null) return;
+      let n = ct(t, this.element);
+      if (n === void 0) {
+        this.skipped++;
+        return;
+      }
+      this.hashes.add(n);
+    }
+    finalize() {
+      if (this.skipped > 0 || this.hashes.size === 0) return;
+      let t = ra(this.hashes.size, this.fpp);
+      for (; t > this.maxBytes && t > Xi; ) t >>= 1;
+      if (t > this.maxBytes) return;
+      let n = new Uint32Array(t >> 2);
+      for (let r of this.hashes) ta(n, r);
+      return n;
+    }
+  };
+  function ia(e, t) {
+    if (t.length % 8 !== 0) throw new Error(`bloom filter block count must be a multiple of 8 uint32 words, got ${t.length}`);
+    be(e, { field_1: t.byteLength, field_2: { field_1: {} }, field_3: { field_1: {} }, field_4: { field_1: {} } });
+    for (let n = 0; n < t.length; n++) e.appendUint32(t[n]);
+  }
+  function $i(e, t) {
+    for (let { chunk: n, bloomFilter: r } of t) {
+      if (!r || !n.meta_data) continue;
+      let i = e.offset;
+      ia(e, r), n.meta_data.bloom_filter_offset = BigInt(i), n.meta_data.bloom_filter_length = e.offset - i;
+    }
+  }
+  var to = 10, It = 1 << to, oa = 256, sa = 32, fa = 8, aa = 5, sr = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18], fr = [1, 0.1, 0.01, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12, 1e-13, 1e-14, 1e-15, 1e-16, 1e-17, 1e-18], ca = sr.slice(0, 11).map(Math.fround), la = fr.slice(0, 11).map(Math.fround), rn = 2 ** 32, eo = 2 ** 63;
+  function no(e, t, n) {
+    let r;
+    if (n === "FLOAT") r = t instanceof Float32Array ? t : Float32Array.from(t);
+    else if (n === "DOUBLE") r = t instanceof Float64Array ? t : Float64Array.from(t);
+    else throw new Error(`ALP encoding unsupported type: ${n}`);
+    let i = Math.ceil(r.length / It), o = da(r, i), s = [];
+    for (let c = 0; c < i; c++) {
+      let a = new z();
+      ua(a, r.subarray(c * It, (c + 1) * It), o), s.push(a.getBytes());
+    }
+    e.appendUint8(0), e.appendUint8(0), e.appendUint8(to), e.appendInt32(r.length);
+    let f = i * 4;
+    for (let c of s) e.appendUint32(f), f += c.length;
+    for (let c of s) e.appendBytes(c);
+  }
+  function ua(e, t, n) {
+    let r = t instanceof Float32Array, [i, o] = n.length === 1 ? n[0] : io(t, n, oa), s = new Float64Array(t.length), f = [], c;
+    for (let p = 0; p < t.length; p++) {
+      let m = ro(t[p], i, o, r);
+      m === void 0 ? f.push(p) : (s[p] = m, c != null ? c : c = m);
+    }
+    for (let p of f) s[p] = c != null ? c : 0;
+    let a = 1 / 0, u = -1 / 0;
+    for (let p of s) p < a && (a = p), p > u && (u = p);
+    let l = Math.min(ar(u - a), 64);
+    e.appendUint8(i), e.appendUint8(o), e.appendUint8(f.length & 255), e.appendUint8(f.length >> 8), r ? e.appendInt32(a) : e.appendInt64(BigInt(a)), e.appendUint8(l), pa(e, s, a, l);
+    for (let p of f) e.appendUint8(p & 255), e.appendUint8(p >> 8);
+    let d = t.BYTES_PER_ELEMENT, A = new Uint8Array(t.buffer, t.byteOffset, t.byteLength);
+    for (let p of f) e.appendBytes(A.subarray(p * d, (p + 1) * d));
+  }
+  function ro(e, t, n, r) {
+    if (!Number.isFinite(e) || Object.is(e, -0)) return;
+    let i = Math.round(e * sr[t] * fr[n]);
+    if (r) {
+      if (i < -2147483648 || i > 2147483647) return;
+      if (Math.fround(Math.fround(Math.fround(i) * ca[n]) * la[t]) === e) return i;
+    } else {
+      if (i < -eo || i >= eo) return;
+      if (i * sr[n] * fr[t] === e) return i;
+    }
+  }
+  function da(e, t) {
+    var _a3;
+    let n = e instanceof Float32Array ? 10 : 18, r = [];
+    for (let s = 0; s <= n; s++) for (let f = 0; f <= s; f++) r.push([s, f]);
+    let i = /* @__PURE__ */ new Map(), o = Math.min(fa, t);
+    for (let s = 0; s < o; s++) {
+      let f = Math.floor(s * t / o), c = io(e.subarray(f * It, (f + 1) * It), r, sa);
+      i.set(c, ((_a3 = i.get(c)) != null ? _a3 : 0) + 1);
+    }
+    return [...i.entries()].sort((s, f) => f[1] - s[1]).slice(0, aa).map(([s]) => s);
+  }
+  function io(e, t, n) {
+    let r = e instanceof Float32Array, i = Math.min(n, e.length), o = e.length / i, s = (2 + e.BYTES_PER_ELEMENT) * 8, f = t[0], c = 1 / 0;
+    for (let a of t) {
+      let [u, l] = a, d = 0, A = 1 / 0, p = -1 / 0;
+      for (let y = 0; y < i; y++) {
+        let g = ro(e[Math.floor(y * o)], u, l, r);
+        g === void 0 ? d++ : (g < A && (A = g), g > p && (p = g));
+      }
+      let m = p > A ? ar(p - A) : 0, h = i * m + d * s;
+      h < c && (c = h, f = a);
+    }
+    return f;
+  }
+  function ar(e) {
+    return e < rn ? 32 - Math.clz32(e) : 32 + ar(Math.floor(e / rn));
+  }
+  function pa(e, t, n, r) {
+    if (!r) return;
+    let i = 0, o = 0;
+    function s(a, u) {
+      for (; u > 0; ) {
+        let l = Math.min(8 - o, u);
+        i |= (a & (1 << l) - 1) << o, a >>>= l, o += l, u -= l, o === 8 && (e.appendUint8(i), i = 0, o = 0);
+      }
+    }
+    let f = Math.min(r, 32), c = r - f;
+    for (let a of t) {
+      let u = a - n;
+      if (Number.isSafeInteger(u)) s(u % rn, f), c && s(Math.floor(u / rn), c);
+      else {
+        let l = BigInt(a) - BigInt(n);
+        s(Number(l & /* @__PURE__ */ BigInt("0xffffffff")), f), s(Number(l >> /* @__PURE__ */ BigInt("32")), c);
+      }
+    }
+    o && e.appendUint8(i);
+  }
+  function Ye(e, t, n) {
+    if (t.length === 0) {
+      e.appendVarInt(128), e.appendVarInt(4), e.appendVarInt(0), e.appendVarInt(0);
+      return;
+    }
+    if (typeof t[0] != "number" && typeof t[0] != "bigint") throw new Error("deltaBinaryPack only supports number or bigint arrays");
+    Aa(t) ? ha(e, t, n === "INT32") : ga(e, t, n === "INT32" ? 32 : 64);
+  }
+  function Aa(e) {
+    if (e instanceof Int32Array) return true;
+    for (let t = 0; t < e.length; t++) {
+      let n = e[t];
+      if (typeof n != "number" || n !== (n | 0)) return false;
+    }
+    return true;
+  }
+  function ha(e, t, n) {
+    var _a3;
+    let r = t.length;
+    e.appendVarInt(128), e.appendVarInt(4), e.appendVarInt(r), cr(e, t[0]);
+    let i = [], o = new Float64Array(128), s = new Uint8Array(4), f = 1;
+    for (; f < r; ) {
+      let c = Math.min(f + 128, r), a = c - f, u = n ? t[f] - t[f - 1] | 0 : t[f] - t[f - 1], l = t[f], d = f + 1;
+      for (; d < c; ) {
+        let p = t[d];
+        if ((n ? p - l | 0 : p - l) !== u) break;
+        l = p, d++;
+      }
+      if (d === c) {
+        cr(e, u), e.appendUint32(0), f = c;
+        continue;
+      }
+      let A = u;
+      o[0] = A;
+      for (let p = 1; p < a; p++) {
+        let m = n ? t[f + p] - t[f + p - 1] | 0 : t[f + p] - t[f + p - 1];
+        o[p] = m, m < A && (A = m);
+      }
+      cr(e, A);
+      for (let p = 0; p < 4; p++) {
+        let m = p * 32, h = Math.min(m + 32, a), y = 0;
+        for (let g = m; g < h; g++) {
+          let I = o[g] - A;
+          I > y && (y = I);
+        }
+        s[p] = ma(y);
+      }
+      e.appendBytes(s);
+      for (let p = 0; p < 4; p++) {
+        let m = s[p];
+        if (m === 0) continue;
+        let h = p * 32, y = Math.min(h + 32, a), g = (_a3 = i[m]) != null ? _a3 : i[m] = new Uint8Array(m * 4), I = 0, x = 0, B = 0;
+        if (m <= 25) for (let w = 0; w < 32; w++) {
+          let b = h + w < y ? o[h + w] - A : 0;
+          for (x |= b << B, B += m; B >= 8; ) g[I++] = x & 255, x >>>= 8, B -= 8;
+        }
+        else for (let w = 0; w < 32; w++) {
+          let b = h + w < y ? o[h + w] - A : 0;
+          for (x += b * 2 ** B, B += m; B >= 8; ) g[I++] = x % 256, x = Math.floor(x / 256), B -= 8;
+        }
+        e.appendBytes(g);
+      }
+      f = c;
+    }
+  }
+  function ga(e, t, n) {
+    let r = t.length;
+    e.appendVarInt(128), e.appendVarInt(4), e.appendVarInt(r), e.appendZigZag(BigInt.asIntN(n, BigInt(t[0])));
+    let i = new BigInt64Array(128), o = new Uint8Array(4), s = 1;
+    for (; s < r; ) {
+      let f = Math.min(s + 128, r), c = f - s, a = /* @__PURE__ */ BigInt("0");
+      for (let u = 0; u < c; u++) {
+        i[u] = BigInt(t[s + u]) - BigInt(t[s + u - 1]), n === 32 && (i[u] = BigInt.asIntN(32, i[u]));
+        let l = i[u];
+        (u === 0 || l < a) && (a = l);
+      }
+      e.appendZigZag(a);
+      for (let u = 0; u < 4; u++) {
+        let l = u * 32, d = Math.min(l + 32, c), A = /* @__PURE__ */ BigInt("0");
+        for (let p = l; p < d; p++) {
+          let m = i[p] - a;
+          m > A && (A = m);
+        }
+        o[u] = ya(A);
+      }
+      e.appendBytes(o);
+      for (let u = 0; u < 4; u++) {
+        let l = o[u];
+        if (l === 0) continue;
+        let d = u * 32, A = Math.min(d + 32, c), p = /* @__PURE__ */ BigInt("0"), m = 0;
+        for (let h = 0; h < 32; h++) {
+          let y = d + h < A ? i[d + h] - a : /* @__PURE__ */ BigInt("0");
+          for (p |= y << BigInt(m), m += l; m >= 8; ) e.appendUint8(Number(p & /* @__PURE__ */ BigInt("0xff"))), p >>= /* @__PURE__ */ BigInt("8"), m -= 8;
+        }
+      }
+      s = f;
+    }
+  }
+  function cr(e, t) {
+    let n = t < 0 ? -t * 2 - 1 : t * 2;
+    for (; n >= 128; ) e.appendUint8(n % 128 + 128), n = Math.floor(n / 128);
+    e.appendUint8(n);
+  }
+  function ma(e) {
+    return e === 0 ? 0 : e > 4294967295 ? 33 : 32 - Math.clz32(e);
+  }
+  function oo(e, t) {
+    let n = new Int32Array(t.length);
+    for (let r = 0; r < t.length; r++) {
+      let i = t[r];
+      if (!(i instanceof Uint8Array)) throw new Error("deltaLengthByteArray expects Uint8Array values");
+      n[r] = i.length;
+    }
+    Ye(e, n, "INT32");
+    for (let r of t) e.appendBytes(r);
+  }
+  function so(e, t) {
+    if (t.length === 0) {
+      Ye(e, [], "INT32"), Ye(e, [], "INT32");
+      return;
+    }
+    let n = new Int32Array(t.length), r = new Int32Array(t.length), i = t[0];
+    if (!(i instanceof Uint8Array)) throw new Error("deltaByteArray expects Uint8Array values");
+    n[0] = 0, r[0] = i.length;
+    for (let o = 1; o < t.length; o++) {
+      let s = t[o - 1], f = t[o], c;
+      if (f === s) c = f.length;
+      else {
+        if (!(f instanceof Uint8Array)) throw new Error("deltaByteArray expects Uint8Array values");
+        c = 0;
+        let a = Math.min(s.length, f.length);
+        for (; c < a && s[c] === f[c]; ) c++;
+      }
+      n[o] = c, r[o] = f.length - c;
+    }
+    Ye(e, n, "INT32"), Ye(e, r, "INT32");
+    for (let o = 0; o < t.length; o++) r[o] > 0 && e.appendBytes(t[o].subarray(n[o]));
+  }
+  function ya(e) {
+    if (e === /* @__PURE__ */ BigInt("0")) return 0;
+    let t = 0;
+    for (; e > /* @__PURE__ */ BigInt("0"); ) t++, e >>= /* @__PURE__ */ BigInt("1");
+    return t;
+  }
+  function Et(e, t, n) {
+    let r = e.offset, i = 0, o = 0, s = 0;
+    for (; s < t.length; ) {
+      let f = 1, c = t[s];
+      for (; s + f < t.length && t[s + f] === c; ) f++;
+      f >= 8 ? (i && (fo(e, t, o, i, n), i = 0), wa(e, c, f, n), s += f) : (i === 0 && (o = s), i++, s += 8);
+    }
+    return i && fo(e, t, o, i, n), e.offset - r;
+  }
+  function wa(e, t, n, r) {
+    e.appendVarInt(n << 1);
+    let i = r + 7 >> 3;
+    for (let o = 0; o < i; o++) e.appendUint8(t >> (o << 3) & 255);
+  }
+  function fo(e, t, n, r, i) {
+    if (e.appendVarInt(r << 1 | 1), i === 0) return;
+    let o = (1 << i) - 1, s = 0, f = 0, c = r * 8;
+    for (let a = 0; a < c; a++) {
+      let u = n + a, l = u < t.length ? t[u] & o : 0;
+      for (s |= l << f, f += i; f >= 8; ) e.appendUint8(s & 255), s >>>= 8, f -= 8;
+    }
+    f > 0 && e.appendUint8(s & 255);
+  }
+  function on(e, t, n, r) {
+    if (n === "BOOLEAN") Ia(e, t);
+    else if (n === "INT32") Ea(e, t);
+    else if (n === "INT64") Ba(e, t);
+    else if (n === "FLOAT") xa(e, t);
+    else if (n === "DOUBLE") ba(e, t);
+    else if (n === "BYTE_ARRAY") La(e, t);
+    else if (n === "FIXED_LEN_BYTE_ARRAY") {
+      if (!r) throw new Error("parquet FIXED_LEN_BYTE_ARRAY expected type_length");
+      Ta(e, t, r);
+    } else throw new Error(`parquet unsupported type: ${n}`);
+  }
+  function Ia(e, t) {
+    let n = 0;
+    for (let r = 0; r < t.length; r++) {
+      let i = t[r];
+      if (typeof i != "boolean") throw new Error("parquet expected boolean value, got " + i);
+      let o = r % 8;
+      i && (n |= 1 << o), o === 7 && (e.appendUint8(n), n = 0);
+    }
+    t.length % 8 && e.appendUint8(n);
+  }
+  function Ea(e, t) {
+    for (let n of t) {
+      if (!Number.isSafeInteger(n)) throw new Error("parquet expected integer value, got " + n);
+      if (n < -2147483648 || n > 2147483647) throw new Error("parquet expected int32 value, got " + n);
+      e.appendInt32(n);
+    }
+  }
+  function Ba(e, t) {
+    for (let n of t) {
+      if (typeof n != "bigint") throw new Error("parquet expected bigint value, got " + n);
+      e.appendInt64(n);
+    }
+  }
+  function xa(e, t) {
+    for (let n of t) {
+      if (typeof n != "number") throw new Error("parquet expected number value, got " + n);
+      e.appendFloat32(n);
+    }
+  }
+  function ba(e, t) {
+    for (let n of t) {
+      if (typeof n != "number") throw new Error("parquet expected number value, got " + n);
+      e.appendFloat64(n);
+    }
+  }
+  function La(e, t) {
+    for (let n of t) {
+      let r = n;
+      if (typeof r == "string" && (r = new TextEncoder().encode(n)), !(r instanceof Uint8Array)) throw new Error("parquet expected Uint8Array value, got " + typeof r);
+      e.appendUint32(r.length), e.appendBytes(r);
+    }
+  }
+  function Ta(e, t, n) {
+    for (let r of t) {
+      if (!(r instanceof Uint8Array)) throw new Error("parquet expected Uint8Array value, got " + typeof r);
+      if (r.length !== n) throw new Error(`parquet expected Uint8Array of length ${n}`);
+      e.appendBytes(r);
+    }
+  }
+  var lo = new TextEncoder(), uo = -(/* @__PURE__ */ BigInt("2") ** /* @__PURE__ */ BigInt("63")), po = /* @__PURE__ */ BigInt("2") ** /* @__PURE__ */ BigInt("63") - /* @__PURE__ */ BigInt("1"), Ua = new Uint8Array([0]), Ca = /* @__PURE__ */ new Set(["value", "typed_value"]), Sa = /* @__PURE__ */ new Map(), _a = pr([]);
+  function Ao(e, t, n) {
+    if (n == null ? void 0 : n.required) {
+      for (let c = 0; c < e.length; c++) if (e[c] === void 0) throw new Error(`required variant column ${n.name} has undefined value at index ${c}`);
+    }
+    let r = [], i = t && Re(t);
+    if (i) {
+      let c = /* @__PURE__ */ new Map();
+      return e.map((a) => {
+        if (a === void 0) return null;
+        let u = /* @__PURE__ */ new Set();
+        sn(a, u);
+        let { metadata: l, keyIndex: d } = Ra(u, c);
+        return { metadata: l, ...lr(a, i, d, true, r) };
+      });
+    }
+    let o = Fa(e), s = pr(o), f = /* @__PURE__ */ new Map();
+    for (let c = 0; c < o.length; c++) f.set(o[c], c);
+    return e.map((c) => c === void 0 ? null : { metadata: s, value: Qe(c, f, r) });
+  }
+  function lr(e, t, n, r, i) {
+    if (e == null) return { value: Ua, typed_value: null };
+    if (Array.isArray(t)) {
+      if (!Array.isArray(e)) return { value: Qe(e, n, i), typed_value: null };
+      let o = t[0];
+      return { value: null, typed_value: e.map((s) => lr(s, o, n, false, i)) };
+    }
+    if (typeof t == "object") {
+      if (typeof e != "object" || Array.isArray(e) || e instanceof Date || e instanceof Uint8Array) return { value: Qe(e, n, i), typed_value: null };
+      let o = {}, s = false;
+      for (let l of Object.keys(e)) l in t || e[l] === void 0 || (o[l] = e[l], s = true);
+      if (s && !r) return { value: Qe(e, n, i), typed_value: null };
+      let f = Object.keys(t);
+      if (f.some((l) => (!Object.prototype.hasOwnProperty.call(e, l) || e[l] === void 0) && n.has(l))) return { value: Qe(e, n, i), typed_value: null };
+      let a = {};
+      for (let l of f) !Object.prototype.hasOwnProperty.call(e, l) || e[l] === void 0 || (a[l] = lr(e[l], t[l], n, false, i));
+      return { value: s ? Qe(o, n, i) : null, typed_value: a };
+    }
+    return Na(e, t) ? { value: null, typed_value: e } : { value: Qe(e, n, i), typed_value: null };
+  }
+  function Ra(e, t) {
+    if (e.size === 0) return { metadata: _a, keyIndex: Sa };
+    let n = [...e].sort(), r = n.join("\0"), i = t.get(r);
+    if (i) return i;
+    let o = pr(n), s = /* @__PURE__ */ new Map();
+    for (let c = 0; c < n.length; c++) s.set(n[c], c);
+    let f = { metadata: o, keyIndex: s };
+    return t.set(r, f), f;
+  }
+  function Na(e, t) {
+    if (e == null) return false;
+    switch (t) {
+      case "BOOLEAN":
+        return typeof e == "boolean";
+      case "INT32":
+        return typeof e == "number" && Number.isInteger(e) && e >= -2147483648 && e <= 2147483647;
+      case "INT64":
+        return typeof e == "bigint" && e >= uo && e <= po;
+      case "FLOAT":
+        return typeof e == "number";
+      case "DOUBLE":
+        return typeof e == "number";
+      case "STRING":
+        return typeof e == "string";
+      case "TIMESTAMP":
+        return e instanceof Date;
+      default:
+        return false;
+    }
+  }
+  var ao = 3, Oa = 256;
+  function ho(e) {
+    let t = dr(e, 0);
+    if (t === void 0 || typeof t != "object") return;
+    let n = Re(t);
+    if (!(n === void 0 || ur(n) > Oa)) return n;
+  }
+  function ur(e) {
+    if (Array.isArray(e)) return e.length ? ur(e[0]) : 0;
+    if (e && typeof e == "object") {
+      let t = 0;
+      for (let n of Object.keys(e)) t += ur(e[n]);
+      return t;
+    }
+    return 1;
+  }
+  function dr(e, t) {
+    let n = [];
+    for (let i of e) i != null && n.push(i);
+    if (!n.length) return;
+    if (n.some(co)) {
+      if (t >= ao) return;
+      let i = /* @__PURE__ */ new Map();
+      for (let s of n) if (co(s)) for (let [f, c] of Object.entries(s)) {
+        if (c === void 0) continue;
+        let a = i.get(f);
+        a ? a.push(c) : i.set(f, [c]);
+      }
+      let o = {};
+      for (let [s, f] of i) {
+        let c = dr(f, t + 1);
+        c !== void 0 && (o[s] = c);
+      }
+      return Object.keys(o).length > 0 ? o : void 0;
+    }
+    if (n.every(Array.isArray)) {
+      if (t >= ao) return;
+      let i = [];
+      for (let s of n) for (let f of s) i.push(f);
+      let o = dr(i, t + 1);
+      return o === void 0 ? void 0 : [o];
+    }
+    let r;
+    for (let i of n) {
+      if (Array.isArray(i)) return;
+      let o = i instanceof Date ? "date" : typeof i;
+      if (r === void 0) r = o;
+      else if (r !== o) return;
+    }
+    return r ? Pa(r) : void 0;
+  }
+  function co(e) {
+    return typeof e == "object" && e !== null && !Array.isArray(e) && !(e instanceof Date) && !(e instanceof Uint8Array);
+  }
+  function Re(e) {
+    if (Array.isArray(e)) {
+      let t = e.length ? Re(e[0]) : void 0;
+      return t === void 0 ? void 0 : [t];
+    }
+    if (typeof e == "object") {
+      let t = {};
+      for (let [n, r] of Object.entries(e)) {
+        if (Ca.has(n)) continue;
+        let i = Re(r);
+        i !== void 0 && (t[n] = i);
+      }
+      return Object.keys(t).length > 0 ? t : void 0;
+    }
+    return e;
+  }
+  function Pa(e) {
+    switch (e) {
+      case "boolean":
+        return "BOOLEAN";
+      case "string":
+        return "STRING";
+      case "number":
+        return "DOUBLE";
+      case "bigint":
+        return "INT64";
+      case "date":
+        return "TIMESTAMP";
+      default:
+        return;
+    }
+  }
+  function Fa(e) {
+    let t = /* @__PURE__ */ new Set();
+    return sn(e, t), [...t].sort();
+  }
+  function sn(e, t) {
+    if (e != null) {
+      if (Array.isArray(e)) {
+        for (let n of e) sn(n, t);
+        return;
+      }
+      if (!(e instanceof Date || e instanceof Uint8Array) && typeof e == "object") for (let n of Object.keys(e)) t.add(n), sn(e[n], t);
+    }
+  }
+  function pr(e) {
+    let t = e.length, n = new Array(t), r = 0;
+    for (let u = 0; u < t; u++) {
+      let l = lo.encode(e[u]);
+      n[u] = l, r += l.length;
+    }
+    let i = fn(r), o = 17 | i - 1 << 6, s = 1 + i + (t + 1) * i + r, f = new Uint8Array(s), c = 0;
+    f[c++] = o;
+    for (let u = 0; u < i; u++) f[c++] = t >> u * 8 & 255;
+    let a = 0;
+    for (let u = 0; u < t; u++) {
+      for (let l = 0; l < i; l++) f[c++] = a >> l * 8 & 255;
+      a += n[u].length;
+    }
+    for (let u = 0; u < i; u++) f[c++] = a >> u * 8 & 255;
+    for (let u = 0; u < t; u++) f.set(n[u], c), c += n[u].length;
+    return f;
+  }
+  function Qe(e, t, n) {
+    let r = new z(8);
+    return Ar(e, r, t, n), r.getBytes();
+  }
+  function Ar(e, t, n, r) {
+    if (e == null) {
+      t.appendUint8(0);
+      return;
+    }
+    if (e === true) {
+      t.appendUint8(4);
+      return;
+    }
+    if (e === false) {
+      t.appendUint8(8);
+      return;
+    }
+    if (typeof e == "bigint") {
+      if (e < uo || e > po) throw new RangeError(`variant bigint out of int64 range: ${e}`);
+      t.appendUint8(24), t.appendInt64(e);
+      return;
+    }
+    if (typeof e == "number") {
+      if (Number.isInteger(e)) {
+        if (e >= -128 && e <= 127) {
+          t.appendUint8(12), t.appendUint8(e & 255);
+          return;
+        }
+        if (e >= -32768 && e <= 32767) {
+          t.appendUint8(16), an(t, e, 2);
+          return;
+        }
+        if (e >= -2147483648 && e <= 2147483647) {
+          t.appendUint8(20), t.appendInt32(e);
+          return;
+        }
+      }
+      t.appendUint8(28), t.appendFloat64(e);
+      return;
+    }
+    if (typeof e == "string") {
+      let i = lo.encode(e);
+      i.length <= 63 ? (t.appendUint8(i.length << 2 | 1), t.appendBytes(i)) : (t.appendUint8(64), t.appendUint32(i.length), t.appendBytes(i));
+      return;
+    }
+    if (e instanceof Date) {
+      t.appendUint8(52), t.appendInt64(BigInt(e.getTime()) * /* @__PURE__ */ BigInt("1000"));
+      return;
+    }
+    if (e instanceof Uint8Array) {
+      t.appendUint8(60), t.appendUint32(e.length), t.appendBytes(e);
+      return;
+    }
+    if (Array.isArray(e)) {
+      Da(e, t, n, r);
+      return;
+    }
+    if (typeof e == "object") {
+      Ma(e, t, n, r);
+      return;
+    }
+    throw new Error(`variant cannot encode value: ${e}`);
+  }
+  function Ma(e, t, n, r) {
+    var _a3;
+    let i = Object.keys(e).filter((d) => e[d] !== void 0).map((d) => {
+      let A = n.get(d);
+      if (A === void 0) throw new Error(`variant key not in dictionary: ${d}`);
+      return { id: A, key: d };
+    });
+    i.sort((d, A) => d.id - A.id);
+    let o = i.length, s = o > 0 ? i[o - 1].id : 0, f = fn(s), c = (_a3 = r.pop()) != null ? _a3 : new z(8), a = new Array(o + 1);
+    a[0] = 0;
+    for (let d = 0; d < o; d++) Ar(e[i[d].key], c, n, r), a[d + 1] = c.index;
+    let u = fn(a[o]), l = o > 255 ? 1 : 0;
+    t.appendUint8((u - 1 | f - 1 << 2 | l << 4) << 2 | 2), l ? t.appendUint32(o) : t.appendUint8(o);
+    for (let { id: d } of i) an(t, d, f);
+    for (let d of a) an(t, d, u);
+    t.appendBytes(c.getBytes()), c.index = 0, c.offset = 0, r.push(c);
+  }
+  function Da(e, t, n, r) {
+    var _a3;
+    let i = e.length, o = (_a3 = r.pop()) != null ? _a3 : new z(8), s = new Array(i + 1);
+    s[0] = 0;
+    for (let a = 0; a < i; a++) Ar(e[a], o, n, r), s[a + 1] = o.index;
+    let f = fn(s[i]), c = i > 255 ? 1 : 0;
+    t.appendUint8((f - 1 | c << 2) << 2 | 3), c ? t.appendUint32(i) : t.appendUint8(i);
+    for (let a of s) an(t, a, f);
+    t.appendBytes(o.getBytes()), o.index = 0, o.offset = 0, r.push(o);
+  }
+  function fn(e) {
+    return e <= 255 ? 1 : e <= 65535 ? 2 : e <= 16777215 ? 3 : 4;
+  }
+  function an(e, t, n) {
+    for (let r = 0; r < n; r++) e.appendUint8(t >> r * 8 & 255);
+  }
+  function go({ columnData: e, schemaOverrides: t }) {
+    let n = [{ name: "root", num_children: e.length }];
+    for (let { name: r, data: i, type: o, nullable: s, shredding: f } of e) if (t == null ? void 0 : t[r]) {
+      let c = t[r];
+      if (o || s !== void 0) throw new Error(`cannot provide both type and schema override for column ${r}`);
+      if (c.name !== r) throw new Error(`schema override for column ${r} must have matching name, got ${c.name}`);
+      if (c.type === "FIXED_LEN_BYTE_ARRAY" && !c.type_length) throw new Error("schema override for FIXED_LEN_BYTE_ARRAY must include type_length");
+      if (c.num_children) throw new Error("schema override does not support nested types");
+      n.push(c);
+    } else if (o === "VARIANT") {
+      let c = s === false ? "REQUIRED" : "OPTIONAL", a = f && f !== true ? Re(f) : void 0;
+      a ? n.push({ name: r, repetition_type: c, num_children: 3, logical_type: { type: "VARIANT" } }, { name: "metadata", type: "BYTE_ARRAY", repetition_type: "REQUIRED" }, { name: "value", type: "BYTE_ARRAY", repetition_type: "OPTIONAL" }, ...hr(a)) : n.push({ name: r, repetition_type: c, num_children: 2, logical_type: { type: "VARIANT" } }, { name: "metadata", type: "BYTE_ARRAY", repetition_type: "REQUIRED" }, { name: "value", type: "BYTE_ARRAY", repetition_type: "OPTIONAL" });
+    } else if (o === "FILE") {
+      let c = s === false ? "REQUIRED" : "OPTIONAL";
+      n.push({ name: r, repetition_type: c, num_children: 6, logical_type: { type: "FILE" } }, { name: "uri", type: "BYTE_ARRAY", converted_type: "UTF8", repetition_type: "OPTIONAL" }, { name: "offset", type: "INT64", repetition_type: "OPTIONAL" }, { name: "size", type: "INT64", repetition_type: "OPTIONAL" }, { name: "content_type", type: "BYTE_ARRAY", converted_type: "UTF8", repetition_type: "OPTIONAL" }, { name: "checksum", type: "BYTE_ARRAY", converted_type: "UTF8", repetition_type: "OPTIONAL" }, { name: "inline", type: "BYTE_ARRAY", repetition_type: "OPTIONAL" });
+    } else o ? n.push(Ya(r, o, s)) : n.push(Qa(r, i.slice(0, 1e3)));
+    return n;
+  }
+  function hr(e) {
+    if (Array.isArray(e)) return [{ name: "typed_value", repetition_type: "OPTIONAL", converted_type: "LIST", num_children: 1 }, { name: "list", repetition_type: "REPEATED", num_children: 1 }, { name: "element", repetition_type: "REQUIRED", num_children: 2 }, { name: "value", type: "BYTE_ARRAY", repetition_type: "OPTIONAL" }, ...hr(e[0])];
+    if (typeof e == "object") {
+      let t = Object.keys(e), n = [{ name: "typed_value", repetition_type: "OPTIONAL", num_children: t.length }];
+      for (let r of t) n.push({ name: r, repetition_type: "OPTIONAL", num_children: 2 }, { name: "value", type: "BYTE_ARRAY", repetition_type: "OPTIONAL" }, ...hr(e[r]));
+      return n;
+    }
+    return [va(e)];
+  }
+  function va(e) {
+    switch (e) {
+      case "STRING":
+        return { name: "typed_value", type: "BYTE_ARRAY", converted_type: "UTF8", repetition_type: "OPTIONAL" };
+      case "INT32":
+        return { name: "typed_value", type: "INT32", repetition_type: "OPTIONAL" };
+      case "INT64":
+        return { name: "typed_value", type: "INT64", repetition_type: "OPTIONAL" };
+      case "DOUBLE":
+        return { name: "typed_value", type: "DOUBLE", repetition_type: "OPTIONAL" };
+      case "FLOAT":
+        return { name: "typed_value", type: "FLOAT", repetition_type: "OPTIONAL" };
+      case "BOOLEAN":
+        return { name: "typed_value", type: "BOOLEAN", repetition_type: "OPTIONAL" };
+      case "TIMESTAMP":
+        return { name: "typed_value", type: "INT64", converted_type: "TIMESTAMP_MICROS", repetition_type: "OPTIONAL" };
+      default:
+        throw new Error(`unsupported shredded field type: ${e}`);
+    }
+  }
+  function Ya(e, t, n) {
+    let r = n === false ? "REQUIRED" : "OPTIONAL";
+    return t === "STRING" ? { name: e, type: "BYTE_ARRAY", converted_type: "UTF8", repetition_type: r } : t === "JSON" ? { name: e, type: "BYTE_ARRAY", converted_type: "JSON", repetition_type: r } : t === "TIMESTAMP" ? { name: e, type: "INT64", converted_type: "TIMESTAMP_MILLIS", repetition_type: r } : t === "UUID" ? { name: e, type: "FIXED_LEN_BYTE_ARRAY", type_length: 16, logical_type: { type: "UUID" }, repetition_type: r } : t === "FLOAT16" ? { name: e, type: "FIXED_LEN_BYTE_ARRAY", type_length: 2, logical_type: { type: "FLOAT16" }, repetition_type: r } : t === "GEOMETRY" ? { name: e, type: "BYTE_ARRAY", logical_type: { type: "GEOMETRY" }, repetition_type: r } : t === "GEOGRAPHY" ? { name: e, type: "BYTE_ARRAY", logical_type: { type: "GEOGRAPHY" }, repetition_type: r } : { name: e, type: t, repetition_type: r };
+  }
+  function Qa(e, t) {
+    let n, r = "REQUIRED", i;
+    if (t instanceof Int32Array) return { name: e, type: "INT32", repetition_type: r };
+    if (t instanceof BigInt64Array) return { name: e, type: "INT64", repetition_type: r };
+    if (t instanceof Float32Array) return { name: e, type: "FLOAT", repetition_type: r };
+    if (t instanceof Float64Array) return { name: e, type: "DOUBLE", repetition_type: r };
+    for (let o of t) if (o == null) r = "OPTIONAL";
+    else {
+      let s, f;
+      if (typeof o == "boolean") s = "BOOLEAN";
+      else if (typeof o == "bigint") s = "INT64";
+      else if (Number.isInteger(o)) s = "INT32";
+      else if (typeof o == "number") s = "DOUBLE";
+      else if (o instanceof Uint8Array) s = "BYTE_ARRAY";
+      else if (typeof o == "string") s = "BYTE_ARRAY", f = "UTF8";
+      else if (o instanceof Date) s = "INT64", f = "TIMESTAMP_MILLIS";
+      else if (typeof o == "object") s = "BYTE_ARRAY", f = "JSON";
+      else throw new Error(`cannot determine parquet type for: ${o}`);
+      if (n === void 0) n = s, i = f;
+      else if (n === "INT32" && s === "DOUBLE") n = "DOUBLE";
+      else {
+        if (n === "DOUBLE" && s === "INT32") continue;
+        if (n !== s || i !== f) throw new Error(`parquet cannot write mixed types: ${i != null ? i : n} and ${f != null ? f : s}`);
+      }
+    }
+    return n || (n = "BYTE_ARRAY", r = "OPTIONAL"), { name: e, type: n, repetition_type: r, converted_type: i };
+  }
+  function mo(e) {
+    let t = 0;
+    for (let n of e) n.repetition_type === "REPEATED" && t++;
+    return t;
+  }
+  function cn(e) {
+    let t = oe({ schema: e }), n = /* @__PURE__ */ new Map();
+    return (r) => {
+      let i = t, o = [i];
+      for (let s of r) {
+        let f = n.get(i);
+        if (!f) {
+          f = /* @__PURE__ */ new Map();
+          for (let a of i.children) f.has(a.element.name) || f.set(a.element.name, a);
+          n.set(i, f);
+        }
+        let c = f.get(s);
+        if (!c) throw new Error(`parquet schema element not found: ${r}`);
+        o.push(c), i = c;
+      }
+      return o;
+    };
+  }
+  function yo(e, t, n, r) {
+    let i = t.length, o, s;
+    if (n === "FLOAT") {
+      let f = t instanceof Float32Array ? t : new Float32Array(gr(t));
+      o = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), s = 4;
+    } else if (n === "DOUBLE") {
+      let f = t instanceof Float64Array ? t : new Float64Array(gr(t));
+      o = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), s = 8;
+    } else if (n === "INT32") {
+      let f = t instanceof Int32Array ? t : new Int32Array(gr(t));
+      o = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), s = 4;
+    } else if (n === "INT64") {
+      let f = ka(t);
+      o = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), s = 8;
+    } else if (n === "FIXED_LEN_BYTE_ARRAY") {
+      if (!r) throw new Error("parquet byte_stream_split missing type_length");
+      s = r, o = new Uint8Array(i * s);
+      for (let f = 0; f < i; f++) o.set(t[f], f * s);
+    } else throw new Error(`parquet byte_stream_split unsupported type: ${n}`);
+    for (let f = 0; f < s; f++) for (let c = 0; c < i; c++) e.appendUint8(o[c * s + f]);
+  }
+  function gr(e) {
+    if (Array.isArray(e) && e.every((t) => typeof t == "number")) return e;
+    throw new Error("Expected number array for BYTE_STREAM_SPLIT encoding");
+  }
+  function ka(e) {
+    if (e instanceof BigInt64Array) return e;
+    if (Array.isArray(e) && e.every((t) => typeof t == "bigint")) return new BigInt64Array(e);
+    throw new Error("Expected bigint array for BYTE_STREAM_SPLIT encoding");
+  }
+  function wo({ writer: e, column: t, encoding: n, pageData: r }) {
+    var _a3, _b;
+    let { columnName: i, element: o, codec: s, compressors: f } = t, { type: c, type_length: a, repetition_type: u } = o;
+    if (!c) throw new Error(`column ${i} cannot determine type`);
+    if (u === "REPEATED") throw new Error(`column ${i} repeated types not supported`);
+    let l = new z(), { definition_levels_byte_length: d, repetition_levels_byte_length: A, num_nulls: p, num_values: m, num_rows: h } = qa(l, t, r), y = p ? r.values.filter((b) => b != null) : r.values, g = new z();
+    if (n === "PLAIN") on(g, y, c, a);
+    else if (n === "RLE") {
+      if (c !== "BOOLEAN") throw new Error("RLE encoding only supported for BOOLEAN type");
+      let b = new z();
+      Et(b, y, 1), g.appendUint32(b.offset), g.appendBytes(b.getBytes());
+    } else if (n === "PLAIN_DICTIONARY" || n === "RLE_DICTIONARY") {
+      let b = 0;
+      for (let C of y) C > b && (b = C);
+      let L = Math.ceil(Math.log2(b + 1));
+      g.appendUint8(L), Et(g, y, L);
+    } else if (n === "DELTA_BINARY_PACKED") {
+      if (c !== "INT32" && c !== "INT64") throw new Error("DELTA_BINARY_PACKED encoding only supported for INT32 and INT64 types");
+      Ye(g, y, c);
+    } else if (n === "DELTA_LENGTH_BYTE_ARRAY") {
+      if (c !== "BYTE_ARRAY") throw new Error("DELTA_LENGTH_BYTE_ARRAY encoding only supported for BYTE_ARRAY type");
+      oo(g, y);
+    } else if (n === "DELTA_BYTE_ARRAY") {
+      if (c !== "BYTE_ARRAY") throw new Error("DELTA_BYTE_ARRAY encoding only supported for BYTE_ARRAY type");
+      so(g, y);
+    } else if (n === "BYTE_STREAM_SPLIT") yo(g, y, c, a);
+    else if (n === "ALP") {
+      if (c !== "FLOAT" && c !== "DOUBLE") throw new Error("ALP encoding only supported for FLOAT and DOUBLE types");
+      no(g, y, c);
+    } else throw new Error(`parquet unsupported encoding: ${n}`);
+    let I = g.getBytes(), x = (_b = (_a3 = f[s]) == null ? void 0 : _a3.call(f, I)) != null ? _b : I, B = e.offset;
+    mr(e, { type: "DATA_PAGE_V2", uncompressed_page_size: l.offset + g.offset, compressed_page_size: l.offset + x.length, data_page_header_v2: { num_values: m, num_nulls: p, num_rows: h, encoding: n, definition_levels_byte_length: d, repetition_levels_byte_length: A, is_compressed: !!s } });
+    let w = e.offset - B;
+    return e.appendBytes(l.getBytes()), e.appendBytes(x), w + l.offset + g.offset;
+  }
+  function mr(e, t) {
+    let n = { field_1: Te.indexOf(t.type), field_2: t.uncompressed_page_size, field_3: t.compressed_page_size, field_4: t.crc, field_5: t.data_page_header && { field_1: t.data_page_header.num_values, field_2: Z.indexOf(t.data_page_header.encoding), field_3: Z.indexOf(t.data_page_header.definition_level_encoding), field_4: Z.indexOf(t.data_page_header.repetition_level_encoding) }, field_7: t.dictionary_page_header && { field_1: t.dictionary_page_header.num_values, field_2: Z.indexOf(t.dictionary_page_header.encoding) }, field_8: t.data_page_header_v2 && { field_1: t.data_page_header_v2.num_values, field_2: t.data_page_header_v2.num_nulls, field_3: t.data_page_header_v2.num_rows, field_4: Z.indexOf(t.data_page_header_v2.encoding), field_5: t.data_page_header_v2.definition_levels_byte_length, field_6: t.data_page_header_v2.repetition_levels_byte_length, field_7: t.data_page_header_v2.is_compressed ? void 0 : false } };
+    be(e, n);
+  }
+  function qa(e, t, n) {
+    let { schemaPath: r } = t, { values: i, definitionLevels: o, repetitionLevels: s, maxDefinitionLevel: f } = n, c = o.length || i.length, a = 0, u = 0;
+    if (s.length) for (let p = 0; p < s.length; p++) s[p] === 0 && u++;
+    else u = i.length;
+    if (o.length) for (let p = 0; p < o.length; p++) o[p] < f && a++;
+    let l = mo(r), d = 0;
+    if (l) {
+      let p = Math.ceil(Math.log2(l + 1));
+      d = Et(e, s, p);
+    }
+    let A = 0;
+    if (f) {
+      let p = Math.ceil(Math.log2(f + 1));
+      A = Et(e, o, p);
+    }
+    return { definition_levels_byte_length: A, repetition_levels_byte_length: d, num_values: c, num_nulls: a, num_rows: u };
+  }
+  var Va = new TextEncoder();
+  function ln(e, t, n) {
+    if (e == null) return 0;
+    if (t === "BOOLEAN") return 0.125;
+    if (t === "INT32" || t === "FLOAT") return 4;
+    if (t === "INT64" || t === "DOUBLE") return 8;
+    if (t === "INT96") return 12;
+    if (t === "FIXED_LEN_BYTE_ARRAY") return n != null ? n : 0;
+    if (t === "BYTE_ARRAY") {
+      if (e instanceof Uint8Array) return e.byteLength;
+      if (typeof e == "string") return e.length;
+    }
+    return 0;
+  }
+  function Io(e) {
+    let t = 2166136261;
+    for (let n = 0; n < e.length; n++) t ^= e[n], t = Math.imul(t, 16777619);
+    return t >>> 0;
+  }
+  function Ga(e, t) {
+    if (e.length !== t.length) return false;
+    for (let n = 0; n < e.length; n++) if (e[n] !== t[n]) return false;
+    return true;
+  }
+  var Wa = 0.9;
+  function Eo(e, t, n, r, i, o) {
+    if (r && r !== "RLE_DICTIONARY") return {};
+    if (t === "BOOLEAN") return {};
+    let s = r === "RLE_DICTIONARY", f = t === "BYTE_ARRAY" ? 4 : 0;
+    if (!s) {
+      let B = Math.min(e.length, 1e3), w = /* @__PURE__ */ new Map(), b = /* @__PURE__ */ new Map(), L = 0, C = 0;
+      for (let R = 0; R < B; R++) {
+        let O = B === 1 ? 0 : Math.floor(R * (e.length - 1) / (B - 1)), P = e[O], S = P;
+        P instanceof Uint8Array && (S = b.get(P), S === void 0 && (S = Io(P), b.set(P, S)));
+        let _ = w.get(S);
+        _ === void 0 && (_ = ln(P, t, n) + (P == null ? 0 : f), w.set(S, _), L += _), C += _;
+      }
+      if (!C || L / C > Wa) return {};
+    }
+    let c = [], a = new Array(e.length), u = /* @__PURE__ */ new Map(), l = [], d = /* @__PURE__ */ new Map(), A = 0, p = 0, m = 0, h = 0;
+    for (let B = 0; B < e.length; B++) {
+      let w = e[B];
+      if (w == null) {
+        if (o) throw new Error("parquet required value is undefined");
+        continue;
+      }
+      h++;
+      let b;
+      if (w instanceof Uint8Array) {
+        if (m += w.byteLength, b = u.get(w), b !== void 0) {
+          a[B] = b;
+          continue;
+        }
+        let L = Io(w), C = d.get(L);
+        if (C) {
+          for (let R of C) if (Ga(c[R], w)) {
+            b = R;
+            break;
+          }
+        }
+        if (b === void 0) {
+          if (A += w.byteLength, !s && i && (p += w.byteLength, p > i)) return {};
+          b = c.length, c.push(w), C ? C.push(b) : d.set(L, [b]);
+        }
+        u.set(w, b);
+      } else {
+        b = u.get(w);
+        let L = b === void 0 ? ln(w, t, n) : l[b];
+        if (m += L, b === void 0) {
+          if (A += L, !s && i && (p += typeof w == "string" ? Va.encode(w).byteLength : L, p > i)) return {};
+          b = c.length, c.push(w), l[b] = L, u.set(w, b);
+        }
+      }
+      a[B] = b;
+    }
+    let y = Math.ceil(Math.log2(c.length)), g = Math.ceil(h * y / 8), I = m + h * f, x = A + c.length * f;
+    return !s && 2 * (x + g) > I ? {} : { dictionary: c, indexes: a };
+  }
+  function Bo(e, t, n) {
+    var _a3, _b;
+    let { element: r, codec: i, compressors: o } = t, { type: s, type_length: f } = r;
+    if (!s) throw new Error(`column ${t.columnName} cannot determine type`);
+    let c = new z();
+    on(c, n, s, f);
+    let a = c.getBytes(), u = (_b = (_a3 = o[i]) == null ? void 0 : _a3.call(o, a)) != null ? _b : a, l = e.offset;
+    mr(e, { type: "DICTIONARY_PAGE", uncompressed_page_size: a.byteLength, compressed_page_size: u.byteLength, dictionary_page_header: { num_values: n.length, encoding: "PLAIN" } });
+    let d = e.offset - l;
+    return e.appendBytes(u), d + a.byteLength;
+  }
+  function xo(e) {
+    let t = /* @__PURE__ */ new Set(), n;
+    for (let c of e) if (c != null) {
+      if (typeof c != "object") throw new Error("geospatial column expects GeoJSON geometries");
+      n = bo(n, c), t.add(za(c));
+    }
+    let r, { xmin: i, ymin: o, xmax: s, ymax: f } = n != null ? n : {};
+    if (i !== void 0 && o !== void 0 && s !== void 0 && f !== void 0 && (r = { ...n, xmin: i, ymin: o, xmax: s, ymax: f }), t.size || r) return { bbox: r, geospatial_types: t.size ? Array.from(t).sort((c, a) => c - a) : [] };
+  }
+  function bo(e, t) {
+    if (t.type === "GeometryCollection") {
+      for (let n of t.geometries || []) e = bo(e, n);
+      return e;
+    }
+    return Lo(e, t.coordinates);
+  }
+  function Lo(e, t) {
+    if (typeof t[0] == "number") return e = un(e, "xmin", "xmax", t[0]), e = un(e, "ymin", "ymax", t[1]), t.length > 2 && (e = un(e, "zmin", "zmax", t[2])), t.length > 3 && (e = un(e, "mmin", "mmax", t[3])), e;
+    for (let n of t) e = Lo(e, n);
+    return e;
+  }
+  function un(e, t, n, r) {
+    if (r === void 0 || !Number.isFinite(r)) return e;
+    e || (e = {});
+    let i = e[t], o = e[n];
+    return (i === void 0 || r < i) && (e[t] = r), (o === void 0 || r > o) && (e[n] = r), e;
+  }
+  function za(e) {
+    let t = Ha[e.type];
+    if (t === void 0) throw new Error(`unknown geometry type: ${e.type}`);
+    let n = To(e);
+    if (n === 2) return t;
+    if (n === 3) return t + 1e3;
+    if (n === 4) return t + 3e3;
+    throw new Error(`unsupported geometry dimensions: ${n}`);
+  }
+  var Ha = { Point: 1, LineString: 2, Polygon: 3, MultiPoint: 4, MultiLineString: 5, MultiPolygon: 6, GeometryCollection: 7 };
+  function To(e) {
+    if (e.type === "GeometryCollection") {
+      let t = 0;
+      for (let n of e.geometries || []) t = Math.max(t, To(n));
+      return t || 2;
+    }
+    return Uo(e.coordinates);
+  }
+  function Uo(e) {
+    if (!e.length) return 2;
+    if (typeof e[0] == "number") return e.length;
+    let t = 0;
+    for (let n of e) t = Math.max(t, Uo(n));
+    return t || 2;
+  }
+  function So(e) {
+    let t = new z();
+    return Bt(t, e), t.getBytes();
+  }
+  function Bt(e, t) {
+    if (typeof t != "object") throw new Error("geometry values must be GeoJSON geometries");
+    let n = Za(t.type), r = Ro(t), i = 0;
+    if (r === 3) i = 1;
+    else if (r === 4) i = 3;
+    else if (r > 4) throw new Error(`unsupported geometry dimensions: ${r}`);
+    if (e.appendUint8(1), e.appendUint32(n + i * 1e3), t.type === "Point") _o(e, t.coordinates, r);
+    else if (t.type === "LineString") Co(e, t.coordinates, r);
+    else if (t.type === "Polygon") {
+      e.appendUint32(t.coordinates.length);
+      for (let o of t.coordinates) Co(e, o, r);
+    } else if (t.type === "MultiPoint") {
+      e.appendUint32(t.coordinates.length);
+      for (let o of t.coordinates) Bt(e, { type: "Point", coordinates: o });
+    } else if (t.type === "MultiLineString") {
+      e.appendUint32(t.coordinates.length);
+      for (let o of t.coordinates) Bt(e, { type: "LineString", coordinates: o });
+    } else if (t.type === "MultiPolygon") {
+      e.appendUint32(t.coordinates.length);
+      for (let o of t.coordinates) Bt(e, { type: "Polygon", coordinates: o });
+    } else if (t.type === "GeometryCollection") {
+      e.appendUint32(t.geometries.length);
+      for (let o of t.geometries) Bt(e, o);
+    } else throw new Error("unsupported geometry type");
+  }
+  function _o(e, t, n) {
+    if (t.length < n) throw new Error("geometry position dimensions mismatch");
+    for (let r = 0; r < n; r++) e.appendFloat64(t[r]);
+  }
+  function Co(e, t, n) {
+    e.appendUint32(t.length);
+    for (let r of t) _o(e, r, n);
+  }
+  function Za(e) {
+    if (e === "Point") return 1;
+    if (e === "LineString") return 2;
+    if (e === "Polygon") return 3;
+    if (e === "MultiPoint") return 4;
+    if (e === "MultiLineString") return 5;
+    if (e === "MultiPolygon") return 6;
+    if (e === "GeometryCollection") return 7;
+    throw new Error(`unknown geometry type: ${e}`);
+  }
+  function Ro(e) {
+    if (e.type === "GeometryCollection") {
+      let t = 0;
+      for (let n of e.geometries) t = Math.max(t, Ro(n));
+      return t || 2;
+    }
+    return No(e.coordinates);
+  }
+  function No(e) {
+    if (!Array.isArray(e) || !e.length) return 2;
+    if (typeof e[0] == "number") return e.length;
+    let t = 0;
+    for (let n of e) t = Math.max(t, No(n));
+    return t || 2;
+  }
+  var Fo = 864e5;
+  function Oo(e, t) {
+    let n = /* @__PURE__ */ new Map();
+    return Array.from(e, (r) => {
+      if (n.has(r)) return n.get(r);
+      let i = t(r);
+      return n.set(r, i), i;
+    });
+  }
+  function xt(e, t) {
+    let { type: n, converted_type: r, logical_type: i } = e;
+    if (r === "DECIMAL") {
+      let o = 10 ** (e.scale || 0);
+      return Array.from(t, (s) => {
+        if (s == null) return s;
+        if (typeof s == "bigint") return yr(e, s);
+        if (typeof s != "number") throw new Error("DECIMAL must be a number or bigint");
+        return yr(e, BigInt(Math.round(s * o)));
+      });
+    }
+    if (r === "DATE") return Array.from(t).map((o) => o instanceof Date ? Math.floor(o.getTime() / Fo) : o);
+    if (r === "TIMESTAMP_MILLIS") return Array.from(t).map((o) => o == null ? o : o instanceof Date ? BigInt(o.getTime()) : BigInt(o));
+    if (r === "TIMESTAMP_MICROS") return Array.from(t).map((o) => o == null ? o : o instanceof Date ? BigInt(o.getTime() * 1e3) : BigInt(o));
+    if (r === "JSON") {
+      if (!Array.isArray(t)) throw new Error("JSON must be an array");
+      let o = new TextEncoder();
+      return Oo(t, (s) => s == null ? s : o.encode(JSON.stringify(lt(s))));
+    }
+    if (r === "UTF8") {
+      if (!Array.isArray(t)) throw new Error("strings must be an array");
+      let o = new TextEncoder();
+      return t.map((s) => typeof s == "string" ? o.encode(s) : s);
+    }
+    if (r === "UINT_32" || (i == null ? void 0 : i.type) === "INTEGER" && i.bitWidth === 32 && !i.isSigned) return t instanceof Uint32Array ? t : t instanceof Int32Array ? new Uint32Array(t.buffer, t.byteOffset, t.length) : Array.from(t).map((o) => {
+      if (o == null) return o;
+      if (!Number.isSafeInteger(o)) throw new Error("expected integer value, got " + o);
+      if (o < 0 || o > 4294967295) throw new Error("expected uint32 value, got " + o);
+      return o > 2147483647 ? o - 4294967296 : o;
+    });
+    if ((i == null ? void 0 : i.type) === "FLOAT16") {
+      if (n !== "FIXED_LEN_BYTE_ARRAY") throw new Error("FLOAT16 must be FIXED_LEN_BYTE_ARRAY type");
+      if (e.type_length !== 2) throw new Error("FLOAT16 expected type_length to be 2 bytes");
+      return Array.from(t).map(qo);
+    }
+    if ((i == null ? void 0 : i.type) === "UUID") {
+      if (!Array.isArray(t)) throw new Error("UUID must be an array");
+      if (n !== "FIXED_LEN_BYTE_ARRAY") throw new Error("UUID must be FIXED_LEN_BYTE_ARRAY type");
+      if (e.type_length !== 16) throw new Error("UUID expected type_length to be 16 bytes");
+      return t.map(Mo);
+    }
+    if ((i == null ? void 0 : i.type) === "TIMESTAMP") return Array.from(t).map((o) => {
+      if (o == null) return o;
+      if (o instanceof Date) {
+        let s = BigInt(o.getTime());
+        return i.unit === "NANOS" ? s * /* @__PURE__ */ BigInt("1000000") : i.unit === "MICROS" ? s * /* @__PURE__ */ BigInt("1000") : s;
+      }
+      return BigInt(o);
+    });
+    if ((i == null ? void 0 : i.type) === "GEOMETRY" || (i == null ? void 0 : i.type) === "GEOGRAPHY") {
+      if (!Array.isArray(t)) throw new Error("geometry must be an array");
+      return Oo(t, (o) => o == null ? o : So(o));
+    }
+    return t;
+  }
+  function Mo(e) {
+    if (e != null) {
+      if (e instanceof Uint8Array) return e;
+      if (typeof e == "string") {
+        if (!/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(e)) throw new Error("UUID must be a valid UUID string");
+        e = e.replace(/-/g, "").toLowerCase();
+        let n = new Uint8Array(16);
+        for (let r = 0; r < 16; r++) n[r] = parseInt(e.slice(r * 2, r * 2 + 2), 16);
+        return n;
+      }
+      throw new Error("UUID must be a string or Uint8Array");
+    }
+  }
+  var Do = 16, Ka = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  function vo(e, t, n, r) {
+    var _a3;
+    return e.length <= r || !Yo(t) ? e : (_a3 = ja(t) ? Ja(e, n, r) : Qo(e, n, r)) != null ? _a3 : e;
+  }
+  function Yo({ type: e, converted_type: t, logical_type: n }) {
+    return e !== "BYTE_ARRAY" || t === "DECIMAL" || t === "JSON" || t === "BSON" ? false : (n == null ? void 0 : n.type) !== "JSON" && (n == null ? void 0 : n.type) !== "BSON";
+  }
+  function ja({ converted_type: e, logical_type: t }) {
+    return e === "UTF8" || e === "ENUM" || (t == null ? void 0 : t.type) === "STRING" || (t == null ? void 0 : t.type) === "ENUM";
+  }
+  function Qo(e, t, n) {
+    let r = new Uint8Array(e.subarray(0, n));
+    if (!t) return r;
+    let i = r.length - 1;
+    for (; i >= 0 && r[i] === 255; ) i--;
+    if (i < 0) return;
+    let o = r.slice(0, i + 1);
+    return o[i] += 1, o;
+  }
+  function Ja(e, t, n) {
+    let r = n;
+    for (; r > 0 && (e[r] & 192) === 128; ) r--;
+    if (!t) return new Uint8Array(e.subarray(0, r));
+    let i;
+    try {
+      i = Ka.decode(e.subarray(0, r));
+    } catch {
+      return Qo(e, t, n);
+    }
+    let o = Array.from(i, (f) => {
+      var _a3;
+      return (_a3 = f.codePointAt(0)) != null ? _a3 : 0;
+    }), s = new TextEncoder();
+    for (let f = o.length - 1; f >= 0; f--) {
+      for (r--; r > 0 && (e[r] & 192) === 128; ) r--;
+      let c = o[f];
+      if (c === 1114111) continue;
+      let a = c === 55295 ? 57344 : c + 1, u = s.encode(String.fromCodePoint(a));
+      if (r + u.length > n) continue;
+      let l = new Uint8Array(r + u.length);
+      return l.set(e.subarray(0, r)), l.set(u, r), l;
+    }
+  }
+  function Po(e, t, n, r) {
+    if (e == null || !Yo(t)) return;
+    let i = e instanceof Uint8Array ? e : new TextEncoder().encode(e.toString());
+    return vo(i, t, n, r) === i ? void 0 : false;
+  }
+  function ke(e, t, n, r = Do) {
+    var _a3, _b, _c;
+    if (e == null) return;
+    let { type: i, converted_type: o } = t;
+    if (i === "BOOLEAN") return new Uint8Array([e ? 1 : 0]);
+    if (((_a3 = t.logical_type) == null ? void 0 : _a3.type) === "UUID" && (typeof e == "string" || e instanceof Uint8Array)) return Mo(e);
+    if (o === "DECIMAL") {
+      if (typeof e != "number" && typeof e != "bigint") throw new Error("DECIMAL must be a number or bigint");
+      let s = 10 ** (t.scale || 0), f = typeof e == "bigint" ? e : BigInt(Math.round(e * s)), c = yr(t, f);
+      if (c instanceof Uint8Array) return c;
+      if (typeof c == "number") {
+        let a = new ArrayBuffer(4);
+        return new DataView(a).setInt32(0, c, true), new Uint8Array(a);
+      }
+      if (typeof c == "bigint") {
+        let a = new ArrayBuffer(8);
+        return new DataView(a).setBigInt64(0, c, true), new Uint8Array(a);
+      }
+    }
+    if (((_b = t.logical_type) == null ? void 0 : _b.type) === "FLOAT16" && typeof e == "number") return qo(e);
+    if (i === "BYTE_ARRAY" || i === "FIXED_LEN_BYTE_ARRAY") {
+      let s = e instanceof Uint8Array ? e : new TextEncoder().encode(e.toString());
+      return vo(s, t, n, r);
+    }
+    if (i === "FLOAT" && typeof e == "number") {
+      let s = new ArrayBuffer(4);
+      return new DataView(s).setFloat32(0, e, true), new Uint8Array(s);
+    }
+    if (i === "DOUBLE" && typeof e == "number") {
+      let s = new ArrayBuffer(8);
+      return new DataView(s).setFloat64(0, e, true), new Uint8Array(s);
+    }
+    if (i === "INT32" && typeof e == "number") {
+      let s = new ArrayBuffer(4);
+      return new DataView(s).setInt32(0, e, true), new Uint8Array(s);
+    }
+    if (i === "INT64" && (typeof e == "bigint" || typeof e == "number" && Number.isInteger(e))) {
+      let s = new ArrayBuffer(8);
+      return new DataView(s).setBigInt64(0, BigInt(e), true), new Uint8Array(s);
+    }
+    if (i === "INT32" && o === "DATE" && e instanceof Date) {
+      let s = new ArrayBuffer(4);
+      return new DataView(s).setInt32(0, Math.floor(e.getTime() / Fo), true), new Uint8Array(s);
+    }
+    if (i === "INT64" && o === "TIMESTAMP_MILLIS" && e instanceof Date) {
+      let s = new ArrayBuffer(8);
+      return new DataView(s).setBigInt64(0, BigInt(e.getTime()), true), new Uint8Array(s);
+    }
+    if (i === "INT64" && o === "TIMESTAMP_MICROS" && e instanceof Date) {
+      let s = new ArrayBuffer(8);
+      return new DataView(s).setBigInt64(0, BigInt(e.getTime() * 1e3), true), new Uint8Array(s);
+    }
+    if (i === "INT64" && ((_c = t.logical_type) == null ? void 0 : _c.type) === "TIMESTAMP" && e instanceof Date) {
+      let s = BigInt(e.getTime()), { unit: f } = t.logical_type, c = s;
+      f === "NANOS" ? c = s * /* @__PURE__ */ BigInt("1000000") : f === "MICROS" && (c = s * /* @__PURE__ */ BigInt("1000"));
+      let a = new ArrayBuffer(8);
+      return new DataView(a).setBigInt64(0, c, true), new Uint8Array(a);
+    }
+    throw new Error(`unsupported type for statistics: ${i} with value ${e}`);
+  }
+  function ko(e, t, n = Do) {
+    var _a3, _b, _c, _d;
+    return { field_1: ke(e.max, t, true, n), field_2: ke(e.min, t, false, n), field_3: e.null_count, field_4: e.distinct_count, field_5: ke(e.max_value, t, true, n), field_6: ke(e.min_value, t, false, n), field_7: (_b = e.is_max_value_exact) != null ? _b : Po((_a3 = e.max_value) != null ? _a3 : e.max, t, true, n), field_8: (_d = e.is_min_value_exact) != null ? _d : Po((_c = e.min_value) != null ? _c : e.min, t, false, n), field_9: e.nan_count };
+  }
+  function yr({ type: e, type_length: t }, n) {
+    if (e === "INT32") return Number(n);
+    if (e === "INT64") return n;
+    if (e === "FIXED_LEN_BYTE_ARRAY" && !t) throw new Error("fixed length byte array type_length is required");
+    if (!t && !n) return new Uint8Array();
+    let r = [];
+    for (; ; ) {
+      let i = Number(n & /* @__PURE__ */ BigInt("0xff"));
+      if (r.unshift(i), n >>= /* @__PURE__ */ BigInt("8"), t) {
+        if (r.length >= t) break;
+      } else {
+        let o = i & 128;
+        if (!o && n === /* @__PURE__ */ BigInt("0") || o && n === -/* @__PURE__ */ BigInt("1")) break;
+      }
+    }
+    return new Uint8Array(r);
+  }
+  function qo(e) {
+    if (e == null) return;
+    if (typeof e != "number") throw new Error("parquet float16 expected number value");
+    if (Number.isNaN(e)) return new Uint8Array([0, 126]);
+    let t = e < 0 || Object.is(e, -0) ? 1 : 0, n = Math.abs(e);
+    if (!isFinite(n)) return new Uint8Array([0, t << 7 | 124]);
+    if (n === 0) return new Uint8Array([0, t << 7]);
+    if (n >= 65520) return new Uint8Array([0, t << 7 | 124]);
+    let r = -14;
+    if (n >= 2 ** -14) {
+      let a = new DataView(new ArrayBuffer(8));
+      a.setFloat64(0, n), r = (a.getUint32(0) >>> 20 & 2047) - 1023;
+    }
+    let i = n / 2 ** (r - 10), o = Math.floor(i), s = i - o;
+    (s > 0.5 || s === 0.5 && o % 2) && o++;
+    let f = n < 2 ** -14 ? o : (r + 14) * 1024 + o, c = t << 15 | f;
+    return new Uint8Array([c & 255, c >> 8]);
+  }
+  function* Wo({ writer: e, column: t, pageData: n }) {
+    var _a3, _b, _c, _d, _e2, _f2;
+    let { columnName: r, element: i, schemaPath: o, stats: s, pageSize: f, dictionarySize: c, encoding: a } = t, { type: u, type_length: l } = i;
+    if (!u) throw new Error(`column ${r} cannot determine type`);
+    let { values: d, definitionLevels: A, repetitionLevels: p, maxDefinitionLevel: m } = n, h = e.offset, y = 0, g = [], I = ((_a3 = i == null ? void 0 : i.logical_type) == null ? void 0 : _a3.type) === "GEOMETRY" || ((_b = i == null ? void 0 : i.logical_type) == null ? void 0 : _b.type) === "GEOGRAPHY", x = s && I ? xo(d) : void 0, B;
+    if (t.bloomFilter) {
+      let v = typeof t.bloomFilter == "object" ? t.bloomFilter : void 0, K = new nn(i, v);
+      for (let $ of d) K.insert($);
+      B = K.finalize();
+    }
+    let w, b = i.converted_type !== "UTF8", L = b ? xt(i, d) : d;
+    if (u === "INT64") {
+      let v = i.converted_type === "UINT_64" || ((_c = i.logical_type) == null ? void 0 : _c.type) === "INTEGER" && !i.logical_type.isSigned, K = v ? /* @__PURE__ */ BigInt("0") : -(/* @__PURE__ */ BigInt("2") ** /* @__PURE__ */ BigInt("63")), $ = v ? /* @__PURE__ */ BigInt("2") ** /* @__PURE__ */ BigInt("64") - /* @__PURE__ */ BigInt("1") : /* @__PURE__ */ BigInt("2") ** /* @__PURE__ */ BigInt("63") - /* @__PURE__ */ BigInt("1");
+      for (let Q of L) if (Q != null && (Q < K || Q > $)) throw new RangeError(`parquet INT64 value out of range: ${Q}`);
+    }
+    let C = i.converted_type === "JSON" ? L : d, R = s ? Vo(C, i) : void 0, { dictionary: O, indexes: P } = Eo(L, u, l, a, c, m === 0), S, _, U = u;
+    if (O && P) {
+      _ = P, U = "INT32", S = "RLE_DICTIONARY", w = BigInt(e.offset);
+      let v = b ? O : xt(i, O);
+      y += Bo(e, t, v), g.push("PLAIN");
+    } else _ = b ? L : xt(i, d), S = a && a !== "RLE_DICTIONARY" ? a : u === "BOOLEAN" && d.length > 16 ? "RLE" : "PLAIN";
+    g.push(S);
+    let F = Xa(_, U, l, f, p), Y = F.length > 1, H = t.columnIndex === "always", D = t.columnIndex && (Y || H) ? { null_pages: [], min_values: [], max_values: [], boundary_order: "UNORDERED", null_counts: [], nan_counts: zo(i) ? [] : void 0 } : void 0, k = t.offsetIndex && (Y || t.offsetIndex === "always" || H) ? { page_locations: [] } : void 0, fe = BigInt(e.offset), te = /* @__PURE__ */ BigInt("0"), le = 0, N, J, ee = true, X = true;
+    for (let { start: v, end: K } of F) {
+      v > 0 && (yield);
+      let $ = e.offset, Q = { values: _.slice(v, K), definitionLevels: A.slice(v, K), repetitionLevels: p.slice(v, K), maxDefinitionLevel: m };
+      if (y += wo({ writer: e, column: t, encoding: S, pageData: Q }), D) {
+        let ae = C.slice(v, K), { min_value: Oe, max_value: ue, null_count: Pe = /* @__PURE__ */ BigInt("0"), nan_count: re } = Vo(ae, i), he = Pe === BigInt(K - v), ge = ke(Oe, i, false, t.statisticsTruncateLength), Le = ke(ue, i, true, t.statisticsTruncateLength);
+        if (!he && (!ge || !Le)) D = void 0;
+        else {
+          if (D.null_pages.push(he), D.min_values.push(ge != null ? ge : new Uint8Array()), D.max_values.push(Le != null ? Le : new Uint8Array()), (_d = D.null_counts) == null ? void 0 : _d.push(Pe), re !== void 0 && ((_e2 = D.nan_counts) == null ? void 0 : _e2.push(re)), N !== void 0 && Oe !== void 0) {
+            let me = dn(N, Oe);
+            me > 0 && (ee = false), me < 0 && (X = false);
+          }
+          if (J !== void 0 && ue !== void 0) {
+            let me = dn(J, ue);
+            me > 0 && (ee = false), me < 0 && (X = false);
+          }
+          N = Oe, J = ue;
+        }
+      }
+      if (k) {
+        if (p.length) for (let ae = le + 1; ae <= v; ae++) p[ae] === 0 && te++;
+        else te = BigInt(v);
+        k.page_locations.push({ offset: BigInt($), compressed_page_size: e.offset - $, first_row_index: te });
+      }
+      le = v;
+    }
+    D && (ee ? D.boundary_order = "ASCENDING" : X && (D.boundary_order = "DESCENDING"));
+    let ne;
+    return s && (ne = [], w !== void 0 && ne.push({ page_type: "DICTIONARY_PAGE", encoding: "PLAIN", count: 1 }), ne.push({ page_type: "DATA_PAGE_V2", encoding: S, count: F.length })), { chunk: { meta_data: { type: u, encodings: g, path_in_schema: o.slice(1).map((v) => v.name), codec: (_f2 = t.codec) != null ? _f2 : "UNCOMPRESSED", num_values: BigInt(d.length), total_compressed_size: BigInt(e.offset - h), total_uncompressed_size: BigInt(y), data_page_offset: fe, dictionary_page_offset: w, statistics: R, encoding_stats: ne, geospatial_statistics: x }, file_offset: BigInt(h) }, columnIndex: D, offsetIndex: k, bloomFilter: B };
+  }
+  function Xa(e, t, n, r, i = []) {
+    if (!r || !e.length) return [{ start: 0, end: e.length }];
+    let o = [], s = 0, f = 0;
+    for (let c = 0; c < e.length; c++) {
+      let a = ln(e[c], t, n);
+      f += a;
+      let u = !i.length || i[c] === 0;
+      f >= r && c > s && u && (o.push({ start: s, end: c }), s = c, f = a);
+    }
+    return s < e.length && o.push({ start: s, end: e.length }), o;
+  }
+  function Vo(e, t) {
+    let n, r, i = /* @__PURE__ */ BigInt("0"), o = zo(t) ? /* @__PURE__ */ BigInt("0") : void 0;
+    for (let s of e) {
+      if (s == null) {
+        i++;
+        continue;
+      }
+      let f = $a(s, t);
+      if (!(typeof f == "object" && !(f instanceof Uint8Array))) {
+        if (typeof f == "number" && Number.isNaN(f)) {
+          o !== void 0 && o++;
+          continue;
+        }
+        (n === void 0 || dn(f, n) < 0) && (n = f), (r === void 0 || dn(f, r) > 0) && (r = f);
+      }
+    }
+    return n === 0 && (n = -0), r === 0 && (r = 0), { min_value: n, max_value: r, null_count: i, nan_count: o };
+  }
+  function zo({ type: e, logical_type: t }) {
+    return e === "FLOAT" || e === "DOUBLE" || (t == null ? void 0 : t.type) === "FLOAT16";
+  }
+  function $a(e, t) {
+    return t.converted_type === "DECIMAL" && typeof e == "number" ? BigInt(Math.round(e * 10 ** (t.scale || 0))) : e instanceof Date && (t.type === "INT32" || t.type === "INT64") ? xt(t, [e])[0] : e;
+  }
+  function dn(e, t) {
+    if (e instanceof Uint8Array && t instanceof Uint8Array) {
+      let n = Math.min(e.length, t.length);
+      for (let r = 0; r < n; r += 1) if (e[r] !== t[r]) return e[r] - t[r];
+      return e.length - t.length;
+    }
+    return typeof e == "string" && typeof t == "string" ? ec(e, t) : e < t ? -1 : e > t ? 1 : 0;
+  }
+  function ec(e, t) {
+    if (e === t) return 0;
+    let n = Math.min(e.length, t.length), r = 0;
+    for (; r < n && e.charCodeAt(r) === t.charCodeAt(r); ) r++;
+    if (r > 0) {
+      let i = e.charCodeAt(r - 1);
+      i >= 55296 && i <= 56319 && r--;
+    }
+    for (; r < e.length && r < t.length; ) {
+      let i = Go(e, r), o = Go(t, r);
+      if (i !== o) return i - o;
+      r += i > 65535 ? 2 : 1;
+    }
+    return e.length - t.length;
+  }
+  function Go(e, t) {
+    var _a3;
+    let n = (_a3 = e.codePointAt(t)) != null ? _a3 : 65533;
+    return n >= 55296 && n <= 57343 ? 65533 : n;
+  }
+  function Ho(e, t) {
+    let n = e.map((l) => l.element);
+    if (e.length < 2) throw new Error("parquet schema path must include column");
+    let r = [], i = [], o = Ue(e);
+    if (e.length === 2 && o === 0) return { values: t, definitionLevels: r, repetitionLevels: i, maxDefinitionLevel: o };
+    if (e.length === 2 && o === 1) {
+      let l = new Array(t.length);
+      for (let d = 0; d < t.length; d++) l[d] = t[d] === null || t[d] === void 0 ? 0 : 1;
+      return { values: t, definitionLevels: l, repetitionLevels: i, maxDefinitionLevel: o };
+    }
+    let s = new Array(e.length), f = 0;
+    for (let l = 0; l < e.length; l++) s[l] = f, n[l].repetition_type === "REPEATED" && f++;
+    let c = [];
+    for (let l of t) a(1, l, 0, 0, false);
+    return { values: c, definitionLevels: r, repetitionLevels: i, maxDefinitionLevel: o };
+    function a(l, d, A, p, m) {
+      let h = n[l], y = h.repetition_type || "REQUIRED";
+      if (l === e.length - 1) {
+        if (d == null) {
+          if (y === "REQUIRED" && !m) throw new Error("parquet required value is undefined");
+          r.push(A);
+        } else r.push(y === "REQUIRED" ? A : A + 1);
+        i.push(p), c.push(d);
+        return;
+      }
+      if (y === "REPEATED") {
+        if (d == null) {
+          if (!m) throw new Error("parquet required value is undefined");
+          a(l + 1, void 0, A, p, true);
+          return;
+        }
+        if (!Array.isArray(d)) throw new Error(`parquet repeated field ${h.name} must be an array`);
+        if (!d.length) {
+          a(l + 1, void 0, A, p, true);
+          return;
+        }
+        let g = Ve(e[l - 1]), I = n[l + 1];
+        for (let x = 0; x < d.length; x++) {
+          let B = d[x];
+          g && B && typeof B == "object" && I && (B = B[I.name]);
+          let w = x === 0 ? p : s[l] + 1;
+          a(l + 1, B, A + 1, w, false);
+        }
+        return;
+      }
+      if (y === "OPTIONAL") {
+        if (d == null) a(l + 1, void 0, A, p, true);
+        else {
+          let g = u(l, d), I = g == null, x = it(e[l]) || Ve(e[l]), w = h.num_children && !h.type && !x || !I ? A + 1 : A;
+          a(l + 1, g, w, p, I);
+        }
+        return;
+      }
+      if (d == null) {
+        if (!m) throw new Error("parquet required value is undefined");
+        a(l + 1, void 0, A, p, true);
+      } else a(l + 1, u(l, d), A, p, false);
+    }
+    function u(l, d) {
+      if (d == null) return;
+      let A = n[l + 1];
+      if (A) {
+        if (it(e[l])) return d;
+        if (Ve(e[l])) return tc(d, n[l]);
+        if (typeof d == "object" && !Array.isArray(d)) return d[A.name];
+        throw new Error(`parquet expected struct, got ${d}`);
+      }
+    }
+  }
+  function tc(e, t) {
+    if (e instanceof Map) return Array.from(e.entries(), ([n, r]) => ({ key: n, value: r }));
+    if (Array.isArray(e)) return e.map((n) => {
+      if (n && typeof n == "object" && "key" in n && "value" in n) return n;
+      if (Array.isArray(n) && n.length === 2) return { key: n[0], value: n[1] };
+      throw new Error("parquet map entry must provide key and value");
+    });
+    if (typeof e == "object") return Object.entries(e).map(([n, r]) => ({ key: n, value: r }));
+    throw new Error(`parquet map field ${t.name} must be Map, array, or object`);
+  }
+  function Zo(e, t) {
+    for (let { chunk: n, columnIndex: r } of t) nc(e, n, r);
+    for (let { chunk: n, offsetIndex: r } of t) rc(e, n, r);
+  }
+  function nc(e, t, n) {
+    if (!n || n.min_values.length === 0) return;
+    let r = e.offset;
+    be(e, { field_1: n.null_pages, field_2: n.min_values, field_3: n.max_values, field_4: _t.indexOf(n.boundary_order), field_5: n.null_counts, field_8: n.nan_counts }), t.column_index_offset = BigInt(r), t.column_index_length = e.offset - r;
+  }
+  function rc(e, t, n) {
+    if (!n || n.page_locations.length === 0) return;
+    let r = e.offset;
+    be(e, { field_1: n.page_locations.map((i) => ({ field_1: i.offset, field_2: i.compressed_page_size, field_3: i.first_row_index })) }), t.offset_index_offset = BigInt(r), t.offset_index_length = e.offset - r;
+  }
+  function jo(e, t, n) {
+    let r = cn(t.schema), i = { field_1: t.version, field_2: t.schema.map((c) => ({ field_1: c.type && qe.indexOf(c.type), field_2: c.type_length, field_3: c.repetition_type && Ut.indexOf(c.repetition_type), field_4: c.name, field_5: c.num_children, field_6: c.converted_type && Ct.indexOf(c.converted_type), field_7: c.scale, field_8: c.precision, field_9: c.field_id, field_10: ac(c.logical_type) })), field_3: t.num_rows, field_4: t.row_groups.map((c) => ({ field_1: c.columns.map((a) => ({ field_1: a.file_path, field_2: a.file_offset, field_3: a.meta_data && { field_1: qe.indexOf(a.meta_data.type), field_2: a.meta_data.encodings.map((u) => Z.indexOf(u)), field_3: a.meta_data.path_in_schema, field_4: St.indexOf(a.meta_data.codec), field_5: a.meta_data.num_values, field_6: a.meta_data.total_uncompressed_size, field_7: a.meta_data.total_compressed_size, field_8: a.meta_data.key_value_metadata && a.meta_data.key_value_metadata.map((u) => ({ field_1: u.key, field_2: u.value })), field_9: a.meta_data.data_page_offset, field_10: a.meta_data.index_page_offset, field_11: a.meta_data.dictionary_page_offset, field_12: a.meta_data.statistics && ko(a.meta_data.statistics, f(a.meta_data.path_in_schema), n), field_13: a.meta_data.encoding_stats && a.meta_data.encoding_stats.map((u) => ({ field_1: Te.indexOf(u.page_type), field_2: Z.indexOf(u.encoding), field_3: u.count })), field_14: a.meta_data.bloom_filter_offset, field_15: a.meta_data.bloom_filter_length, field_16: a.meta_data.size_statistics && { field_1: a.meta_data.size_statistics.unencoded_byte_array_data_bytes, field_2: a.meta_data.size_statistics.repetition_level_histogram, field_3: a.meta_data.size_statistics.definition_level_histogram }, field_17: a.meta_data.geospatial_statistics && { field_1: a.meta_data.geospatial_statistics.bbox && fc(a.meta_data.geospatial_statistics.bbox), field_2: a.meta_data.geospatial_statistics.geospatial_types } }, field_4: a.offset_index_offset, field_5: a.offset_index_length, field_6: a.column_index_offset, field_7: a.column_index_length, field_9: a.encrypted_column_metadata })), field_2: c.total_byte_size, field_3: c.num_rows, field_4: c.sorting_columns && c.sorting_columns.map((a) => ({ field_1: a.column_idx, field_2: a.descending, field_3: a.nulls_first })), field_5: c.file_offset, field_6: c.total_compressed_size })), field_5: t.key_value_metadata && t.key_value_metadata.map((c) => ({ field_1: c.key, field_2: c.value })), field_6: t.created_by, field_7: t.schema.filter((c) => c.type).map(() => ({ field_1: {} })) }, o = e.offset;
+    be(e, i);
+    let s = e.offset - o;
+    e.appendUint32(s);
+    function f(c) {
+      let a = r(c);
+      return a[a.length - 1].element;
+    }
+  }
+  function fc(e) {
+    return new nt([[1, 7, e.xmin], [2, 7, e.xmax], [3, 7, e.ymin], [4, 7, e.ymax], [5, 7, e.zmin], [6, 7, e.zmax], [7, 7, e.mmin], [8, 7, e.mmax]]);
+  }
+  function ac(e) {
+    if (e) {
+      if (e.type === "STRING") return { field_1: {} };
+      if (e.type === "MAP") return { field_2: {} };
+      if (e.type === "LIST") return { field_3: {} };
+      if (e.type === "ENUM") return { field_4: {} };
+      if (e.type === "DECIMAL") return { field_5: { field_1: e.scale, field_2: e.precision } };
+      if (e.type === "DATE") return { field_6: {} };
+      if (e.type === "TIME") return { field_7: { field_1: e.isAdjustedToUTC, field_2: Ko(e.unit) } };
+      if (e.type === "TIMESTAMP") return { field_8: { field_1: e.isAdjustedToUTC, field_2: Ko(e.unit) } };
+      if (e.type === "INTEGER") return { field_10: new nt([[1, 3, e.bitWidth], [2, e.isSigned ? 1 : 2, e.isSigned]]) };
+      if (e.type === "NULL") return { field_11: {} };
+      if (e.type === "JSON") return { field_12: {} };
+      if (e.type === "BSON") return { field_13: {} };
+      if (e.type === "UUID") return { field_14: {} };
+      if (e.type === "FLOAT16") return { field_15: {} };
+      if (e.type === "VARIANT") return { field_16: {} };
+      if (e.type === "GEOMETRY") return { field_17: { field_1: e.crs } };
+      if (e.type === "GEOGRAPHY") return { field_18: { field_1: e.crs, field_2: e.algorithm && Rt.indexOf(e.algorithm) } };
+      if (e.type === "FILE") return { field_19: {} };
+    }
+  }
+  function Ko(e) {
+    return e === "NANOS" ? { field_3: {} } : e === "MICROS" ? { field_2: {} } : { field_1: {} };
+  }
+  var ts = 14, Jo = 65535, Xo = new Array(ts + 1);
+  function ns(e) {
+    let t = new z();
+    return t.appendVarInt(e.length), lc(t, e), t.getBytes();
+  }
+  function bt(e, t) {
+    return Math.imul(e, 506832829) >>> t;
+  }
+  function Lt(e, t) {
+    return e[t] + (e[t + 1] << 8) + (e[t + 2] << 16) + (e[t + 3] << 24);
+  }
+  function $o(e, t, n) {
+    return e[t] === e[n] && e[t + 1] === e[n + 1] && e[t + 2] === e[n + 2] && e[t + 3] === e[n + 3];
+  }
+  function es(e, t, n, r) {
+    if (r <= 60) e.appendUint8(r - 1 << 2);
+    else {
+      let i = r - 1, o = i < 256 ? 1 : i < 65536 ? 2 : i < 16777216 ? 3 : 4;
+      e.appendUint8(59 + o << 2);
+      for (let s = 0; s < o; s++) e.appendUint8(i >>> s * 8);
+    }
+    e.appendBytes(t.subarray(n, n + r));
+  }
+  function wr(e, t, n) {
+    n < 12 && t < 2048 ? (e.appendUint8(1 + (n - 4 << 2) + (t >>> 8 << 5)), e.appendUint8(t & 255)) : (e.appendUint8(2 + (n - 1 << 2)), e.appendUint8(t & 255), e.appendUint8(t >>> 8));
+  }
+  function cc(e, t, n) {
+    for (; n >= 68; ) wr(e, t, 64), n -= 64;
+    n > 64 && (wr(e, t, 60), n -= 60), wr(e, t, n);
+  }
+  function lc(e, t) {
+    var _a3;
+    let n = t.length, r = 1;
+    for (; 1 << r <= n && r <= ts; ) r++;
+    r--;
+    let i = 32 - r;
+    (_a3 = Xo[r]) != null ? _a3 : Xo[r] = new Uint32Array(1 << r);
+    let o = Xo[r];
+    o.fill(0);
+    let s = n, f, c = 0, a = 0, u, l, d, A, p, m, h, y, g, I, x, B = true, w = 15;
+    if (n >= w) for (f = s - w, c++, l = bt(Lt(t, c), i); B; ) {
+      p = 32, d = c;
+      do {
+        if (c = d, u = l, m = p >>> 5, p++, d = c + m, c > f) {
+          B = false;
+          break;
+        }
+        l = bt(Lt(t, d), i), A = o[u], o[u] = c;
+      } while (c - A > Jo || !$o(t, c, A));
+      if (!B) break;
+      es(e, t, a, c - a);
+      do {
+        for (h = c, y = 4; c + y < s && t[c + y] === t[A + y]; ) y++;
+        if (c += y, g = h - A, cc(e, g, y), a = c, c >= f) {
+          B = false;
+          break;
+        }
+        I = bt(Lt(t, c - 1), i), o[I] = c - 1, x = bt(Lt(t, c), i), A = o[x], o[x] = c;
+      } while (c - A <= Jo && $o(t, c, A));
+      if (!B) break;
+      c++, l = bt(Lt(t, c), i);
+    }
+    a < s && es(e, t, a, s - a);
+  }
+  var pn = class {
+    constructor({ writer: t, schema: n, codec: r = "SNAPPY", compressors: i, statistics: o = true, statisticsTruncateLength: s, columnIndex: f = false, offsetIndex: c = true, kvMetadata: a, createdBy: u = "hyparquet" }) {
+      if (s !== void 0 && s !== 1 / 0 && !(Number.isInteger(s) && s > 0)) throw new Error("statisticsTruncateLength must be a positive integer or Infinity");
+      this.writer = t, this.schema = n, this.codec = r, this.compressors = { SNAPPY: ns, ...i }, this.statistics = o, this.statisticsTruncateLength = s, this.columnIndex = f, this.offsetIndex = c, this.kvMetadata = a, this.createdBy = u, this.row_groups = [], this.num_rows = /* @__PURE__ */ BigInt("0"), this.pendingIndexes = [], this.writer.appendUint32(827474256);
+    }
+    write(t) {
+      var _a3, _b;
+      let n = this.writeSteps(t);
+      for (; !n.next().done; ) {
+        let r = (_b = (_a3 = this.writer).flush) == null ? void 0 : _b.call(_a3);
+        if (r) return Promise.resolve(r).then(async () => {
+          var _a4, _b2;
+          for (; !n.next().done; ) {
+            let i = (_b2 = (_a4 = this.writer).flush) == null ? void 0 : _b2.call(_a4);
+            i && await i;
+          }
+        });
+      }
+    }
+    *writeSteps({ columnData: t, rowGroupSize: n = [1e3, 1e5], pageSize: r = 1048576, dictionarySize: i }) {
+      var _a3, _b, _c, _d, _e2;
+      for (let { codec: f = this.codec } of t) if (f !== "UNCOMPRESSED" && !this.compressors[f]) throw new Error(`parquet no compressor for codec ${f}`);
+      let o = ((_b = (_a3 = t[0]) == null ? void 0 : _a3.data) == null ? void 0 : _b.length) || 0, s = cn(this.schema);
+      for (let { groupStartIndex: f, groupSize: c } of dc({ columnDataRows: o, rowGroupSize: n })) {
+        let a = this.writer.offset, u = [];
+        for (let d = 0; d < t.length; d++) {
+          d > 0 && (yield);
+          let { name: A, data: p, encoding: m, codec: h = this.codec, columnIndex: y = this.columnIndex, offsetIndex: g = this.offsetIndex, shredding: I, bloomFilter: x, statistics: B = this.statistics } = t[d];
+          if (y && !g) throw new Error("parquet ColumnIndex cannot be present without OffsetIndex");
+          if (p.length !== o) throw new Error("parquet columns must have the same length");
+          let w = p.slice(f, f + c), b = s([A]), L = pc(b), C = (_c = b.at(-1)) == null ? void 0 : _c.element, R = I && I !== true ? I : void 0, O = ((_d = C == null ? void 0 : C.logical_type) == null ? void 0 : _d.type) === "VARIANT", P = (C == null ? void 0 : C.repetition_type) === "REQUIRED", S = O ? Ao(Array.from(w), R, { name: A, required: P }) : w;
+          for (let [_, U] of L.entries()) {
+            _ > 0 && (yield);
+            let F = U.map((k) => k.element), Y = { columnName: F.slice(1).map((k) => k.name).join("."), element: F[F.length - 1], schemaPath: F, codec: h, compressors: this.compressors, stats: B, statisticsTruncateLength: this.statisticsTruncateLength, pageSize: r, dictionarySize: i, columnIndex: y, offsetIndex: g, encoding: m, bloomFilter: x }, H = Ho(U, S), D = yield* Wo({ writer: this.writer, column: Y, pageData: H });
+            u.push(D.chunk), this.pendingIndexes.push(D);
+          }
+        }
+        let l = /* @__PURE__ */ BigInt("0");
+        for (let { meta_data: d } of u) l += (_e2 = d == null ? void 0 : d.total_uncompressed_size) != null ? _e2 : /* @__PURE__ */ BigInt("0");
+        this.num_rows += BigInt(c), this.row_groups.push({ columns: u, total_byte_size: l, num_rows: BigInt(c), total_compressed_size: BigInt(this.writer.offset - a) }), yield;
+      }
+    }
+    finish() {
+      Zo(this.writer, this.pendingIndexes), $i(this.writer, this.pendingIndexes);
+      let t = { version: 2, created_by: this.createdBy, schema: this.schema, num_rows: this.num_rows, row_groups: this.row_groups, metadata_length: 0, key_value_metadata: this.kvMetadata };
+      return delete t.metadata_length, jo(this.writer, t, this.statisticsTruncateLength), this.writer.appendUint32(827474256), this.writer.finish();
+    }
+  };
+  function uc(e, t) {
+    return Array.isArray(e) ? e[Math.min(t, e.length - 1)] : e;
+  }
+  function dc({ columnDataRows: e, rowGroupSize: t }) {
+    if (Array.isArray(t) && !t.length) throw new Error("rowGroupSize array cannot be empty");
+    let n = [], r = 0, i = 0;
+    for (; i < e; ) {
+      let o = uc(t, r);
+      n.push({ groupStartIndex: i, groupSize: Math.min(o, e - i) }), i += o, r++;
+    }
+    return n;
+  }
+  function pc(e) {
+    let t = [];
+    return n(e), t;
+    function n(r) {
+      let i = r[r.length - 1];
+      if (!i.children.length) {
+        t.push(r);
+        return;
+      }
+      for (let o of i.children) n([...r, o]);
+    }
+  }
+  function rs({ writer: e, columnData: t, schema: n, codec: r = "SNAPPY", compressors: i, statistics: o = true, statisticsTruncateLength: s, columnIndex: f, offsetIndex: c, rowGroupSize: a = [1e3, 1e5], kvMetadata: u, createdBy: l, pageSize: d = 1048576, dictionarySize: A }) {
+    if (t = t.map((h) => {
+      if (h.shredding === true && h.type === "VARIANT") {
+        let y = ho(Array.from(h.data));
+        return y ? { ...h, shredding: y } : { ...h, shredding: void 0 };
+      }
+      if (h.shredding !== void 0 && h.shredding !== true && h.type === "VARIANT") {
+        let y = Re(h.shredding);
+        return y ? { ...h, shredding: y } : { ...h, shredding: void 0 };
+      }
+      return h;
+    }), !n) n = go({ columnData: t });
+    else if (t.some(({ type: h }) => h)) throw new Error("cannot provide both schema and columnData type");
+    let p = new pn({ writer: e, schema: n, codec: r, compressors: i, statistics: o, statisticsTruncateLength: s, columnIndex: f, offsetIndex: c, kvMetadata: u, createdBy: l }), m = p.write({ columnData: t, rowGroupSize: a, pageSize: d, dictionarySize: A });
+    return m ? m.then(() => p.finish()) : p.finish();
+  }
+  function Ir(e) {
+    let t = new z();
+    return rs({ ...e, writer: t }), t.getBuffer();
+  }
+  window.HYPARQUET = { parquetRead: Ht, parquetReadObjects: Yn, parquetMetadata: ot, compressors: ir, parquetWriteBuffer: Ir };
+})();
+var INOUT_ERRORS = (function() {
+  "use strict";
   var DEFINITIONS = {
     INOUT_E001: {
-      code: 'INOUT_E001',
-      name: 'EMPTY_INPUT',
-      message: 'The input contains no data rows.',
-      remedy: 'Provide at least one row of data. For JSON input, pass a non-empty array or an object.'
+      code: "INOUT_E001",
+      name: "EMPTY_INPUT",
+      message: "The input contains no data rows.",
+      remedy: "Provide at least one row of data. For JSON input, pass a non-empty array or an object."
     },
     INOUT_E002: {
-      code: 'INOUT_E002',
-      name: 'NO_COLUMNS',
-      message: 'No columns could be determined from the input.',
-      remedy: 'Make sure the input has at least one field: a header row (CSV/TSV), keys on the objects (JSON), or a non-empty columns array (table).'
+      code: "INOUT_E002",
+      name: "NO_COLUMNS",
+      message: "No columns could be determined from the input.",
+      remedy: "Make sure the input has at least one field: a header row (CSV/TSV), keys on the objects (JSON), or a non-empty columns array (table)."
     },
     INOUT_E003: {
-      code: 'INOUT_E003',
-      name: 'NO_ROWS',
-      message: 'The table has columns but no data rows to write.',
-      remedy: 'Add at least one data row before writing. An empty Parquet file with only a schema is not produced.'
+      code: "INOUT_E003",
+      name: "NO_ROWS",
+      message: "The table has columns but no data rows to write.",
+      remedy: "Add at least one data row before writing. An empty Parquet file with only a schema is not produced."
     },
     INOUT_E004: {
-      code: 'INOUT_E004',
-      name: 'INVALID_JSON',
-      message: 'The input could not be parsed as JSON.',
-      remedy: 'Check the JSON syntax (the parser message in the error detail points at the problem). If the input is CSV or TSV, use tableFromCsv / tableFromTsv instead.'
+      code: "INOUT_E004",
+      name: "INVALID_JSON",
+      message: "The input could not be parsed as JSON.",
+      remedy: "Check the JSON syntax (the parser message in the error detail points at the problem). If the input is CSV or TSV, use tableFromCsv / tableFromTsv instead."
     },
     INOUT_E005: {
-      code: 'INOUT_E005',
-      name: 'UNSUPPORTED_JSON_SHAPE',
-      message: 'The top-level JSON value must be an array or an object.',
+      code: "INOUT_E005",
+      name: "UNSUPPORTED_JSON_SHAPE",
+      message: "The top-level JSON value must be an array or an object.",
       remedy: 'Wrap a single value in an array or an object, e.g. [{"value": 1}] or [["value"], [1]].'
     },
     INOUT_E006: {
-      code: 'INOUT_E006',
-      name: 'MIXED_TYPES',
-      message: 'A column mixes numeric and string values, so a single Parquet type cannot be chosen for it.',
+      code: "INOUT_E006",
+      name: "MIXED_TYPES",
+      message: "A column mixes numeric and string values, so a single Parquet type cannot be chosen for it.",
       remedy: 'Split the column, or make every non-empty value in the column the same kind (all numbers, or all strings). Zero-padded codes such as "06" count as strings by design.'
     },
     INOUT_E007: {
-      code: 'INOUT_E007',
-      name: 'DUPLICATE_COLUMN_NAME',
-      message: 'Two or more columns share the same name.',
-      remedy: 'Rename the columns so every name is unique before writing. Same-named columns collapse into one on read-back, which would silently drop the other columns\' values.'
+      code: "INOUT_E007",
+      name: "DUPLICATE_COLUMN_NAME",
+      message: "Two or more columns share the same name.",
+      remedy: "Rename the columns so every name is unique before writing. Same-named columns collapse into one on read-back, which would silently drop the other columns' values."
     },
     INOUT_E008: {
-      code: 'INOUT_E008',
-      name: 'EMPTY_COLUMN_NAME',
-      message: 'A column name is empty or not a string.',
-      remedy: 'Give every column a non-empty string name before writing. (When importing CSV/TSV/JSON this never happens: empty names are auto-named "Column N" and the rename is reported in the table\'s notes.)'
+      code: "INOUT_E008",
+      name: "EMPTY_COLUMN_NAME",
+      message: "A column name is empty or not a string.",
+      remedy: `Give every column a non-empty string name before writing. (When importing CSV/TSV/JSON this never happens: empty names are auto-named "Column N" and the rename is reported in the table's notes.)`
     },
     INOUT_E009: {
-      code: 'INOUT_E009',
-      name: 'INVALID_PARQUET',
-      message: 'The input could not be read as a Parquet file.',
-      remedy: 'Check that the input is a complete, uncorrupted Parquet file: it starts and ends with the magic bytes "PAR1", and truncated or partially downloaded files cannot be read. The reader\'s original message is kept in the error detail.'
+      code: "INOUT_E009",
+      name: "INVALID_PARQUET",
+      message: "The input could not be read as a Parquet file.",
+      remedy: `Check that the input is a complete, uncorrupted Parquet file: it starts and ends with the magic bytes "PAR1", and truncated or partially downloaded files cannot be read. The reader's original message is kept in the error detail.`
     },
     INOUT_E010: {
-      code: 'INOUT_E010',
-      name: 'ENGINE_NOT_LOADED',
-      message: 'The Parquet engine (hyparquet bundle) is not loaded.',
-      remedy: 'In the browser, load lib/vendor/hyparquet-bundle.js before lib/index.js. In Node, require lib/index.js (it loads the bundle itself); do not copy index.js away from the vendor/ folder.'
+      code: "INOUT_E010",
+      name: "ENGINE_NOT_LOADED",
+      message: "The Parquet engine (hyparquet bundle) is not loaded.",
+      remedy: "In the browser, load lib/vendor/hyparquet-bundle.js before lib/index.js. In Node, require lib/index.js (it loads the bundle itself); do not copy index.js away from the vendor/ folder."
     },
     INOUT_E011: {
-      code: 'INOUT_E011',
-      name: 'CORE_NOT_LOADED',
-      message: 'The conversion core (inout-core.js) is not loaded.',
-      remedy: 'In the browser, load lib/inout-core.js before lib/index.js. In Node, require lib/index.js (it loads the core itself); keep inout-core.js next to index.js.'
+      code: "INOUT_E011",
+      name: "CORE_NOT_LOADED",
+      message: "The conversion core (inout-core.js) is not loaded.",
+      remedy: "In the browser, load lib/inout-core.js before lib/index.js. In Node, require lib/index.js (it loads the core itself); keep inout-core.js next to index.js."
     },
     INOUT_E012: {
-      code: 'INOUT_E012',
-      name: 'PARQUET_WRITE_FAILED',
-      message: 'The Parquet writer failed to produce a file.',
-      remedy: 'The writer\'s original message is kept in the error detail. Check that cell values match the inferred column types (see INOUT_E014) and that the table is well-formed (see INOUT_E013).'
+      code: "INOUT_E012",
+      name: "PARQUET_WRITE_FAILED",
+      message: "The Parquet writer failed to produce a file.",
+      remedy: "The writer's original message is kept in the error detail. Check that cell values match the inferred column types (see INOUT_E014) and that the table is well-formed (see INOUT_E013)."
     },
     INOUT_E013: {
-      code: 'INOUT_E013',
-      name: 'INVALID_TABLE',
-      message: 'The table argument is malformed: expected { columns: string[], rows: string[][] }.',
-      remedy: 'Pass a table produced by tableFromCsv / tableFromTsv / tableFromJson / readParquet, or build one with a columns array of names and a rows array of string arrays.'
+      code: "INOUT_E013",
+      name: "INVALID_TABLE",
+      message: "The table argument is malformed: expected { columns: string[], rows: string[][] }.",
+      remedy: "Pass a table produced by tableFromCsv / tableFromTsv / tableFromJson / readParquet, or build one with a columns array of names and a rows array of string arrays."
     },
     INOUT_E014: {
-      code: 'INOUT_E014',
-      name: 'INVALID_VALUE',
-      message: 'A cell value cannot be converted to its column\'s inferred type.',
-      remedy: 'Check the value named in the error detail: for an integer column it must be an integer literal within the 64-bit range.'
+      code: "INOUT_E014",
+      name: "INVALID_VALUE",
+      message: "A cell value cannot be converted to its column's inferred type.",
+      remedy: "Check the value named in the error detail: for an integer column it must be an integer literal within the 64-bit range."
     },
     INOUT_E015: {
-      code: 'INOUT_E015',
-      name: 'INVALID_TEXT_INPUT',
-      message: 'The input must be text (a string).',
-      remedy: 'Read the file as text and pass the string. To read Parquet bytes, use readParquet instead.'
+      code: "INOUT_E015",
+      name: "INVALID_TEXT_INPUT",
+      message: "The input must be text (a string).",
+      remedy: "Read the file as text and pass the string. To read Parquet bytes, use readParquet instead."
     },
     INOUT_E016: {
-      code: 'INOUT_E016',
-      name: 'INVALID_TYPE_OVERRIDE',
-      message: 'A columnTypes override names an unknown column or an unsupported type.',
-      remedy: 'Use the table\'s exact column names, and one of: "string", "int32", "int64", "double". Example: writeParquet(table, { columnTypes: { municipality_code: "string" } }).'
+      code: "INOUT_E016",
+      name: "INVALID_TYPE_OVERRIDE",
+      message: "A columnTypes override names an unknown column or an unsupported type.",
+      remedy: `Use the table's exact column names, and one of: "string", "int32", "int64", "double". Example: writeParquet(table, { columnTypes: { municipality_code: "string" } }).`
     },
     INOUT_E017: {
-      code: 'INOUT_E017',
-      name: 'DECODE_FAILED',
-      message: 'The bytes could not be decoded as text with the requested encoding.',
+      code: "INOUT_E017",
+      name: "DECODE_FAILED",
+      message: "The bytes could not be decoded as text with the requested encoding.",
       remedy: 'Pass a supported encoding name such as "utf-8", "shift_jis" (Windows-31J / CP932) or "euc-jp", or use "auto" to detect UTF-8 and fall back to Shift_JIS.'
     },
     INOUT_E018: {
-      code: 'INOUT_E018',
-      name: 'INVALID_XLSX',
-      message: 'The input is not a readable .xlsx workbook.',
-      remedy: 'Pass the bytes of an Excel .xlsx file (not .xls, not a password-protected file, not a renamed CSV). Re-save the workbook as .xlsx from Excel or Google Sheets and try again.'
+      code: "INOUT_E018",
+      name: "INVALID_XLSX",
+      message: "The input is not a readable .xlsx workbook.",
+      remedy: "Pass the bytes of an Excel .xlsx file (not .xls, not a password-protected file, not a renamed CSV). Re-save the workbook as .xlsx from Excel or Google Sheets and try again."
     },
     INOUT_E019: {
-      code: 'INOUT_E019',
-      name: 'SHEET_NOT_FOUND',
-      message: 'The requested sheet does not exist in the workbook.',
-      remedy: 'Use a sheet name exactly as it appears in the workbook, or a 1-based sheet number. The error detail lists the sheets that exist.'
+      code: "INOUT_E019",
+      name: "SHEET_NOT_FOUND",
+      message: "The requested sheet does not exist in the workbook.",
+      remedy: "Use a sheet name exactly as it appears in the workbook, or a 1-based sheet number. The error detail lists the sheets that exist."
     },
     INOUT_E020: {
-      code: 'INOUT_E020',
-      name: 'UNSUPPORTED_FILE_TYPE',
-      message: 'The file type is not supported for this conversion.',
-      remedy: 'Supported inputs are .csv, .tsv, .json, .xlsx and .parquet. Legacy .xls files must be re-saved as .xlsx first.'
+      code: "INOUT_E020",
+      name: "UNSUPPORTED_FILE_TYPE",
+      message: "The file type is not supported for this conversion.",
+      remedy: "Supported inputs are .csv, .tsv, .json, .xlsx and .parquet. Legacy .xls files must be re-saved as .xlsx first."
     },
     INOUT_E021: {
-      code: 'INOUT_E021',
-      name: 'OUTPUT_COLLISION',
-      message: 'Two inputs would be written to the same output file.',
-      remedy: 'Rename one of the inputs, or write to separate folders with -o. For workbooks with several sheets use --all-sheets, which adds the sheet name to the file name.'
+      code: "INOUT_E021",
+      name: "OUTPUT_COLLISION",
+      message: "Two inputs would be written to the same output file.",
+      remedy: "Rename one of the inputs, or write to separate folders with -o. For workbooks with several sheets use --all-sheets, which adds the sheet name to the file name."
     }
   };
-
-  /**
-   * Structured error. Carries:
-   *   .code    — stable code, e.g. 'INOUT_E006'
-   *   .message — '[INOUT_E006] <what exactly is wrong, with the
-   *              offending column/row/value where relevant>'
-   *   .remedy  — how to fix it (from the dictionary)
-   */
   function InoutError(code, detail) {
     if (!(this instanceof InoutError)) return new InoutError(code, detail);
     var def = DEFINITIONS[code];
-    this.name = 'InoutError';
+    this.name = "InoutError";
     this.code = code;
-    this.message = '[' + code + '] ' + (detail || (def && def.message) || 'Unknown error');
-    this.remedy = def ? def.remedy : '';
+    this.message = "[" + code + "] " + (detail || def && def.message || "Unknown error");
+    this.remedy = def ? def.remedy : "";
     if (Error.captureStackTrace) Error.captureStackTrace(this, InoutError);
   }
   InoutError.prototype = Object.create(Error.prototype);
   InoutError.prototype.constructor = InoutError;
-
   function lookup(code) {
     return DEFINITIONS[code] || null;
   }
-
   return {
     definitions: DEFINITIONS,
-    InoutError: InoutError,
-    create: function (code, detail) { return new InoutError(code, detail); },
-    lookup: lookup
+    InoutError,
+    create: function(code, detail) {
+      return new InoutError(code, detail);
+    },
+    lookup
   };
 })();
-
-if (typeof module !== 'undefined' && module.exports) {
+if (typeof module !== "undefined" && module.exports) {
   module.exports = INOUT_ERRORS;
 }
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.INOUT_ERRORS = INOUT_ERRORS;
 }
-
-/**
- * inout-core.js — INOUT core logic (DOM-independent)
- *
- * Converts between a string-cell table model
- *   { columns: string[], rows: string[][] }
- * and CSV / TSV / JSON / Apache Parquet, with per-column type inference.
- *
- * Design rules:
- * - Cells are held as strings; types are inferred per column at write time.
- * - Zero-padded numbers ("06", "001", ...) are treated as codes, not
- *   quantities, and are kept as strings so no information is lost.
- * - A column with mixed numeric/string values is never written to Parquet
- *   silently: the write fails with an explanatory error.
- * - No error is ever swallowed. Every failure is an InoutError with a
- *   stable code (INOUT_E0xx), a message naming what is wrong (column,
- *   row, or value where relevant), and a remedy. The dictionary is in
- *   errors.js / ERRORS.md.
- *
- * Parquet binary I/O itself is delegated to the H argument (an object with
- * the same shape as window.HYPARQUET), so this file never touches Parquet
- * bytes on its own.
- *
- * Origin: extracted verbatim from the INOUT trial build (inout_trial.html),
- * except that comments and message strings were translated to English and
- * the default column-name prefix was changed from Japanese to "Column ".
- * Conversion logic and inference rules are unchanged.
- *
- * License: MIT (see ../../LICENSE)
- */
-var INOUT_CORE = (function () {
-  'use strict';
-
-  // Structured errors (errors.js). Loaded via require under Node, via the
-  // INOUT_ERRORS global in the browser. If it is somehow missing, fail()
-  // still attaches the code to a plain Error rather than hiding it.
+var INOUT_CORE = (function() {
+  "use strict";
   var ERRORS = null;
-  if (typeof module !== 'undefined' && module.exports) {
-    try { ERRORS = require('./errors.js'); } catch (e) { ERRORS = null; }
+  if (typeof module !== "undefined" && module.exports) {
+    try {
+      ERRORS = require("./errors.js");
+    } catch (e) {
+      ERRORS = null;
+    }
   }
-  if (!ERRORS && typeof INOUT_ERRORS !== 'undefined') ERRORS = INOUT_ERRORS;
-
+  if (!ERRORS && typeof INOUT_ERRORS !== "undefined") ERRORS = INOUT_ERRORS;
   function fail(code, detail) {
     if (ERRORS) throw ERRORS.create(code, detail);
-    var err = new Error('[' + code + '] ' + detail);
-    err.name = 'InoutError';
+    var err = new Error("[" + code + "] " + detail);
+    err.name = "InoutError";
     err.code = code;
     throw err;
   }
-
-  // Write-side column-name validation. Import paths (CSV/TSV/JSON) rename
-  // empty/duplicate names and report it in notes, but a table handed
-  // directly to a writer must be exact: same-named columns collapse into
-  // one on read-back (silent value loss), and an empty name is not a
-  // usable schema field. Both are hard errors here.
   function validateColumnNames(columns) {
     var seen = {};
-    columns.forEach(function (n, j) {
-      if (typeof n !== 'string' || n === '') {
-        fail('INOUT_E008', 'Column name at index ' + j + ' is ' +
-          (n === '' ? 'empty' : 'not a string (' + typeof n + ')') +
-          '; every column needs a non-empty string name');
+    columns.forEach(function(n, j) {
+      if (typeof n !== "string" || n === "") {
+        fail("INOUT_E008", "Column name at index " + j + " is " + (n === "" ? "empty" : "not a string (" + typeof n + ")") + "; every column needs a non-empty string name");
       }
       if (Object.prototype.hasOwnProperty.call(seen, n)) {
-        fail('INOUT_E007', 'Column name "' + n + '" is used more than once ' +
-          '(indexes ' + seen[n] + ' and ' + j + '); same-named columns collapse ' +
-          'into one on read-back and the other columns\' values would be lost');
+        fail("INOUT_E007", 'Column name "' + n + '" is used more than once (indexes ' + seen[n] + " and " + j + "); same-named columns collapse into one on read-back and the other columns' values would be lost");
       }
       seen[n] = j;
     });
   }
-
   var INT_RE = /^[+-]?\d+$/;
   var NUM_RE = /^[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?$/;
   var INT32_MIN = -2147483648, INT32_MAX = 2147483647;
-  var SAFE_MAX = 9007199254740991n;
-
+  var SAFE_MAX = /* @__PURE__ */ BigInt("9007199254740991");
   function fmtVal(v) {
-    if (v === null || v === undefined) return '';
-    if (typeof v === 'bigint') return v.toString();
-    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (v === null || v === void 0) return "";
+    if (typeof v === "bigint") return v.toString();
+    if (typeof v === "boolean") return v ? "true" : "false";
     if (v instanceof Date) return v.toISOString();
-    if (typeof v === 'object') {
-      try { return JSON.stringify(v); } catch (e) { return String(v); }
+    if (typeof v === "object") {
+      try {
+        return JSON.stringify(v);
+      } catch (e) {
+        return String(v);
+      }
     }
     return String(v);
   }
-
-  // --- CSV (handles quoted fields and embedded newlines) ---
   function parseCsv(text) {
-    if (typeof text !== 'string') {
-      fail('INOUT_E015', 'CSV input must be text (a string), got ' +
-        (text === null ? 'null' : typeof text));
+    if (typeof text !== "string") {
+      fail("INOUT_E015", "CSV input must be text (a string), got " + (text === null ? "null" : typeof text));
     }
-    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-    var rows = [], row = [], field = '', inQ = false, i, c;
+    if (text.charCodeAt(0) === 65279) text = text.slice(1);
+    var rows = [], row = [], field = "", inQ = false, i, c;
     for (i = 0; i < text.length; i++) {
       c = text[i];
       if (inQ) {
         if (c === '"') {
-          if (text[i + 1] === '"') { field += '"'; i++; }
-          else inQ = false;
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else inQ = false;
         } else field += c;
-      } else if (c === '"' && field === '') {
+      } else if (c === '"' && field === "") {
         inQ = true;
-      } else if (c === ',') {
-        row.push(field); field = '';
-      } else if (c === '\n') {
-        row.push(field); field = ''; rows.push(row); row = [];
-      } else if (c === '\r') {
-        if (text[i + 1] !== '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+      } else if (c === ",") {
+        row.push(field);
+        field = "";
+      } else if (c === "\n") {
+        row.push(field);
+        field = "";
+        rows.push(row);
+        row = [];
+      } else if (c === "\r") {
+        if (text[i + 1] !== "\n") {
+          row.push(field);
+          field = "";
+          rows.push(row);
+          row = [];
+        }
       } else field += c;
     }
-    if (field !== '' || row.length) { row.push(field); rows.push(row); }
-    while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === '') rows.pop();
+    if (field !== "" || row.length) {
+      row.push(field);
+      rows.push(row);
+    }
+    while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === "") rows.pop();
     return rows;
   }
-
-  // --- TSV (for pasted text; no quote handling) ---
   function parseTsv(text) {
-    if (typeof text !== 'string') {
-      fail('INOUT_E015', 'TSV input must be text (a string), got ' +
-        (text === null ? 'null' : typeof text));
+    if (typeof text !== "string") {
+      fail("INOUT_E015", "TSV input must be text (a string), got " + (text === null ? "null" : typeof text));
     }
-    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    if (text.charCodeAt(0) === 65279) text = text.slice(1);
     var lines = text.split(/\r\n|\r|\n/);
-    while (lines.length && lines[lines.length - 1] === '') lines.pop();
-    return lines.map(function (l) { return l.split('\t'); });
+    while (lines.length && lines[lines.length - 1] === "") lines.pop();
+    return lines.map(function(l) {
+      return l.split("	");
+    });
   }
-
   function dedupeNames(names) {
     var seen = {}, notes = [], out = [];
-    names.forEach(function (n, i) {
-      var base = (n === null || n === undefined || String(n) === '') ? 'Column ' + (i + 1) : String(n);
+    names.forEach(function(n, i) {
+      var base = n === null || n === void 0 || String(n) === "" ? "Column " + (i + 1) : String(n);
       var name = base, k = 2;
-      while (seen[name]) { name = base + '_' + k; k++; }
+      while (seen[name]) {
+        name = base + "_" + k;
+        k++;
+      }
       if (name !== base) notes.push('Column name "' + base + '" was duplicated; renamed to "' + name + '"');
       seen[name] = true;
       out.push(name);
     });
-    return { names: out, notes: notes };
+    return { names: out, notes };
   }
-
-  // 2D array -> {columns, rows, notes}
   function gridToTable(grid, hasHeader) {
     if (!grid.length) {
-      fail('INOUT_E001', 'Data is empty: the input contained no rows at all');
+      fail("INOUT_E001", "Data is empty: the input contained no rows at all");
     }
     var width = 0;
-    grid.forEach(function (r) { if (r.length > width) width = r.length; });
+    grid.forEach(function(r) {
+      if (r.length > width) width = r.length;
+    });
     if (width === 0) {
-      fail('INOUT_E002', 'There are no columns: every row in the input is empty');
+      fail("INOUT_E002", "There are no columns: every row in the input is empty");
     }
     var names, data;
     if (hasHeader) {
@@ -1364,78 +5677,91 @@ var INOUT_CORE = (function () {
       data = grid.slice(1);
     } else {
       names = [];
-      for (var i = 0; i < width; i++) names.push('Column ' + (i + 1));
+      for (var i = 0; i < width; i++) names.push("Column " + (i + 1));
       data = grid.slice();
     }
-    while (names.length < width) names.push('Column ' + (names.length + 1));
+    while (names.length < width) names.push("Column " + (names.length + 1));
     var dd = dedupeNames(names);
-    var rows = data.map(function (r) {
+    var rows = data.map(function(r) {
       var out = [];
-      for (var j = 0; j < width; j++) out.push(r[j] === undefined ? '' : String(r[j]));
+      for (var j = 0; j < width; j++) out.push(r[j] === void 0 ? "" : String(r[j]));
       return out;
     });
-    return { columns: dd.names, rows: rows, notes: dd.notes };
+    return { columns: dd.names, rows, notes: dd.notes };
   }
-
   function objectsToTable(objs) {
     var cols = [], seen = {};
-    objs.forEach(function (o) {
-      if (o && typeof o === 'object') {
-        Object.keys(o).forEach(function (k) { if (!seen[k]) { seen[k] = true; cols.push(k); } });
+    objs.forEach(function(o) {
+      if (o && typeof o === "object") {
+        Object.keys(o).forEach(function(k) {
+          if (!seen[k]) {
+            seen[k] = true;
+            cols.push(k);
+          }
+        });
       }
     });
     if (!cols.length) {
-      fail('INOUT_E002', 'Objects have no keys: no column names could be taken from the objects');
+      fail("INOUT_E002", "Objects have no keys: no column names could be taken from the objects");
     }
-    var rows = objs.map(function (o) {
-      return cols.map(function (k) { return o ? fmtVal(o[k]) : ''; });
+    var rows = objs.map(function(o) {
+      return cols.map(function(k) {
+        return o ? fmtVal(o[k]) : "";
+      });
     });
-    return { columns: cols, rows: rows, notes: [] };
+    return { columns: cols, rows, notes: [] };
   }
-
   function jsonToTable(text) {
-    if (typeof text !== 'string') {
-      fail('INOUT_E015', 'JSON input must be text (a string), got ' +
-        (text === null ? 'null' : typeof text));
+    if (typeof text !== "string") {
+      fail("INOUT_E015", "JSON input must be text (a string), got " + (text === null ? "null" : typeof text));
     }
     var data;
-    try { data = JSON.parse(text); }
-    catch (e) {
-      fail('INOUT_E004', 'Could not parse as JSON: ' + (e && e.message || e));
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      fail("INOUT_E004", "Could not parse as JSON: " + (e && e.message || e));
     }
     if (Array.isArray(data)) {
       if (!data.length) {
-        fail('INOUT_E001', 'Empty array: the JSON input is an array with no elements');
+        fail("INOUT_E001", "Empty array: the JSON input is an array with no elements");
       }
       var first = data[0];
-      if (first && typeof first === 'object' && !Array.isArray(first)) return objectsToTable(data);
+      if (first && typeof first === "object" && !Array.isArray(first)) return objectsToTable(data);
       if (Array.isArray(first)) {
-        var grid = data.map(function (r) { return r.map(fmtVal); });
+        var grid = data.map(function(r) {
+          return r.map(fmtVal);
+        });
         return gridToTable(grid, true);
       }
-      return { columns: ['Value'], rows: data.map(function (v) { return [fmtVal(v)]; }), notes: [] };
+      return { columns: ["Value"], rows: data.map(function(v) {
+        return [fmtVal(v)];
+      }), notes: [] };
     }
-    if (data && typeof data === 'object') return objectsToTable([data]);
-    fail('INOUT_E005', 'Top-level JSON value must be an array or an object, got ' +
-      (data === null ? 'null' : typeof data) + ' (' + String(data) + ')');
+    if (data && typeof data === "object") return objectsToTable([data]);
+    fail("INOUT_E005", "Top-level JSON value must be an array or an object, got " + (data === null ? "null" : typeof data) + " (" + String(data) + ")");
   }
-
-  // --- Type inference ---
-  // Returns: [{name, type: 'INT32'|'INT64'|'DOUBLE'|'UTF8'|'MIXED', ints, doubles, strings, codes, empties}]
   function inferTypes(columns, rows) {
-    return columns.map(function (name, j) {
+    return columns.map(function(name, j) {
       var ints = 0, doubles = 0, strings = 0, codes = 0, empties = 0, needsBig = false;
       for (var i = 0; i < rows.length; i++) {
         var raw = rows[i][j];
-        if (raw === '' || raw === null || raw === undefined) { empties++; continue; }
+        if (raw === "" || raw === null || raw === void 0) {
+          empties++;
+          continue;
+        }
         var t = String(raw).trim();
-        if (t === '') { empties++; continue; }
+        if (t === "") {
+          empties++;
+          continue;
+        }
         if (INT_RE.test(t)) {
-          // Zero-padded values (06, 001, ...) are codes, not quantities: keep them as strings so nothing is lost
-          if (/^-?0\d/.test(t)) { codes++; continue; }
+          if (/^-?0\d/.test(t)) {
+            codes++;
+            continue;
+          }
           ints++;
           var b = BigInt(t);
-          if (b > 2147483647n || b < -2147483648n) needsBig = true;
+          if (b > /* @__PURE__ */ BigInt("2147483647") || b < -/* @__PURE__ */ BigInt("2147483648")) needsBig = true;
         } else if (NUM_RE.test(t)) {
           doubles++;
         } else {
@@ -1443,65 +5769,56 @@ var INOUT_CORE = (function () {
         }
       }
       var type;
-      if (strings > 0 && (ints + doubles) > 0) type = 'MIXED';
-      else if (strings > 0) type = 'UTF8';
-      else if (codes > 0) type = 'UTF8';
-      else if (doubles > 0) type = 'DOUBLE';
-      else if (ints > 0) type = needsBig ? 'INT64' : 'INT32';
-      else type = 'UTF8';
-      return { name: name, type: type, ints: ints, doubles: doubles, strings: strings, codes: codes, empties: empties };
+      if (strings > 0 && ints + doubles > 0) type = "MIXED";
+      else if (strings > 0) type = "UTF8";
+      else if (codes > 0) type = "UTF8";
+      else if (doubles > 0) type = "DOUBLE";
+      else if (ints > 0) type = needsBig ? "INT64" : "INT32";
+      else type = "UTF8";
+      return { name, type, ints, doubles, strings, codes, empties };
     });
   }
-
   function convertValue(raw, type) {
-    if (raw === '' || raw === null || raw === undefined) return null;
+    if (raw === "" || raw === null || raw === void 0) return null;
     var t = String(raw).trim();
-    if (t === '' && type !== 'UTF8') return null;
-    if (type === 'INT32' || type === 'DOUBLE') return Number(t);
-    if (type === 'INT64') {
-      try { return BigInt(t); }
-      catch (e) {
-        fail('INOUT_E014', 'Value "' + t + '" cannot be converted to INT64: ' +
-          (e && e.message || e));
+    if (t === "" && type !== "UTF8") return null;
+    if (type === "INT32" || type === "DOUBLE") return Number(t);
+    if (type === "INT64") {
+      try {
+        return BigInt(t);
+      } catch (e) {
+        fail("INOUT_E014", 'Value "' + t + '" cannot be converted to INT64: ' + (e && e.message || e));
       }
     }
     return raw;
   }
-
   function mixedColumns(types) {
     var out = [];
-    types.forEach(function (t) { if (t.type === 'MIXED') out.push(t.name); });
+    types.forEach(function(t) {
+      if (t.type === "MIXED") out.push(t.name);
+    });
     return out;
   }
-
-  var TYPE_OVERRIDES = { string: 'UTF8', int32: 'INT32', int64: 'INT64', double: 'DOUBLE' };
-
-  // Apply caller-supplied per-column type overrides (options.columnTypes)
-  // to the inferred types. This is what keeps a code column a string in
-  // every file of a series: inference alone makes "122173" an integer in
-  // a file where no zero-padded code happens to appear, and the schemas
-  // of the series then disagree when the files are joined.
+  var TYPE_OVERRIDES = { string: "UTF8", int32: "INT32", int64: "INT64", double: "DOUBLE" };
   function applyTypeOverrides(types, columns, rows, overrides) {
-    Object.keys(overrides).forEach(function (name) {
+    Object.keys(overrides).forEach(function(name) {
       var j = columns.indexOf(name);
       if (j === -1) {
-        fail('INOUT_E016', 'columnTypes names a column that is not in the table: "' + name + '"');
+        fail("INOUT_E016", 'columnTypes names a column that is not in the table: "' + name + '"');
       }
       var target = TYPE_OVERRIDES[String(overrides[name]).toLowerCase()];
       if (!target) {
-        fail('INOUT_E016', 'columnTypes for column "' + name + '" has an unsupported type "' +
-          overrides[name] + '"; use one of: string, int32, int64, double');
+        fail("INOUT_E016", 'columnTypes for column "' + name + '" has an unsupported type "' + overrides[name] + '"; use one of: string, int32, int64, double');
       }
-      if (target !== 'UTF8') {
+      if (target !== "UTF8") {
         for (var i = 0; i < rows.length; i++) {
           var raw = rows[i][j];
-          if (raw === '' || raw === null || raw === undefined) continue;
+          if (raw === "" || raw === null || raw === void 0) continue;
           var t = String(raw).trim();
-          if (t === '') continue;
-          var ok = target === 'DOUBLE' ? NUM_RE.test(t) : INT_RE.test(t);
+          if (t === "") continue;
+          var ok = target === "DOUBLE" ? NUM_RE.test(t) : INT_RE.test(t);
           if (!ok) {
-            fail('INOUT_E014', 'Value "' + t + '" in column "' + name + '" (row ' + (i + 1) +
-              ') cannot be converted to the overridden type ' + target);
+            fail("INOUT_E014", 'Value "' + t + '" in column "' + name + '" (row ' + (i + 1) + ") cannot be converted to the overridden type " + target);
           }
         }
       }
@@ -1510,22 +5827,16 @@ var INOUT_CORE = (function () {
     });
     return types;
   }
-
-  // --- Parquet writing (H = a window.HYPARQUET-shaped object) ---
-  // options.columnTypes: { columnName: 'string' | 'int32' | 'int64' | 'double' }
   function buildParquetBuffer(H, columns, rows, options) {
     if (!Array.isArray(columns) || !Array.isArray(rows)) {
-      fail('INOUT_E013', 'buildParquetBuffer needs a columns array and a rows array, got columns=' +
-        (Array.isArray(columns) ? 'array' : typeof columns) + ', rows=' +
-        (Array.isArray(rows) ? 'array' : typeof rows));
+      fail("INOUT_E013", "buildParquetBuffer needs a columns array and a rows array, got columns=" + (Array.isArray(columns) ? "array" : typeof columns) + ", rows=" + (Array.isArray(rows) ? "array" : typeof rows));
     }
     if (!columns.length) {
-      fail('INOUT_E002', 'There are no columns: the table\'s columns array is empty');
+      fail("INOUT_E002", "There are no columns: the table's columns array is empty");
     }
     validateColumnNames(columns);
     if (!rows.length) {
-      fail('INOUT_E003', 'There are no rows to write: the table has ' +
-        columns.length + ' column(s) but 0 data rows');
+      fail("INOUT_E003", "There are no rows to write: the table has " + columns.length + " column(s) but 0 data rows");
     }
     var types = inferTypes(columns, rows);
     if (options && options.columnTypes) {
@@ -1533,115 +5844,105 @@ var INOUT_CORE = (function () {
     }
     var mixed = mixedColumns(types);
     if (mixed.length) {
-      fail('INOUT_E006', 'Cannot write to Parquet because some columns have mixed types: ' + mixed.join(', ') +
-        ' (numbers and strings share a column; split the column or make its values uniform)');
+      fail("INOUT_E006", "Cannot write to Parquet because some columns have mixed types: " + mixed.join(", ") + " (numbers and strings share a column; split the column or make its values uniform)");
     }
-    // The type and nullability of every column are passed to the Parquet
-    // writer explicitly. Left to itself the writer guesses both from only
-    // the first 1000 values of a column, which fails on real data: a column
-    // whose first 1000 cells are all empty is mistaken for text, and one
-    // whose first empty cell comes after row 1000 is marked "required".
-    // inferTypes has looked at every row, so its answer is exact.
-    var WRITER_TYPE = { UTF8: 'STRING', INT32: 'INT32', INT64: 'INT64', DOUBLE: 'DOUBLE' };
-    var columnData = columns.map(function (name, j) {
+    var WRITER_TYPE = { UTF8: "STRING", INT32: "INT32", INT64: "INT64", DOUBLE: "DOUBLE" };
+    var columnData = columns.map(function(name, j) {
       return {
-        name: name,
+        name,
         type: WRITER_TYPE[types[j].type],
         nullable: types[j].empties > 0,
-        data: rows.map(function (r) { return convertValue(r[j], types[j].type); })
+        data: rows.map(function(r) {
+          return convertValue(r[j], types[j].type);
+        })
       };
     });
     var buffer;
     try {
-      buffer = H.parquetWriteBuffer({ columnData: columnData });
+      buffer = H.parquetWriteBuffer({ columnData });
     } catch (e) {
-      fail('INOUT_E012', 'The Parquet writer failed: ' + (e && e.message || e));
+      fail("INOUT_E012", "The Parquet writer failed: " + (e && e.message || e));
     }
-    return { buffer: buffer, types: types };
+    return { buffer, types };
   }
-
-  // The bundled async reader expects an ArrayBuffer (whose slice returns an ArrayBuffer), so normalize here
   function toArrayBuffer(b) {
     if (b instanceof ArrayBuffer) return b;
     if (ArrayBuffer.isView(b)) return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
     return b;
   }
-
-  // --- Parquet reading -> table ---
-  // Always returns a Promise: even failures detected synchronously
-  // (bad metadata, no input) reject asynchronously with an InoutError,
-  // so callers have exactly one error channel.
   function parquetToTable(H, buffer, maxRows) {
     var read;
     try {
-      if (buffer === null || buffer === undefined) {
-        fail('INOUT_E009', 'No data was provided to read as Parquet (input is ' + buffer + ')');
+      if (buffer === null || buffer === void 0) {
+        fail("INOUT_E009", "No data was provided to read as Parquet (input is " + buffer + ")");
       }
       buffer = toArrayBuffer(buffer);
       var meta;
       try {
         meta = H.parquetMetadata(buffer);
       } catch (e) {
-        fail('INOUT_E009', 'Could not read Parquet metadata: ' + (e && e.message || e));
+        fail("INOUT_E009", "Could not read Parquet metadata: " + (e && e.message || e));
       }
       var total = Number(meta.num_rows);
       var readRows = Math.min(total, maxRows);
-      var leafNames = meta.schema.filter(function (s) {
-        return s.num_children === undefined || s.num_children === 0;
-      }).slice(1).map(function (s) { return s.name; });
+      var leafNames = meta.schema.filter(function(s) {
+        return s.num_children === void 0 || s.num_children === 0;
+      }).slice(1).map(function(s) {
+        return s.name;
+      });
       read = H.parquetReadObjects({
-        file: buffer, compressors: H.compressors, rowStart: 0, rowEnd: readRows
+        file: buffer,
+        compressors: H.compressors,
+        rowStart: 0,
+        rowEnd: readRows
       });
     } catch (e) {
-      if (e && e.name === 'InoutError') return Promise.reject(e);
-      return Promise.reject(ERRORS ? ERRORS.create('INOUT_E009',
-        'Could not read Parquet rows: ' + (e && e.message || e)) : e);
+      if (e && e.name === "InoutError") return Promise.reject(e);
+      return Promise.reject(ERRORS ? ERRORS.create(
+        "INOUT_E009",
+        "Could not read Parquet rows: " + (e && e.message || e)
+      ) : e);
     }
-    return read.then(function (objs) {
+    return read.then(function(objs) {
       var t;
       if (objs.length) {
         t = objectsToTable(objs);
       } else {
         t = { columns: leafNames, rows: [], notes: [] };
       }
-      return { columns: t.columns, rows: t.rows, notes: t.notes, total: total, truncated: total > maxRows };
-    }).catch(function (e) {
-      if (e && e.name === 'InoutError') throw e;
-      fail('INOUT_E009', 'Could not read Parquet rows: ' + (e && e.message || e));
+      return { columns: t.columns, rows: t.rows, notes: t.notes, total, truncated: total > maxRows };
+    }).catch(function(e) {
+      if (e && e.name === "InoutError") throw e;
+      fail("INOUT_E009", "Could not read Parquet rows: " + (e && e.message || e));
     });
   }
-
-  // --- CSV / JSON export ---
   function toCsvText(columns, rows) {
     function cell(v) {
-      var s = v === null || v === undefined ? '' : String(v);
+      var s = v === null || v === void 0 ? "" : String(v);
       if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
     }
-    var lines = [columns.map(cell).join(',')];
-    rows.forEach(function (r) { lines.push(r.map(cell).join(',')); });
-    return '﻿' + lines.join('\r\n');
+    var lines = [columns.map(cell).join(",")];
+    rows.forEach(function(r) {
+      lines.push(r.map(cell).join(","));
+    });
+    return "\uFEFF" + lines.join("\r\n");
   }
-
   function toJsonText(columns, rows) {
     if (!Array.isArray(columns) || !Array.isArray(rows)) {
-      fail('INOUT_E013', 'toJsonText needs a columns array and a rows array, got columns=' +
-        (Array.isArray(columns) ? 'array' : typeof columns) + ', rows=' +
-        (Array.isArray(rows) ? 'array' : typeof rows));
+      fail("INOUT_E013", "toJsonText needs a columns array and a rows array, got columns=" + (Array.isArray(columns) ? "array" : typeof columns) + ", rows=" + (Array.isArray(rows) ? "array" : typeof rows));
     }
-    // JSON objects are keyed by column name, so duplicate or empty names
-    // would silently drop columns here just as they would in Parquet.
     validateColumnNames(columns);
     var types = inferTypes(columns, rows);
-    var objs = rows.map(function (r) {
+    var objs = rows.map(function(r) {
       var o = {};
-      columns.forEach(function (name, j) {
+      columns.forEach(function(name, j) {
         var ty = types[j].type;
-        if (ty === 'MIXED' || ty === 'UTF8') {
-          o[name] = (r[j] === '' ? null : r[j]);
-        } else if (ty === 'INT64') {
+        if (ty === "MIXED" || ty === "UTF8") {
+          o[name] = r[j] === "" ? null : r[j];
+        } else if (ty === "INT64") {
           var v = convertValue(r[j], ty);
-          o[name] = (v === null) ? null : ((v <= SAFE_MAX && v >= -SAFE_MAX) ? Number(v) : v.toString());
+          o[name] = v === null ? null : v <= SAFE_MAX && v >= -SAFE_MAX ? Number(v) : v.toString();
         } else {
           o[name] = convertValue(r[j], ty);
         }
@@ -1650,189 +5951,145 @@ var INOUT_CORE = (function () {
     });
     return JSON.stringify(objs, null, 2);
   }
-
   return {
-    fmtVal: fmtVal,
-    parseCsv: parseCsv,
-    parseTsv: parseTsv,
-    gridToTable: gridToTable,
-    objectsToTable: objectsToTable,
-    jsonToTable: jsonToTable,
-    inferTypes: inferTypes,
-    convertValue: convertValue,
-    mixedColumns: mixedColumns,
-    validateColumnNames: validateColumnNames,
-    buildParquetBuffer: buildParquetBuffer,
-    parquetToTable: parquetToTable,
-    toCsvText: toCsvText,
-    toJsonText: toJsonText,
+    fmtVal,
+    parseCsv,
+    parseTsv,
+    gridToTable,
+    objectsToTable,
+    jsonToTable,
+    inferTypes,
+    convertValue,
+    mixedColumns,
+    validateColumnNames,
+    buildParquetBuffer,
+    parquetToTable,
+    toCsvText,
+    toJsonText,
     errors: ERRORS
   };
 })();
-
-if (typeof module !== 'undefined' && module.exports) {
+if (typeof module !== "undefined" && module.exports) {
   module.exports = INOUT_CORE;
 }
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.INOUT_CORE = INOUT_CORE;
 }
-
-/**
- * index.js — parquet-library facade
- *
- * One entry point over:
- *   - vendor/hyparquet-bundle.js  (third-party Parquet reader/writer, MIT)
- *   - inout-core.js               (this project's table conversion core, MIT)
- *
- * Browser usage: load these files with script tags, in this order —
- *   vendor/hyparquet-bundle.js, errors.js, inout-core.js, index.js —
- *   and window.INOUT is ready to use.
- *   (The tags are spelled out in words on purpose: a literal closing
- *   script tag inside this comment once broke the Apps Script sidebar
- *   build, which inlines this file into an HTML page.)
- *
- * Node usage:
- *   const INOUT = require('./lib/index.js');
- *   (the vendor bundle is loaded automatically with a window shim)
- *
- * Errors: every failure is an InoutError with a stable code
- * (INOUT_E0xx), a message naming what is wrong, and a remedy.
- * See ERRORS.md; the same dictionary is exported as INOUT.errors.
- *
- * A "table" everywhere below is:
- *   { columns: string[], rows: string[][], notes: string[] }
- * Cells are strings; '' means empty (null in Parquet).
- */
-(function () {
-  'use strict';
-
+(function() {
+  "use strict";
   var core = null;
   var H = null;
   var ERRORS = null;
-  var XLSX = null;   // optional in the browser (lib/xlsx.js); always loaded in Node
-
-  if (typeof module !== 'undefined' && module.exports) {
-    try { ERRORS = require('./errors.js'); } catch (e) { ERRORS = null; }
+  var XLSX = null;
+  if (typeof module !== "undefined" && module.exports) {
+    try {
+      ERRORS = require("./errors.js");
+    } catch (e) {
+      ERRORS = null;
+    }
   }
-  if (!ERRORS && typeof window !== 'undefined') {
+  if (!ERRORS && typeof window !== "undefined") {
     ERRORS = window.INOUT_ERRORS || null;
   }
-
   function fail(code, detail) {
     if (ERRORS) throw ERRORS.create(code, detail);
-    var err = new Error('[' + code + '] ' + detail);
-    err.name = 'InoutError';
+    var err = new Error("[" + code + "] " + detail);
+    err.name = "InoutError";
     err.code = code;
     throw err;
   }
-
   function checkTable(table, fnName) {
     if (!table || !Array.isArray(table.columns) || !Array.isArray(table.rows)) {
-      fail('INOUT_E013', fnName + ' needs a table { columns: string[], rows: string[][] }, got ' +
-        (table === null ? 'null' : typeof table) +
-        (table && !Array.isArray(table.columns) ? ' with columns=' + typeof table.columns : '') +
-        (table && !Array.isArray(table.rows) ? ' with rows=' + typeof table.rows : ''));
+      fail("INOUT_E013", fnName + " needs a table { columns: string[], rows: string[][] }, got " + (table === null ? "null" : typeof table) + (table && !Array.isArray(table.columns) ? " with columns=" + typeof table.columns : "") + (table && !Array.isArray(table.rows) ? " with rows=" + typeof table.rows : ""));
     }
   }
-
-  if (typeof module !== 'undefined' && module.exports) {
-    // Node: load the vendor bundle with a minimal window shim.
-    var fs = require('fs');
-    var path = require('path');
-    var vm = require('vm');
-    // Run the bundle in *this* realm (runInThisContext), with window aliased
-    // to globalThis. A separate vm context would give the bundle a different
-    // Uint8Array constructor, and its instanceof checks would reject values
-    // created by the caller.
+  if (typeof module !== "undefined" && module.exports) {
+    var fs = require("fs");
+    var path = require("path");
+    var vm = require("vm");
     globalThis.window = globalThis;
-    var bundleCode = fs.readFileSync(path.join(__dirname, 'vendor', 'hyparquet-bundle.js'), 'utf8');
-    vm.runInThisContext(bundleCode, { filename: 'hyparquet-bundle.js' });
+    var bundleCode = fs.readFileSync(path.join(__dirname, "vendor", "hyparquet-bundle.js"), "utf8");
+    vm.runInThisContext(bundleCode, { filename: "hyparquet-bundle.js" });
     H = globalThis.HYPARQUET;
-    core = require('./inout-core.js');
-    XLSX = require('./xlsx.js');
-  } else if (typeof window !== 'undefined') {
+    core = require("./inout-core.js");
+    XLSX = require("./xlsx.js");
+  } else if (typeof window !== "undefined") {
     H = window.HYPARQUET;
     core = window.INOUT_CORE;
     XLSX = window.INOUT_XLSX || null;
   }
-
   if (!H) {
-    fail('INOUT_E010', 'hyparquet bundle is not loaded (window.HYPARQUET is missing)');
+    fail("INOUT_E010", "hyparquet bundle is not loaded (window.HYPARQUET is missing)");
   }
   if (!core) {
-    fail('INOUT_E011', 'inout-core.js is not loaded (window.INOUT_CORE is missing)');
+    fail("INOUT_E011", "inout-core.js is not loaded (window.INOUT_CORE is missing)");
   }
-
-  var DEFAULT_MAX_ROWS = 300000;
-
-  // --- text decoding (UTF-8 / Shift_JIS / ...) ------------------------------
+  var DEFAULT_MAX_ROWS = 3e5;
   function toU8(bytes, what) {
     if (bytes instanceof Uint8Array) return bytes;
     if (bytes instanceof ArrayBuffer) return new Uint8Array(bytes);
-    if (bytes && bytes.buffer instanceof ArrayBuffer && typeof bytes.byteLength === 'number') {
+    if (bytes && bytes.buffer instanceof ArrayBuffer && typeof bytes.byteLength === "number") {
       return new Uint8Array(bytes.buffer, bytes.byteOffset || 0, bytes.byteLength);
     }
-    fail('INOUT_E017', what + ' needs bytes (ArrayBuffer, Uint8Array or Buffer), got ' +
-      (bytes === null ? 'null' : typeof bytes));
+    fail("INOUT_E017", what + " needs bytes (ArrayBuffer, Uint8Array or Buffer), got " + (bytes === null ? "null" : typeof bytes));
   }
-
   var ENCODING_ALIASES = {
-    'utf8': 'utf-8', 'utf-8': 'utf-8',
-    'shift_jis': 'shift_jis', 'shift-jis': 'shift_jis', 'shiftjis': 'shift_jis', 'sjis': 'shift_jis',
-    'cp932': 'shift_jis', 'ms932': 'shift_jis', 'windows-31j': 'shift_jis', 'x-sjis': 'shift_jis',
-    'eucjp': 'euc-jp', 'euc-jp': 'euc-jp', 'euc_jp': 'euc-jp',
-    'utf-16le': 'utf-16le', 'utf-16be': 'utf-16be'
+    "utf8": "utf-8",
+    "utf-8": "utf-8",
+    "shift_jis": "shift_jis",
+    "shift-jis": "shift_jis",
+    "shiftjis": "shift_jis",
+    "sjis": "shift_jis",
+    "cp932": "shift_jis",
+    "ms932": "shift_jis",
+    "windows-31j": "shift_jis",
+    "x-sjis": "shift_jis",
+    "eucjp": "euc-jp",
+    "euc-jp": "euc-jp",
+    "euc_jp": "euc-jp",
+    "utf-16le": "utf-16le",
+    "utf-16be": "utf-16be"
   };
-
   function makeDecoder(label, fatal) {
-    try { return new TextDecoder(label, { fatal: !!fatal }); }
-    catch (e) {
-      fail('INOUT_E017', 'This environment cannot decode "' + label + '" (' + (e && e.message || e) + ')');
+    try {
+      return new TextDecoder(label, { fatal: !!fatal });
+    } catch (e) {
+      fail("INOUT_E017", 'This environment cannot decode "' + label + '" (' + (e && e.message || e) + ")");
     }
   }
-
-  /**
-   * bytes -> { text, encoding, notes }.
-   * encoding: 'auto' (default) | 'utf-8' | 'shift_jis' (also cp932, sjis,
-   * windows-31j) | 'euc-jp' | 'utf-16le' | 'utf-16be'.
-   * 'auto' uses a BOM if there is one, then UTF-8 if the bytes are valid
-   * UTF-8, otherwise Shift_JIS (Windows-31J, what Excel's "CSV" writes in Japan).
-   */
   function decodeText(bytes, encoding) {
-    var u8 = toU8(bytes, 'decodeText');
-    var want = String(encoding || 'auto').toLowerCase();
+    var u8 = toU8(bytes, "decodeText");
+    var want = String(encoding || "auto").toLowerCase();
     var notes = [], label, auto = false;
-    if (want === 'auto') {
+    if (want === "auto") {
       auto = true;
-      if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) label = 'utf-8';
-      else if (u8[0] === 0xFF && u8[1] === 0xFE) label = 'utf-16le';
-      else if (u8[0] === 0xFE && u8[1] === 0xFF) label = 'utf-16be';
+      if (u8[0] === 239 && u8[1] === 187 && u8[2] === 191) label = "utf-8";
+      else if (u8[0] === 255 && u8[1] === 254) label = "utf-16le";
+      else if (u8[0] === 254 && u8[1] === 255) label = "utf-16be";
       else {
         try {
-          return { text: makeDecoder('utf-8', true).decode(u8), encoding: 'utf-8', notes: notes };
+          return { text: makeDecoder("utf-8", true).decode(u8), encoding: "utf-8", notes };
         } catch (e) {
-          if (e && e.code === 'INOUT_E017') throw e;
-          label = 'shift_jis';
+          if (e && e.code === "INOUT_E017") throw e;
+          label = "shift_jis";
         }
       }
     } else {
       label = ENCODING_ALIASES[want];
       if (!label) {
-        fail('INOUT_E017', 'Unknown encoding "' + encoding + '". Use auto, utf-8, shift_jis, euc-jp, utf-16le or utf-16be');
+        fail("INOUT_E017", 'Unknown encoding "' + encoding + '". Use auto, utf-8, shift_jis, euc-jp, utf-16le or utf-16be');
       }
     }
     var text = makeDecoder(label, false).decode(u8);
-    if (auto && label === 'shift_jis') {
-      notes.push('The file is not valid UTF-8, so it was decoded as Shift_JIS (Windows-31J)');
+    if (auto && label === "shift_jis") {
+      notes.push("The file is not valid UTF-8, so it was decoded as Shift_JIS (Windows-31J)");
     }
     var bad = (text.match(/\uFFFD/g) || []).length;
     if (bad > 0) {
-      notes.push('Warning: ' + bad + ' character(s) could not be decoded as ' + label +
-        (auto ? '; if the text looks wrong, pass the encoding explicitly' : '; check that this is the right encoding'));
+      notes.push("Warning: " + bad + " character(s) could not be decoded as " + label + (auto ? "; if the text looks wrong, pass the encoding explicitly" : "; check that this is the right encoding"));
     }
-    return { text: text, encoding: label, notes: notes };
+    return { text, encoding: label, notes };
   }
-
   function tableFromBytes(parse, bytes, options) {
     options = options || {};
     var d = decodeText(bytes, options.encoding);
@@ -1841,59 +6098,58 @@ if (typeof window !== 'undefined') {
     table.notes = d.notes.concat(table.notes || []);
     return table;
   }
-
   function needXlsx() {
     if (!XLSX) {
-      fail('INOUT_E011', 'xlsx.js is not loaded (window.INOUT_XLSX is missing). ' +
-        'Add <script src="lib/xlsx.js"> before lib/index.js to read .xlsx files');
+      fail("INOUT_E011", 'xlsx.js is not loaded (window.INOUT_XLSX is missing). Add <script src="lib/xlsx.js"> before lib/index.js to read .xlsx files');
     }
   }
-
   function xlsxSheetToTable(sheet, hasHeader) {
     var table = core.gridToTable(sheet.grid, hasHeader !== false);
     table.sheetName = sheet.sheetName;
     table.notes = sheet.notes.concat(table.notes || []);
     return table;
   }
-
-  var INOUT = null;
+  var INOUT2 = null;
   var api = {
     /** The underlying conversion core (all functions of inout-core.js). */
-    core: core,
+    core,
     /** The underlying Parquet engine (hyparquet + hyparquet-writer). */
     hyparquet: H,
     /** The error dictionary module: { definitions, lookup, InoutError }. */
     errors: ERRORS,
     /** The structured error class (errors carry .code and .remedy). */
     InoutError: ERRORS ? ERRORS.InoutError : null,
-
     /**
      * Raw bytes of a CSV file -> table, decoding the text first.
      * options: { encoding: 'auto' | 'utf-8' | 'shift_jis' | ..., hasHeader: true }
      * The table also carries .encoding (what was used) and notes about it.
      */
-    tableFromCsvBytes: function (bytes, options) {
-      return tableFromBytes(function (t, h) { return INOUT.tableFromCsv(t, h); }, bytes, options);
+    tableFromCsvBytes: function(bytes, options) {
+      return tableFromBytes(function(t, h) {
+        return INOUT2.tableFromCsv(t, h);
+      }, bytes, options);
     },
     /** Raw bytes of a TSV file -> table (same options as tableFromCsvBytes). */
-    tableFromTsvBytes: function (bytes, options) {
-      return tableFromBytes(function (t, h) { return INOUT.tableFromTsv(t, h); }, bytes, options);
+    tableFromTsvBytes: function(bytes, options) {
+      return tableFromBytes(function(t, h) {
+        return INOUT2.tableFromTsv(t, h);
+      }, bytes, options);
     },
     /** Raw bytes of a text file -> { text, encoding, notes }. */
-    decodeText: decodeText,
+    decodeText,
     /**
      * .xlsx bytes -> Promise<table> for one sheet.
      * options: { sheet: name | 1-based number (default: first sheet), hasHeader: true }
      * The table also carries .sheetName. Dates become ISO text; see lib/xlsx.js.
      */
-    tableFromXlsx: function (bytes, options) {
+    tableFromXlsx: function(bytes, options) {
       options = options || {};
-      return Promise.resolve().then(function () {
+      return Promise.resolve().then(function() {
         needXlsx();
         return XLSX.open(bytes);
-      }).then(function (wb) {
+      }).then(function(wb) {
         return wb.readSheet(options.sheet);
-      }).then(function (sheet) {
+      }).then(function(sheet) {
         return xlsxSheetToTable(sheet, options.hasHeader);
       });
     },
@@ -1901,32 +6157,31 @@ if (typeof window !== 'undefined') {
      * .xlsx bytes -> Promise<{ sheetNames, readSheet(sheet?, { hasHeader }) }>.
      * Opens the workbook once so several sheets can be read cheaply.
      */
-    openXlsx: function (bytes) {
-      return Promise.resolve().then(function () {
+    openXlsx: function(bytes) {
+      return Promise.resolve().then(function() {
         needXlsx();
         return XLSX.open(bytes);
-      }).then(function (wb) {
+      }).then(function(wb) {
         return {
           sheetNames: wb.sheetNames,
-          readSheet: function (sheet, options) {
-            return wb.readSheet(sheet).then(function (r) {
+          readSheet: function(sheet, options) {
+            return wb.readSheet(sheet).then(function(r) {
               return xlsxSheetToTable(r, options && options.hasHeader);
             });
           }
         };
       });
     },
-
     /** CSV text -> table. hasHeader: whether the first row is a header. */
-    tableFromCsv: function (text, hasHeader) {
+    tableFromCsv: function(text, hasHeader) {
       return core.gridToTable(core.parseCsv(text), hasHeader !== false);
     },
     /** TSV text (e.g. pasted from a spreadsheet) -> table. */
-    tableFromTsv: function (text, hasHeader) {
+    tableFromTsv: function(text, hasHeader) {
       return core.gridToTable(core.parseTsv(text), hasHeader !== false);
     },
     /** JSON text (array of objects / array of arrays / single object) -> table. */
-    tableFromJson: function (text) {
+    tableFromJson: function(text) {
       return core.jsonToTable(text);
     },
     /**
@@ -1935,7 +6190,7 @@ if (typeof window !== 'undefined') {
      * Reading is capped at maxRows (default 300000) to stay usable
      * in a browser tab; `truncated` tells you the cap was hit.
      */
-    readParquet: function (bytes, maxRows) {
+    readParquet: function(bytes, maxRows) {
       return core.parquetToTable(H, bytes, maxRows || DEFAULT_MAX_ROWS);
     },
     /**
@@ -1950,33 +6205,31 @@ if (typeof window !== 'undefined') {
      * Use it for code columns, so every file of a series gets the same
      * schema even when one file has no zero-padded values.
      */
-    writeParquet: function (table, options) {
-      checkTable(table, 'writeParquet');
+    writeParquet: function(table, options) {
+      checkTable(table, "writeParquet");
       return core.buildParquetBuffer(H, table.columns, table.rows, options);
     },
     /** table -> CSV text (UTF-8 BOM, CRLF), ready to open in a spreadsheet. */
-    toCsv: function (table) {
-      checkTable(table, 'toCsv');
+    toCsv: function(table) {
+      checkTable(table, "toCsv");
       return core.toCsvText(table.columns, table.rows);
     },
     /** table -> JSON text (values converted to the inferred types). */
-    toJson: function (table) {
-      checkTable(table, 'toJson');
+    toJson: function(table) {
+      checkTable(table, "toJson");
       return core.toJsonText(table.columns, table.rows);
     },
     /** table -> inferred per-column types: [{name, type, ...counts}] */
-    inferTypes: function (table) {
-      checkTable(table, 'inferTypes');
+    inferTypes: function(table) {
+      checkTable(table, "inferTypes");
       return core.inferTypes(table.columns, table.rows);
     }
   };
-
-  INOUT = api;
-  if (typeof module !== 'undefined' && module.exports) {
+  INOUT2 = api;
+  if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
   }
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     window.INOUT = api;
   }
 })();
-
