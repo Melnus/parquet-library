@@ -46,6 +46,11 @@ errors.definitions;           // all codes
 | [INOUT_E014](#inout_e014--invalid_value) | INVALID_VALUE | A cell cannot be converted to its column type |
 | [INOUT_E015](#inout_e015--invalid_text_input) | INVALID_TEXT_INPUT | A text input was not a string |
 | [INOUT_E016](#inout_e016--invalid_type_override) | INVALID_TYPE_OVERRIDE | A columnTypes override names an unknown column or type |
+| [INOUT_E017](#inout_e017--decode_failed) | DECODE_FAILED | Bytes could not be decoded as text (unknown encoding, or not bytes) |
+| [INOUT_E018](#inout_e018--invalid_xlsx) | INVALID_XLSX | The input is not a readable .xlsx workbook |
+| [INOUT_E019](#inout_e019--sheet_not_found) | SHEET_NOT_FOUND | The requested sheet does not exist in the workbook |
+| [INOUT_E020](#inout_e020--unsupported_file_type) | UNSUPPORTED_FILE_TYPE | The command-line tool got a file type it cannot convert |
+| [INOUT_E021](#inout_e021--output_collision) | OUTPUT_COLLISION | Two inputs would be written to the same output file |
 
 ---
 
@@ -206,3 +211,59 @@ errors.definitions;           // all codes
 - **Remedy:** Use the table's exact column names and one of the four
   supported type names, e.g.
   `writeParquet(table, { columnTypes: { municipality_code: "string" } })`.
+
+### INOUT_E017 — DECODE_FAILED
+
+- **What happened:** Bytes could not be turned into text.
+- **Cause:** `decodeText` / `tableFromCsvBytes` / `tableFromTsvBytes` was
+  given an encoding name the library does not know (or that this
+  JavaScript environment cannot decode), or was given something that is
+  not bytes (a string, `null`, ...).
+- **Remedy:** Use `auto`, `utf-8`, `shift_jis` (aliases: `cp932`, `sjis`,
+  `windows-31j`), `euc-jp`, `utf-16le` or `utf-16be`, and pass an
+  `ArrayBuffer`, `Uint8Array` or Node `Buffer`. With `auto`, UTF-8 is
+  tried first and Shift_JIS is the fallback. If the decoded text looks
+  wrong, the result's `notes` say how many characters could not be
+  decoded; pass the encoding explicitly.
+
+### INOUT_E018 — INVALID_XLSX
+
+- **What happened:** The bytes are not an Excel `.xlsx` workbook, or the
+  workbook is damaged.
+- **Cause:** A CSV or other file renamed to `.xlsx`; an old-format `.xls`
+  file; a password-protected workbook; a truncated download; a workbook
+  with no worksheets; ZIP64 or encrypted ZIP parts (not supported); or the
+  input was text instead of bytes.
+- **Remedy:** Re-save the workbook from Excel or Google Sheets as `.xlsx`
+  without a password and try again. Read the file as bytes (in Node,
+  `fs.readFileSync(path)` without an encoding).
+
+### INOUT_E019 — SHEET_NOT_FOUND
+
+- **What happened:** The `sheet` option names a sheet that is not in the
+  workbook.
+- **Cause:** A typo, a different spelling, or a number past the last sheet.
+- **Remedy:** Use the sheet's exact name or its 1-based number. The error
+  message lists the sheets that do exist. `INOUT.openXlsx(bytes)` gives
+  `sheetNames` without reading any sheet.
+
+### INOUT_E020 — UNSUPPORTED_FILE_TYPE
+
+- **What happened:** The command-line tool was given a file it cannot
+  convert.
+- **Cause:** An extension other than `.csv`, `.tsv`, `.json`, `.xlsx` or
+  `.parquet` (for example an old `.xls`).
+- **Remedy:** Convert the file to a supported type first. Inside a folder
+  the tool simply ignores other files; this error only appears when such a
+  file is named directly.
+
+### INOUT_E021 — OUTPUT_COLLISION
+
+- **What happened:** Two inputs of one run would have written the same
+  output file, so the second was not written (nothing is overwritten
+  silently within a run).
+- **Cause:** For example `data.csv` and `data.xlsx` in one folder, both
+  becoming `data.parquet`.
+- **Remedy:** Rename one input, send outputs to separate folders with
+  `-o`, or, for workbooks with several sheets, use `--all-sheets`, which
+  puts the sheet name in the file name.

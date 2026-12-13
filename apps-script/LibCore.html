@@ -329,8 +329,16 @@ var INOUT_CORE = (function () {
       fail('INOUT_E006', 'Cannot write to Parquet because some columns have mixed types: ' + mixed.join(', ') +
         ' (numbers and strings share a column; split the column or make its values uniform)');
     }
+    // Pass each column's type and nullability to the Parquet writer explicitly
+    // (it would otherwise guess from only the first 1000 values).
+    var WRITER_TYPE = { UTF8: 'STRING', INT32: 'INT32', INT64: 'INT64', DOUBLE: 'DOUBLE' };
     var columnData = columns.map(function (name, j) {
-      return { name: name, data: rows.map(function (r) { return convertValue(r[j], types[j].type); }) };
+      return {
+        name: name,
+        type: WRITER_TYPE[types[j].type],
+        nullable: types[j].empties > 0,
+        data: rows.map(function (r) { return convertValue(r[j], types[j].type); })
+      };
     });
     var buffer;
     try {

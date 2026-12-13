@@ -1,11 +1,13 @@
 {
+  "name": "@melnus/office2parquet",
+  "version": "0.3.0",
+  "description": "A library and command-line tool for the AI era, connecting office files and databases. Converts CSV (UTF-8 or Shift_JIS), TSV, JSON and Excel .xlsx to and from Apache Parquet.",
   "author": "Melnus",
-  "bugs": {
-    "url": "https://github.com/Melnus/parquet-library/issues"
-  },
-  "description": "A library for the AI era, connecting office files and databases. A JavaScript library (INOUT) to read, write and convert between office files such as CSV and Apache Parquet.",
-  "engines": {
-    "node": ">=16"
+  "license": "MIT",
+  "main": "lib/index.js",
+  "module": "lib/index.js",
+  "bin": {
+    "office2parquet": "bin/office2parquet.js"
   },
   "exports": {
     ".": {
@@ -18,37 +20,44 @@
   },
   "files": [
     "lib/",
+    "bin/",
     "README.md",
     "LICENSE",
     "ERRORS.md",
     "SUPPORT.md"
   ],
-  "homepage": "https://github.com/Melnus/parquet-library#readme",
-  "keywords": [
-    "parquet",
-    "apache-parquet",
-    "csv",
-    "tsv",
-    "json",
-    "spreadsheet",
-    "google-sheets",
-    "converter",
-    "columnar",
-    "office-files"
-  ],
-  "license": "MIT",
-  "main": "lib/index.js",
-  "module": "lib/index.js",
-  "name": "@melnus/office2parquet",
-  "publishConfig": {
-    "access": "public"
+  "engines": {
+    "node": ">=16"
   },
+  "keywords": [
+    "apache-parquet",
+    "cli",
+    "columnar",
+    "converter",
+    "csv",
+    "excel",
+    "google-sheets",
+    "japanese",
+    "json",
+    "office-files",
+    "parquet",
+    "shift-jis",
+    "spreadsheet",
+    "tsv",
+    "xlsx"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Melnus/parquet-library.git"
   },
-  "scripts": {
-    "test": "node test/roundtrip.js"
+  "bugs": {
+    "url": "https://github.com/Melnus/parquet-library/issues"
   },
-  "version": "0.2.0"
+  "homepage": "https://github.com/Melnus/parquet-library#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node test/roundtrip.js && node test/encoding-xlsx-check.js && node test/cli-check.js && node test/large-sparse-check.js"
+  }
 }

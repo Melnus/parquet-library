@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@melnus/office2parquet)](https://www.npmjs.com/package/@melnus/office2parquet)
 
-**A library for the AI era, connecting office files and databases.**
+**A library and command-line tool for the AI era, connecting office files and databases.**
 
 Office work produces tables — budgets, settlements, statistics, ledgers —
 as spreadsheets and CSV files. Databases and AI pipelines want the same
@@ -13,7 +13,7 @@ Parquet or query it, yet writing it from a sheet meant leaving for a
 programming environment.
 
 INOUT is that bridge. It reads and writes Parquet in the browser, converts
-between Parquet / CSV / TSV / JSON, and infers column types under rules
+between Parquet / CSV / TSV / JSON, reads Excel `.xlsx` and Shift_JIS CSV, and infers column types under rules
 designed for administrative data — most importantly, zero-padded codes
 (`06`, `001`) are kept as strings, because in office data the padding is
 meaning, not decoration.
@@ -35,6 +35,7 @@ Browser (single page, works offline):
 <script src="lib/vendor/hyparquet-bundle.js"></script>
 <script src="lib/errors.js"></script>
 <script src="lib/inout-core.js"></script>
+<script src="lib/xlsx.js"></script>   <!-- optional: only needed to read .xlsx -->
 <script src="lib/index.js"></script>
 <script>
   const table = INOUT.tableFromCsv('code,qty\n06,12\n001,3\n', true);
@@ -75,6 +76,24 @@ The package ships only `lib/` (conversion core + vendored Parquet engine),
 dependencies.
 In the browser, the same files can be loaded with plain `<script>` tags
 as shown in Quick start above.
+
+## Command line
+
+Convert files or whole folders without writing any code:
+
+```
+npx @melnus/office2parquet budget.xlsx
+npx @melnus/office2parquet ./csv-folder -o ./parquet-folder
+npx @melnus/office2parquet ledger.xlsx --all-sheets --type municipality_code=string
+```
+
+- Reads `.csv`, `.tsv`, `.json`, `.xlsx` (and `.parquet`, with `--to csv` or `--to json`).
+- **Japanese CSV just works**: UTF-8 is tried first, then Shift_JIS (what Excel in Japan saves as "CSV"). Force it with `-e shift_jis`.
+- **Excel**: first sheet by default; `-s <name|number>` picks one, `--all-sheets` converts all. Dates become ISO text; zero-padded text codes stay strings.
+- Folders: `-r` includes subfolders and keeps the folder structure under `-o`.
+- One bad file never stops a batch: it is reported with its error code and a remedy, the rest are converted, and the exit status is 1. For a mixed-type column the message suggests the exact `--type column=string` to add.
+
+`office2parquet --help` lists every option.
 
 ## Design rules
 
