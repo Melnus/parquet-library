@@ -1,6 +1,5 @@
-# Terms of Service — INOUT (Google Sheets add-on)
+# Terms of Service — office2parquet (INOUT) — Google Sheets add-on
 
-DRAFT — for publication before the Marketplace submission.
 Effective date: [to be set at publication]
 Developer: Melnus (project home: https://github.com/Melnus/parquet-library)
 Contact: hokuto.kym@gmail.com

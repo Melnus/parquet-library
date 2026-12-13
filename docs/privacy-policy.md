@@ -1,6 +1,5 @@
-# Privacy Policy — INOUT (Google Sheets add-on)
+# Privacy Policy — office2parquet (INOUT) — Google Sheets add-on
 
-DRAFT — for publication before the Marketplace submission.
 Effective date: 2026-12-10
 Developer: Melnus (project home: https://github.com/Melnus/parquet-library)
 Contact: hokuto.kym@gmail.com
@@ -42,8 +41,6 @@ INOUT has no servers, no accounts, and no analytics.
   reports are used only to find and fix bugs, are never used for any
   other purpose, and are retained only under Google Cloud Logging's
   default retention.
-  [Pre-submission check: if exception logging is disabled in the final
-  manifest, delete this bullet before publishing this policy.]
 
 ## How data is used and shared
 
